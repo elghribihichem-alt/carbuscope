@@ -2173,3 +2173,23 @@ Stage Summary:
 - Supprimés au total : ~1 935 entrées git (captures, orphelins, legacy, untrack skills/.zscripts) — 0 régression fonctionnelle (lint 0, QA 3 espaces 0 erreur).
 - La règle « captures QA jamais commitées » est désormais mécanique (.gitignore) — les agents futurs n'ont plus à s'en soucier.
 - En attente utilisateur (inchangé) : 🥇 calendrier d'occupation + réservation Média V1.1 ; 🥈 Promotions → Prisma ; 🥉 /api/super/annonces 500 (modèle Annonce absent) + i18n défaut FR ; README GitHub ; QA dark/390px Média ; panneaux mobiles/ferroviaires.
+
+---
+Task ID: T65
+Agent: orchestrateur (session principale)
+Task: Demande utilisateur : « générez moi un cahier des charges de notre travail CarbuScope en intégrant les propositions non réalisées dans une rubrique indépendante, puis mettez ce cahier à la racine du projet. »
+
+Work Log:
+- INCIDENT & RÉCUPÉRATION AVANT LIVRAISON : à l'ouverture de la session, la branche locale ne contenait PLUS mes commits T64 (3738518/66a8223 absents des objets) — remplacée par l'ancienne chaîne parasite (d3f4bc9/4fa7c52/6a91394) + un nouveau frankencommit 72d0fd7 (12/10/19 12:13). Cause forensique (reflog) : après la restauration d'environnement inter-sessions (snapshot .git antérieur à la purge), le cron webDevReview a fait des `git add -A && git commit --amend` en chaîne (6 amends !) sur l'ancienne base, réintégrant 1 929 fichiers purgés (PNG, _archive, orphelins, agent-ctx…) dans l'arbre de travail. **origin/main était INTACT (66a8223)** — la purge a survécu sur GitHub.
+- Récupération : git fetch → diff 66a8223↔72d0fd7 → vérifié AUCUN src modifié/nouveau légitime dans le franken (src identique, db identique) → `git reset --hard origin/main` → restauration de l'infra locale depuis les arbres anciens (`git restore --source=72d0fd7 --worktree -- skills .zscripts` + web-reader/web-search depuis 4fa7c52 : 1 076 fichiers skills + 13 .zscripts de retour sur disque, non trackés). Vérifs : 0 PNG tracké, 0 orphelin, 623 fichiers, worklog T64 présent, GET / 200. Local = origin = état propre.
+- LEÇON (protocole durci) : JAMAIS de `git commit --amend` ni `git reset --hard` ni checkout de fichiers en rounds cron ; toujours fetch + pull --rebase avant push ; message de commit descriptif.
+- CONSTAT T65 (ajouté au backlog) : le module « Publicité » (T58) — 6 composants pub-* (3 656 LOC) + 3 routes /api/pub/* + 130 supports seedés — n'est PLUS MONTÉ dans l'app (son point d'entrée pub-view.tsx était orphelin, supprimé en T64 ; listing Cartographie/RFR/Métro/Urbain + simulateur + rapports). À remonter (pTab « publicite ») ou fusionner dans Média.
+- RÉDACTION DU CAHIER : lecture de docs/propositions-en-attente.md, docs/media-planner-proposition.md, SYNTHESE-PROJET.md, app-sidebar.tsx (structure exacte des 8 groupes + SA + mobile + shadow + back-office).
+- **CAHIER-DES-CHARGES.md créé à la racine (327 lignes, commit ad10ff3 poussé)** : présentation/vision/3 couches de données ; architecture produit (page unique, 7 espaces, auth 8 comptes, i18n 6 langues, temps réel) ; **spécifications fonctionnelles page par page** — Portail Enseigne complet (les 8 groupes de menus + contenu de chaque page : cards/carte/table/onglets — répond aussi à la question restée en suspens sur les menus de l'admin Agil), Super Admin (12 menus détaillés), Mobile B2C, Agents terrain, Shadow Market, Back-office ; stack technique (Next.js 16/React 19/TS5, Prisma 66 modèles, 165 routes, garde-fou Leaflet, permissions 3 couches) ; comptes démo ; 5 règles d'or ; **RUBRIQUE INDÉPENDANTE « Propositions non réalisées »** (7.1 priorités 🥇 calendrier réservation faces/🥈 Promotions→Prisma/🥉 fix annonces+FR défaut/README/QA Média/panneaux transport ; 7.2 suites cadrées Media Planner P2-P4 + module Publicité à remonter ; 7.3 UX en suspens ; 7.4 corrections techniques dette TS/historique git ; 7.5 questions ouvertes) ; historique T1→T65.
+- Non-régression : src strictement identique à l'état QA-vérifié T64 (aucune ligne de code applicatif touchée ce round, hormis le nouveau document). GET / 200. Push OK.
+
+Stage Summary:
+- CAHIER-DES-CHARGES.md vit à la racine du projet et sur GitHub (ad10ff3) — c'est le document de référence produit : périmètre livré + backlog indépendant des propositions non réalisées.
+- La purge T64 a survécu à une restauration d'environnement + 7 amends cron thanks au miroir GitHub ; protocole git durci (jamais amend/reset --hard en cron).
+- Backlog enrichi : module Publicité T58 à remonter (constat T65).
+- Prochaines étapes candidates : arbitrage utilisateur sur 🥇🥈🥉 de la rubrique 7.1 du cahier.
