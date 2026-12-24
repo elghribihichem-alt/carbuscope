@@ -38,7 +38,7 @@ const PortalView = dynamic(() => import('@/components/portal/portal-view').then(
 const BackofficeView = dynamic(() => import('@/components/backoffice/backoffice-view').then(m => m.BackofficeView), { loading: ModuleLoading })
 const ShadowView = dynamic(() => import('@/components/shadow/shadow-view').then(m => m.ShadowView), { loading: ModuleLoading })
 const MobileAgentView = dynamic(() => import('@/components/mobile/mobile-agent-view').then(m => m.MobileAgentView), { loading: ModuleLoading })
-const LouagesWorkspace = dynamic(() => import('@/components/louages/louages-workspace').then(m => m.LouagesWorkspace), { loading: ModuleLoading })
+const GaresWorkspace = dynamic(() => import('@/components/louages/gares-workspace').then(m => m.GaresWorkspace), { loading: ModuleLoading })
 
 const VALID_ESPACES: Espace[] = ["observatoire", "portail", "shadow", "backoffice", "agents"]
 
@@ -62,7 +62,7 @@ export function BrandSpaceView() {
   if(espace==='portail'&&portalTab==='lieux')return <NomsDesLieux/>
   if(activeModule==='matrix')return portalTab==='history'?<TenantHistory/>:<TenantMatrix/>
   if(espace==='portail'&&portalTab==='api')return <DataWorkspace/>
-  if(espace==='portail'&&portalTab==='louages')return <LouagesWorkspace key={session?.tenantId ?? 'platform'}/>
+  if(espace==='portail'&&portalTab==='louages')return <GaresWorkspace key={session?.tenantId ?? 'platform'}/>
 
   // Compatibilité des anciennes destinations sans écran dupliqué.
   if (espace==='portail' && portalTab==='stations') return <StationsTab key={brandSlug}/>

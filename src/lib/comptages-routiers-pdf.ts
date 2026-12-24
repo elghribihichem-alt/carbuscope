@@ -23,7 +23,7 @@ function carte(pdf: ReportPdf, analyse: AnalyseTrafic) {
     doc.setLineWidth(.6).setDrawColor(couleurTrafic(c.vehicules)).setFillColor(c.nature === 'COMPTAGE' ? couleurTrafic(c.vehicules) : '#ffffff').circle(...p, 1.8, 'FD')
   }
   const x = margin + w + 10
-  doc.setFont('helvetica', 'bold').setFontSize(9).setTextColor('#14181f').text('Véhicules par jour', x, y + 5)
+  doc.setFont('helvetica', 'bold').setFontSize(9).setTextColor('#14181f').text('Véhicules par jour, tous types', x, y + 5)
   doc.setFont('helvetica', 'normal').setFontSize(8.5)
   TRANCHES.forEach((t, i) => { doc.setFillColor(t.couleur).circle(x + 1.5, y + 11 + i * 6, 1.5, 'F'); doc.text(t.libelle, x + 6, y + 12 + i * 6) })
   doc.setLineWidth(.6).setDrawColor('#545d68').setFillColor('#ffffff').circle(x + 1.5, y + 43, 1.5, 'FD'); doc.text('Cercle vide : hypothèse, pas une mesure', x + 6, y + 44)
@@ -54,7 +54,7 @@ export function comptagesPdf(espace: EspaceTrafic, analyse: AnalyseTrafic, filtr
     table(pdf, { head: ['Comptage', 'Nature', 'Station', 'Enseigne', 'Distance', 'Véh./jour au poste'], body: reliees, fontSize: 8, rowPageBreak: 'avoid', colStyles: { 4: { halign: 'right' }, 5: { halign: 'right' } } })
   }
   sectionTitle(pdf, 'Comment lire ces chiffres')
-  paragraph(pdf, `Une station est reliée au poste le plus proche sur le même axe, à ${RAYON_COMPTAGE_KM} km au plus à vol d’oiseau. Les stations fermées, en projet ou à position à relever ne comptent pas. « Véhicules par station » divise le trafic du poste par le nombre de stations reliées : c’est un ordre de grandeur, pas une clientèle. Une hypothèse est saisie par l’enseigne, sous sa responsabilité ; elle n’est jamais mêlée aux comptages.`, { size: 8.5, muted: true })
+  paragraph(pdf, `Un comptage porte sur tous les véhicules, dans les deux sens. Une station est reliée au poste le plus proche sur le même axe, à ${RAYON_COMPTAGE_KM} km au plus à vol d’oiseau. Les stations fermées, en projet ou à position à relever ne comptent pas. « Véhicules par station » divise le trafic du poste par le nombre de stations reliées : c’est un ordre de grandeur, pas une clientèle. Une hypothèse est saisie par l’enseigne, sous sa responsabilité ; elle n’est jamais mêlée aux comptages.`, { size: 8.5, muted: true })
   finishReportPages(pdf)
   return new Uint8Array(pdf.doc.output('arraybuffer'))
 }

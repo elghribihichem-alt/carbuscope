@@ -7,8 +7,11 @@
  * un seul nombre ne peut pas le décrire en entier.
  */
 import { z } from 'zod'
-import { haversineKm } from './geo'
 import { roadCodeSchema } from './station-roads'
+import { kmEntre, mesurables, type StationCarte } from './stations-carte'
+
+export { nombre, type Point } from './stations-carte'
+export type StationTrafic = StationCarte
 
 export const NATURES = { COMPTAGE: 'Comptage', HYPOTHESE: 'Hypothèse' } as const
 export type Nature = keyof typeof NATURES
@@ -27,8 +30,7 @@ export const couleurTrafic = (vehicules: number) => TRANCHES[rangTranche(vehicul
 
 const texte = (max: number) => z.string().trim().max(max)
 export const pointSchema = z.tuple([z.number().min(7.3).max(12.1), z.number().min(30).max(37.8)])
-/** [longitude, latitude] */
-export type Point = z.infer<typeof pointSchema>
+type Point = z.infer<typeof pointSchema>
 const champs = z.object({
   nature: z.enum(['COMPTAGE', 'HYPOTHESE']),
   axe: roadCodeSchema,
@@ -54,17 +56,6 @@ export type Comptage = z.infer<typeof comptageStocke> & { id: string; version: n
 export const comptageEntree = z.object({ data: comptageSchema, fiche: z.object({ id: z.string().min(1).max(80), version: z.number().int().min(1) }).optional() }).strict()
 
 export type TraceRoute = { id: string; axe: string; nom: string; gouvernorat: string; source: string; geometrie: Point[][] }
-export type StationTrafic = {
-  id: string; code: string; name: string; brandSlug: string | null; brandName: string; brandColor: string; own: boolean
-  gouvernorat: string
-  /** Axes desservis (sur l'axe ou par un accès) ; « à proximité » ne compte pas. */
-  axes: string[]
-  point: Point | null
-  /** Position à relever : dessinée, jamais mesurée. */
-  aRelever: boolean
-  /** Ni fermée, ni en projet. */
-  ouverte: boolean
-}
 export type EspaceTrafic = {
   enseigne: string
   gouvernorats: string[]
@@ -79,18 +70,16 @@ export type EspaceTrafic = {
 
 export const filtresSchema = z.object({ gouvernorat: z.string().max(10).default(''), axe: z.string().max(12).default(''), enseigne: z.string().max(80).default('') })
 export type FiltresTrafic = z.infer<typeof filtresSchema>
-export const nombre = (n: number, decimales = 0) => n.toLocaleString('fr-FR', { maximumFractionDigits: decimales }).replace(/\u202f/g, '\u00a0')
-export const kmEntre = (a: Point, b: Point) => haversineKm(a[1], a[0], b[1], b[0])
 
 export type Desserte = { station: StationTrafic; km: number }
 /** Stations reliées à chaque comptage. Comptages et hypothèses sont traités séparément : simuler ne retire aucune station à une mesure. */
 export function rattacherStations(comptages: Comptage[], stations: StationTrafic[]): Map<string, Desserte[]> {
   const resultat = new Map<string, Desserte[]>(comptages.map(c => [c.id, []]))
-  const mesurables = stations.filter(s => s.point && !s.aRelever && s.ouverte)
+  const situees = mesurables(stations)
   for (const nature of Object.keys(NATURES) as Nature[]) {
     const parAxe = new Map<string, Comptage[]>()
     for (const c of comptages) if (c.nature === nature) parAxe.set(c.axe, [...(parAxe.get(c.axe) ?? []), c])
-    for (const station of mesurables) for (const axe of station.axes) {
+    for (const station of situees) for (const axe of station.axes) {
       const proches = (parAxe.get(axe) ?? []).map(c => ({ c, km: kmEntre(station.point!, c.point) })).filter(x => x.km <= RAYON_COMPTAGE_KM)
         // Même endroit, à 50 m près : le comptage le plus récent l'emporte.
         .sort((a, b) => Math.round(a.km * 20) - Math.round(b.km * 20) || b.c.annee - a.c.annee)

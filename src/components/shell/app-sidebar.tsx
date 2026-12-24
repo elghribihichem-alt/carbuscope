@@ -185,7 +185,7 @@ function useMenu(mode: Mode): MenuModel {
           obsTab("traffic",Route,"rm.tabs.traffic"),
         ]},
         {id:"f-territoires",label:"Territoires et développement",icon:MapPinned,items:[
-          pTab('louages',Bus,'Flux de louages'),
+          pTab('louages',Bus,'Gares de louages'),
           ...((session?.matrix?can('radar'):RADAR_MODULE_ROLES.includes(role))?[pTab("radar",Radar,t("sb.radar.title"))]:[]),
           ...((session?.matrix?can('shadow'):SHADOW_MODULE_ROLES.includes(role))?[leaf("shadow",Ghost,"Shadow Market",espace==="shadow",()=>{setNav("espace","shadow")})]:[]),
           ...((session?.matrix?can('hubs'):HUBS_MODULE_ROLES.includes(role))?[pTab("hubs",Wrench,t("sb.hubs.title"))]:[]),

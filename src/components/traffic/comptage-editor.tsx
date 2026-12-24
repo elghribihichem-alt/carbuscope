@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Check, MapPin, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { comptageSchema, NATURES, type Comptage, type Nature, type Point } from '@/lib/comptages-routiers'
-import styles from './traffic.module.css'
+import styles from '@/components/shell/carte-fiche.module.css'
 
 export type Saisie = {
   fiche?: { id: string; version: number }
@@ -57,7 +57,7 @@ export function ComptageEditor({ saisie, axes, enseigne, placement, onChange, on
     <datalist id="trafic-axes">{axes.map(a => <option key={a} value={a} />)}</datalist>
     <label>Lieu ou poste<input required maxLength={120} value={saisie.lieu} placeholder="PK 12, sortie de Msaken" onChange={e => mettre({ lieu: e.target.value })} /></label>
     <div className={styles.paire}>
-      <label>Véhicules par jour<input required inputMode="numeric" value={saisie.vehicules} placeholder="Les deux sens" onChange={e => mettre({ vehicules: e.target.value })} /></label>
+      <label>Véhicules par jour<input required inputMode="numeric" value={saisie.vehicules} placeholder="Tous véhicules, 2 sens" onChange={e => mettre({ vehicules: e.target.value })} /></label>
       <label>Poids lourds (%)<input inputMode="decimal" value={saisie.poidsLourds} placeholder="Si connu" onChange={e => mettre({ poidsLourds: e.target.value })} /></label>
     </div>
     <label>Source{hypothese ? ' (facultative)' : ''}<input required={!hypothese} maxLength={240} value={saisie.source} placeholder={hypothese ? 'D’où vient cette idée' : 'Qui a compté, et comment'} onChange={e => mettre({ source: e.target.value })} /></label>

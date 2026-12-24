@@ -1,0 +1,10 @@
+.observations { width: 100%; display: grid; gap: 8px; }
+.observations h4 { font-size: 13px; font-weight: 600; }
+.observations p { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted-foreground); }
+.observations button { text-decoration: underline; }
+.surveyRecord { border-bottom: 1px solid var(--border); padding: 8px 0; }
+.surveyRecord summary { cursor: pointer; font-weight: 600; }
+.surveyRecord dl > div { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 6px 0; font-size: 12px; }
+.surveyRecord dd { text-align: right; font-variant-numeric: tabular-nums; }
+.surveyRecord h5 { margin-top: 10px; font-size: 12px; font-weight: 600; }
+.observations .warning { padding: 7px 10px; border-radius: 6px; background: var(--c-amber-tint); color: var(--c-amber-deep); }

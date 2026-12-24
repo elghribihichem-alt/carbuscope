@@ -11,6 +11,7 @@ source, son document et sa date d'obtention : c'est ce qui rend un rapport défe
 | `comptages-trafic.xlsx` | TMJA et % poids lourds par poste de comptage, axe, PK, année, sens éventuel | Trafic « non disponible » des axes |
 | `projets-infrastructure.xlsx` | Projets routiers, échangeurs, zones d'activités, ports | Projets de démonstration |
 | `mouvements-reseau.xlsx` | Ouvertures, fermetures, rénovations, changements d'enseigne constatés | Mouvements de démonstration |
+| `gares-louages-lignes.xlsx` | Une copie par entreprise de billetterie : lignes, louages, départs et billets par jour, par gare | Rien pour l’instant : les lignes de démonstration ont été retirées |
 | `garages-services-auto.xlsx` | Garages et services auto relevés (démonstration Kairouan) | Concurrence locale du simulateur de hubs |
 
 ## Fichiers géographiques (QGIS)

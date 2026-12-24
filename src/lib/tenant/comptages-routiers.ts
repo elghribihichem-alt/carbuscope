@@ -3,21 +3,16 @@ import type { Prisma } from '@prisma/client'
 import type { z } from 'zod'
 import socle from '@/data/comptages-routiers.json'
 import { platformDb } from '@/lib/db'
-import { comptageStocke, type Comptage, type comptageEntree, type EspaceTrafic, type Point, type StationTrafic, type TraceRoute } from '@/lib/comptages-routiers'
-import { positionApprochee, positionExploitable } from '@/lib/proximite-stations'
-import { serializeStation } from '@/lib/serialize'
-import { stationFieldKnown } from '@/lib/station-source'
-import { compteDansLeReseau } from '@/lib/statut-station'
+import { comptageStocke, type Comptage, type comptageEntree, type EspaceTrafic, type Point, type TraceRoute } from '@/lib/comptages-routiers'
 import { CODES_GOUVERNORATS } from '@/lib/territoire/gouvernorats'
 import { gouvernoratDeDelegation } from '@/lib/territoire/perimetre'
 import { lieuParPosition } from '@/lib/territoire/rattacher'
-import { codeGouvStation } from '@/lib/territoire/station'
 import type { SessionUser } from '@/lib/types'
 import { catalogValues, CatalogConflictError, objectValues, writeCatalogValues } from './catalog'
 import { requireMatrix } from './matrix'
 import { allows, codesPerimetre } from './matrix-policy'
 import { TenantScopeError } from './prisma-scope'
-import { loadTenantStations } from './stations'
+import { stationsPourCarte } from './stations-carte'
 
 export const COMPTAGE = 'TRAFFIC_COUNT'
 /** Option de la console : l'enseigne peut-elle avoir ses propres comptages ? Absente = oui. Désactivée, les fiches sont gardées mais retirées de l'écran. */
@@ -40,19 +35,11 @@ const perimetre = (actor: ActeurEnseigne) => actor.matrix?.stationScope.type ===
 export async function espaceTrafic(actor: SessionUser | null): Promise<EspaceTrafic> {
   acteurEnseigne(actor)
   await requireMatrix(actor, 'traffic')
-  const gouvernorats = perimetre(actor), stationsDisponibles = allows(actor.matrix, 'stations'), reseauSeul = actor.matrix?.stationScope.type === 'OWN_NETWORK'
+  const gouvernorats = perimetre(actor), stationsDisponibles = allows(actor.matrix, 'stations')
   const active = await saisieActive(actor.tenantId)
-  const [fiches, lignes] = await Promise.all([active ? catalogValues(actor, COMPTAGE) : [], stationsDisponibles ? loadTenantStations(actor) : []])
+  const fiches = active ? await catalogValues(actor, COMPTAGE) : []
   const propres = fiches.flatMap(f => { const lu = comptageStocke.safeParse(f.values); return lu.success ? [{ ...lu.data, id: f.entityId, version: f.version, partage: false }] : [] })
-  const stations: StationTrafic[] = lignes.map(serializeStation).flatMap(s => {
-    const gouvernorat = codeGouvStation(s)
-    if (!gouvernorat || !gouvernorats.includes(gouvernorat) || (reseauSeul && s.brandId !== actor.tenantId)) return []
-    return [{
-      id: s.id, code: s.code, name: s.name, brandSlug: s.brandSlug, brandName: s.brandName, brandColor: s.brandColor, own: s.brandId === actor.tenantId, gouvernorat,
-      axes: (s.roadLinks ?? []).filter(l => l.relation !== 'NEARBY').map(l => l.code),
-      point: positionExploitable(s) ? [s.lng, s.lat] as Point : null, aRelever: positionApprochee(s), ouverte: compteDansLeReseau(s.status, stationFieldKnown(s, 'status')),
-    }]
-  })
+  const stations = (await stationsPourCarte(actor)).filter(s => gouvernorats.includes(s.gouvernorat))
   return {
     enseigne: actor.brandName ?? 'Enseigne', gouvernorats, stations, stationsDisponibles,
     comptages: [...COMPTAGES_COMMUNS, ...propres].filter(c => gouvernorats.includes(c.gouvernorat)),

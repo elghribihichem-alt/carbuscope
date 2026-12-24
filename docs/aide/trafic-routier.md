@@ -34,9 +34,12 @@ La station va au poste le plus proche **sur le même axe**, à 10 km au plus à 
 
 « Véhicules par station » divise le trafic du poste par le nombre de stations reliées. C'est un ordre de grandeur, pas une clientèle.
 
+**Un comptage porte sur tous les véhicules**, dans les deux sens. Les poids lourds y sont compris ; leur part est donnée à côté quand elle est connue.
+
 ## Limites connues
 
 - Un seul comptage officiel est disponible au 24 décembre 2026 : la RR81 à Bouhajla. Les autres sont à demander à l'administration.
+- Le comptage de la RR81 ne compte pas les deux-roues : c'est la règle de sa source.
 - Un comptage ne vaut que pour son endroit : il ne décrit pas tout l'axe.
 - Une station sans axe renseigné n'est reliée à rien.
 - Les comptages n'entrent pas encore dans la classe des stations ni dans les simulateurs.

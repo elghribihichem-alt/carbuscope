@@ -12,7 +12,7 @@ import { analyserTrafic, axesConnus, couleurTrafic, NATURES, nombre, RAYON_COMPT
 import { BASEMAPS, type BasemapId } from '@/lib/map-basemaps'
 import { ComptageEditor, saisieDepuis, saisieVide, type Saisie } from './comptage-editor'
 import type { Choix, Couches } from './traffic-map'
-import styles from './traffic.module.css'
+import styles from '@/components/shell/carte-fiche.module.css'
 
 const TrafficMap = dynamic(() => import('./traffic-map'), { ssr: false, loading: () => <p className={styles.vide}>Chargement de la carte…</p> })
 const COUCHES: [keyof Couches, string][] = [['comptages', 'Comptages'], ['hypotheses', 'Hypothèses'], ['stations', 'Stations']]
@@ -104,7 +104,7 @@ function Trafic({ espace, recharger }: { espace: EspaceTrafic; recharger: () => 
           <TrafficMap fond={fond} analyse={analyse} couches={couches} cible={Boolean(filtres.gouvernorat || filtres.axe)} choix={choix} onChoix={c => { if (!saisie) setChoix(c) }} cadrage={cadrage} focus={focus}
             placement={placement} onPlacer={point => { if (saisie) { setSaisie({ ...saisie, point }); setPlacement(false) } }} brouillon={saisie?.point ?? null} />
           {placement && <p className={styles.consigne} role="status">Cliquez sur la route, à l’endroit du comptage.</p>}
-          <div className={styles.legende} aria-label="Légende"><strong>Véhicules par jour</strong>{TRANCHES.map(t => <span key={t.libelle}><i style={{ background: t.couleur }} />{t.libelle}</span>)}<span><i className={styles.pointille} />Hypothèse</span></div>
+          <div className={styles.legende} aria-label="Légende"><strong>Véhicules par jour, tous types</strong>{TRANCHES.map(t => <span key={t.libelle}><i style={{ background: t.couleur }} />{t.libelle}</span>)}<span><i className={styles.pointille} />Hypothèse</span></div>
         </div>
         <aside className={styles.cote} aria-label="Fiche">
           {saisie ? <ComptageEditor saisie={saisie} axes={axes} enseigne={espace.enseigne} placement={placement} onChange={setSaisie} onPlacer={() => setPlacement(!placement)} onFermer={fermer}

@@ -32,6 +32,7 @@ Ce dossier contient l'**aide destinée aux utilisateurs** de BLACK BARIL. Il est
 | [Situation des stations](situations.md) | Console › Réseau de stations › Situations · Mes stations | 2026-12-24 |
 | [Concurrence](concurrence.md) | Réseau et expérience client › Concurrence | 2026-12-24 |
 | [Trafic routier](trafic-routier.md) | Réseau et expérience client › Trafic routier · Console › Trafic routier | 2026-12-24 |
+| [Gares de louages](gares-de-louages.md) | Territoires et développement › Gares de louages | 2026-12-24 |
 | [Classe des stations](classes.md) | Mes stations · Administration › Données et intégrations › Classement | 2026-12-24 |
 | [Stations écartées](stations-ecartees.md) | Console › Réseau de stations › Stations écartées | 2026-12-23 |
 | [Périmètres géographiques](perimetres.md) | Administration › Matrice › Profils et droits · Utilisateurs | 2026-12-19 |

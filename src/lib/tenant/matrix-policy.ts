@@ -66,6 +66,6 @@ export function navigationModule(espace:string,tab:string,portalTab:string):Matr
   if(espace==='backoffice')return 'integrations'
   const id=espace==='portail'?portalTab:tab
   const map:Record<string,MatrixModule>={dashboard:'dashboard',stations:'stations',map:'stations',competition:'competition',traffic:'traffic',prices:'prices',reviews:'reviews',radar:'radar',implantation:'radar',hubs:'hubs',terrain:'missions',media:'media',reports:'reports',demographie:'demography',veille:'watch',api:'integrations',settings:'settings',lieux:'settings',matrix:'matrix'}
-  // Les flux de louages relèvent du trafic (13 déc. 2026), écran et données.
+  // Les gares de louages relèvent du trafic (13 déc. 2026), écran et données.
   return id==='louages'?'traffic':id==='history'?'matrix':map[id]??'dashboard'
 }

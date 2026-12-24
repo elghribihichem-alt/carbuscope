@@ -1,9 +1,9 @@
-/* Référentiel territorial, lot R4f : hubs et louages par codes. Sans base ni réseau.
+/* Référentiel territorial, lot R4f : hubs par codes. Sans base ni réseau.
    node --test tooling/check-territoire-hubs.cjs */
 const fs=require('node:fs'),path=require('node:path'),ts=require('typescript'),assert=require('node:assert/strict'),Module=require('node:module'),{test}=require('node:test')
 const resoudre=Module._resolveFilename;Module._resolveFilename=function(n,...r){return resoudre.call(this,n.startsWith('@/')?path.resolve('src',n.slice(2)):n,...r)}
 require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,f)
-const H=require('../src/lib/hubs-workspace.ts'),{codeGouvernorat}=require('../src/lib/territoire/gouvernorats.ts'),{scopeCovers}=require('../src/lib/hub-studies.ts'),{districtDuLieu,aggregateLouages}=require('../src/lib/louages.ts')
+const H=require('../src/lib/hubs-workspace.ts'),{codeGouvernorat}=require('../src/lib/territoire/gouvernorats.ts'),{scopeCovers}=require('../src/lib/hub-studies.ts')
 const kef=codeGouvernorat('Le Kef'),acteur=stationScope=>({tenantId:'t',role:'ANALYSTE',matrix:{stationScope}})
 const nomKef=H.GOVERNORATES.find(g=>codeGouvernorat(g)===kef),nomBeja=H.GOVERNORATES.find(g=>codeGouvernorat(g)===codeGouvernorat('Beja'))
 test('chaque gouvernorat enregistré a un code, sans doublon',()=>{const c=H.GOVERNORATES.map(g=>codeGouvernorat(g));assert.ok(c.every(Boolean));assert.equal(new Set(c).size,24)})
@@ -11,6 +11,3 @@ test('« Kef » et « Le Kef » sont le même gouvernorat',()=>{assert.ok(H.meme
 test('le périmètre se lit par code, quelle que soit l’écriture',()=>{for(const g of ['Kef','Le Kef']){const a=acteur({type:'GOVERNORATS',gouvernorats:[g]});assert.ok(H.siteInScope(a,nomKef));assert.ok(!H.siteInScope(a,nomBeja));assert.deepEqual(H.gouvernoratsAutorises(a),[nomKef]);assert.ok(scopeCovers(a,[nomKef]));assert.ok(!scopeCovers(a,[nomKef,nomBeja]))}})
 test('périmètre complet : 24 gouvernorats ; sans session : aucun droit',()=>{assert.equal(H.gouvernoratsAutorises(acteur({type:'ALL'})).length,24);assert.equal(H.siteInScope({tenantId:null,matrix:{stationScope:{type:'ALL'}}},nomKef),false)})
 test('une délégation codée doit appartenir au gouvernorat ; un ancien texte passe',()=>{const d='DIS-02-'+kef+'-DE-01';assert.ok(H.delegationCoherente({governorate:nomKef,delegation:d}));assert.ok(!H.delegationCoherente({governorate:nomBeja,delegation:d}));assert.ok(H.delegationCoherente({governorate:nomBeja,delegation:'Medjez'}))})
-test('louages : district retrouvé par code, regroupement aux noms de l’enseigne',()=>{const d={[kef]:'Nord-Ouest'};assert.equal(districtDuLieu(d,'Kef'),'Nord-Ouest');assert.equal(districtDuLieu(d,'Le Kef'),'Nord-Ouest');assert.equal(districtDuLieu(d,'Atlantide'),undefined)
- const lieu=g=>({id:g,name:g,governorate:g,lat:36,lng:9}),lines=[{id:'1',origin:lieu('Kef'),destination:lieu('Beja'),category:'ROUGE',fleet:3,outward:2,inward:2,distanceKm:10,attachment:'x',note:''},{id:'2',origin:lieu('Le Kef'),destination:lieu('Beja'),category:'ROUGE',fleet:4,outward:2,inward:2,distanceKm:10,attachment:'x',note:''}]
- const r=aggregateLouages(lines,{grouping:'originGovernorate',measure:'fleet',direction:'both',multiplier:1,consumption:0,price:0,districts:d,nomGouv:g=>codeGouvernorat(g)===kef?'LE KEF':g});assert.equal(r.length,1);assert.equal(r[0].name,'LE KEF');assert.equal(r[0].value,7)})
