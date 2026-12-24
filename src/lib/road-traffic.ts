@@ -92,6 +92,8 @@ export type TrafficStation = Pick<StationDTO, 'id' | 'code' | 'name' | 'brandSlu
   own: boolean
   governorate: string
   point: TrafficPoint | null
+  /** Position à relever : dessinée, jamais mesurée. */
+  aRelever: boolean
   services: string[]
   servicesKnown: boolean
   nearest: { name: string; km: number } | null

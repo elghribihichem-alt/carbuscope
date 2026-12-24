@@ -26,7 +26,7 @@ export const GET = shadowRoute(async (_request, actor): Promise<ShadowStationNet
     stations: located.map(serializeStation).map(row => ({ id: row.id, code: row.code, name: row.name,
       brandSlug: row.brandSlug, brandName: row.brandName,
       governorateCode: codeGouvStation(row), gouvernorat: nomGouvStation(row), delegation: nomDelegStation(row), address: row.address,
-      lat: row.lat, lng: row.lng, status: row.status, roadLinks: row.roadLinks,
+      lat: row.lat, lng: row.lng, status: row.status, roadLinks: row.roadLinks, territoryCheck: row.territoryCheck,
     })),
     ownBrandSlug: brand.slug,
     omittedPositions: rows.length - located.length,

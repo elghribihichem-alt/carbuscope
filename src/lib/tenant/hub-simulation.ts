@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client'
 import { platformDb } from '@/lib/db'
 import { locatableStation } from '@/lib/radar-territories'
 import { stationFieldKnown } from '@/lib/station-source'
+import { positionApprochee } from '@/lib/proximite-stations'
 import type { SessionUser } from '@/lib/types'
 import {
   MANUAL_ROAD_DISTANCE_M, hubPositionCounts, rankHubPoints, unqualifiedHubPosition, type HubBounds, type HubCoordinates, type HubSimulationInput, type HubSimulationOptions,
@@ -148,7 +149,7 @@ export async function simulateHub(actor: SessionUser, input: HubSimulationInput)
     const status = station.status === 'ACTIVE' && stationFieldKnown(station, 'status') ? 'ACTIVE' : 'UNKNOWN'
     if (!locatableStation(station) || !stationFieldKnown(station, 'lat') || !stationFieldKnown(station, 'lng')) { excluded.position++; continue }
     const { lat, lng, id, code, name, brandName, brandSlug, address, source } = station
-    if (unqualifiedHubPosition(source) || (positionCounts.get(lat + ':' + lng) ?? 0) > 1) { excluded.positionQuality++; continue }
+    if (positionApprochee(station) || unqualifiedHubPosition(source) || (positionCounts.get(lat + ':' + lng) ?? 0) > 1) { excluded.positionQuality++; continue }
     stations.push({ lat, lng, id, code, name, brand: brandName, brandId: brandSlug!, own: brandSlug === reference.ownBrand,
       governorate: '', delegation: '', governorateCode: codeGouvStation(station), delegationCode: station.delegationCode ?? null, address, status, source: source?.provider ?? null, sourceDate: source?.declaredSourceDate || source?.deliveryDate || null })
   }

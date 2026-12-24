@@ -15,6 +15,7 @@ import { DataViews, type DataViewColumn } from "@/components/ui/data-views"
 import { KpiCard } from "@/components/shell/kpi-card"
 import { cn } from "@/lib/utils"
 import { haversineKm } from "@/lib/geo"
+import { positionPrecise } from "@/lib/proximite-stations"
 import type { StationDTO } from "@/lib/types"
 import {
   BrandDot, NoteCell, fmtDist, fmtKm, inService, median, num,
@@ -110,8 +111,8 @@ export function Cannibalisation({ data, brandSlug }: { data: ImplantationData; b
 
   /* ---- Une seule passe de calcul par (enseigne, seuil) ---- */
   const analysis = useMemo<{ stations: StationAnalysis[]; pairs: PairRow[] }>(() => {
-    const my = data.stations.filter((s) => s.brandSlug === selectedBrand && inService(s))
-    const comps = data.stations.filter((s) => s.status === "ACTIVE" && s.brandSlug !== selectedBrand)
+    const my = data.stations.filter((s) => s.brandSlug === selectedBrand && inService(s) && positionPrecise(s))
+    const comps = data.stations.filter((s) => s.status === "ACTIVE" && s.brandSlug !== selectedBrand && positionPrecise(s))
 
     const stations: StationAnalysis[] = []
     const pairs: PairRow[] = []

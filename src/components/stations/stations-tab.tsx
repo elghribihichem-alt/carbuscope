@@ -1,5 +1,6 @@
 'use client'
 import {stationFieldKnown,stationTrafficLabel} from '@/lib/station-source'
+import {memeSituation} from '@/lib/situation'
 import {A_COMPLETER,compterManques,manque,type Manque} from '@/lib/station-completude'
 import {flushSync} from 'react-dom'
 
@@ -15,6 +16,7 @@ import { canManageStation } from "@/lib/station-permissions"
 import { StationRegisterView } from "./station-register-view"
 import { StationEtatDialog } from "./station-etat-dialog"
 import { calculerProximites, type ProximiteStation } from "@/lib/proximite-stations"
+import { nomsDesClasses } from "@/lib/station-classification"
 import { codeGouvStation, dansDistrict, memeDelegation, memeGouvernorat, nomDelegStation, nomGouvStation } from "@/lib/territoire/station"
 import {StationStatistics} from './station-statistics'
 import type {StatisticsFilters} from '@/lib/station-statistics'
@@ -140,6 +142,7 @@ export function StationsTab() {
   const [cardDetailId,setCardDetailId]=useState<string|null>(null)
   const [category, setCategory] = useState('all')
   const [service, setService] = useState('all')
+  const [situation, setSituation] = useState<StatisticsFilters['situation']>('all')
   const [aCompleter, setACompleter] = useState<Manque | null>(null)
   const [sort, setSort] = useState<SortKey>("status-asc")
   const [page, setPage] = useState(0)
@@ -195,6 +198,7 @@ export function StationsTab() {
   // Proximité calculée sur tout le référentiel chargé, quel que soit le périmètre affiché.
   const proximites = useMemo(() => network === null ? new Map<string, ProximiteStation>() : calculerProximites(network), [network])
   const stations = useMemo(()=>network===null?null:network.filter(station=>scope==='all'||(scope==='own'?station.brandSlug===brandSlug:station.brandSlug!==brandSlug)),[network,scope,brandSlug])
+  const nomsClasses = useMemo(() => nomsDesClasses(network), [network])
   const ownBrandName = network?.find(station=>station.brandSlug===brandSlug)?.brandName ?? session?.brandName ?? brandSlug
   const brandName = scope==='own'?ownBrandName:scope==='all'?'Toutes les enseignes':'Réseaux concurrents'
   const scopes = [
@@ -274,23 +278,24 @@ export function StationsTab() {
     if (subTab !== "all") list = list.filter((s) => statutEffectif(s) === (subTab as StationStatus))
     if (effectiveGov !== "all") list = list.filter((s) => memeGouvernorat(s, effectiveGov))
     if (category !== 'all') list = list.filter(s => category === 'unrated' ? !s.classification : s.classification?.category === category)
+    if (situation !== 'all') list = list.filter(s => memeSituation(s, situation))
     if (service !== 'all') list = list.filter(s => s.services.includes(service))
     if (q !== "") list = list.filter((s) => normalizeFr(`${s.name} ${s.brandName} ${s.code} ${nomGouvStation(s)} ${nomDelegStation(s)} ${s.gouvernorat} ${s.delegation} ${s.address}`).includes(q))
     return [...list].sort((a, b) => compareStations(a, b, sort, proximites))
-  }, [stations, subTab, effectiveGov, q, sort, category, service,districts,districtFilter,delegationFilter,roadFilter,proximites])
+  }, [stations, subTab, effectiveGov, q, sort, category, service,situation,districts,districtFilter,delegationFilter,roadFilter,proximites])
   const perimetreFiltre=useMemo(()=>{if(!analysisSubset||representation==='statistics')return baseFiltered;const ids=new Set(analysisSubset.ids);return baseFiltered.filter(s=>ids.has(s.id))},[baseFiltered,analysisSubset,representation])
   // Compteurs « à compléter » : comptés sur les filtres en cours, donc un clic affiche exactement ce nombre de fiches.
   // Les Statistiques les ignorent : leur PDF est recalculé par le serveur à partir des seuls filtres communs.
   const manques=useMemo(()=>compterManques(perimetreFiltre),[perimetreFiltre])
   const filtered=useMemo(()=>aCompleter&&representation!=='statistics'?perimetreFiltre.filter(s=>manque(s,aCompleter)):perimetreFiltre,[perimetreFiltre,aCompleter,representation])
-  const statisticsFilters:StatisticsFilters={scope,status:subTab,search,district:districtFilter,governorate:effectiveGov,delegation:delegationFilter,category:category as StatisticsFilters['category'],service,road:roadFilter}
-  const applyStatisticsFilters=(f:StatisticsFilters)=>{setAnalysisSubset(null);setScope(f.scope);setSubTab(f.status);setSearch(f.search);setDistrictFilter(f.district);setGovFilter(f.governorate);setDelegationFilter(f.delegation);setCategory(f.category);setService(f.service);setRoadFilter(f.road);setPage(0)}
+  const statisticsFilters:StatisticsFilters={scope,status:subTab,search,district:districtFilter,governorate:effectiveGov,delegation:delegationFilter,category:category as StatisticsFilters['category'],service,road:roadFilter,situation}
+  const applyStatisticsFilters=(f:StatisticsFilters)=>{setAnalysisSubset(null);setScope(f.scope);setSubTab(f.status);setSearch(f.search);setDistrictFilter(f.district);setGovFilter(f.governorate);setDelegationFilter(f.delegation);setCategory(f.category);setService(f.service);setRoadFilter(f.road);setSituation(f.situation??'all');setPage(0)}
 
   const locate = useCallback((code: string) => {
     // A nearby station or a retained selection may be outside today's filters.
     // An explicit "locate" must still reveal it, while ordinary view switching preserves filters.
     if (!filtered.some(station=>station.code===code)) {
-      setScope('all');setSubTab('all');setSearch('');setGovFilter('all');setCategory('all');setService('all');setACompleter(null);setPage(0)
+      setScope('all');setSubTab('all');setSearch('');setGovFilter('all');setCategory('all');setService('all');setSituation('all');setACompleter(null);setPage(0)
       setDistrictFilter('all');setDelegationFilter('all');setRoadFilter('all')
     }
     setFocusStation(code)
@@ -356,6 +361,7 @@ export function StationsTab() {
     setDistrictFilter('all');setDelegationFilter('all');setRoadFilter('all')
     setCategory('all')
     setService('all')
+    setSituation('all')
     setACompleter(null)
     setPage(0)
   }, [])
@@ -401,7 +407,8 @@ export function StationsTab() {
         onCardDetail={setCardDetailId}
         renderOverview={station=><StationOverview key={station.id+':'+station.editVersion} station={station} canEdit={canManageStation(session,station.brandSlug)} onEdit={openEdit} onSaved={handleSaved} onLocate={locate} onDrawer={setDetailId}/>}
         representation={representation} onRepresentation={value=>{setStatisticsVisible(value==='statistics');if(value!=='statistics')setTab(value==='map'?'map':'stations')}}
-        category={category} onCategory={value=>{setCategory(value);setPage(0)}}
+        nomsClasses={nomsClasses} category={category} onCategory={value=>{setCategory(value);setPage(0)}}
+        situation={situation} onSituation={value=>{setSituation(value as StatisticsFilters['situation']);setPage(0)}}
         service={service} onService={value=>{setService(value);setPage(0)}}
         mapContent={representation === 'map' ? <NetworkMapWorkspace
           stations={filtered} ownBrandSlug={brandSlug} focusCode={focusStationCode}

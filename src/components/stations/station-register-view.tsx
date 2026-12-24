@@ -3,12 +3,14 @@
 import {stationTrafficLabel} from '@/lib/station-source'
 import { Fragment,useState, type ReactNode } from 'react'
 import {BrandLogo} from '@/components/shell/brand-logo'
+import { REPERES, SITUATIONS, libelleSituation, situationConfirmee } from '@/lib/situation'
 import { A_COMPLETER, MANQUES, type Manque } from '@/lib/station-completude'
 import { FileText, BarChart3, Table2, Map, ArrowDown, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Download, FileDown, FileSpreadsheet, Fuel, GitCompareArrows, MapPin, Pencil, Plus, Printer, Search, SearchX, SlidersHorizontal, X } from 'lucide-react'
 import type { StationDTO } from '@/lib/types'
 import { stationFieldKnown } from '@/lib/station-source'
 import { nomDelegStation, nomGouvStation } from '@/lib/territoire/station'
 import { casseNomStation } from '@/lib/libelles-station'
+import { CLASSES, detailClasse, libelleClasse, type Classe } from '@/lib/station-classification'
 import { libelleDistance, positionApprochee, RAYON_PROCHE_KM, type ProximiteStation } from '@/lib/proximite-stations'
 import { STATUS_LABELS, SERVICE_LABELS } from '@/lib/types'
 import { num } from '@/lib/chart'
@@ -43,6 +45,9 @@ type RegisterProps = {
   mapContent: ReactNode
   category: string
   onCategory: (value: string) => void
+  nomsClasses: Record<Classe, string>
+  situation: string
+  onSituation: (value: string) => void
   service: string
   onService: (value: string) => void
   scopes: {key:string;label:string;count:number}[]
@@ -153,7 +158,7 @@ export function StationRegisterView(p: RegisterProps) {
   const selectedIds = new Set(p.selected.map(s => s.id))
   const pageSelected = p.rows.filter(s => selectedIds.has(s.id)).length
   const headerChecked = pageSelected === 0 ? false : pageSelected === p.rows.length ? true : 'indeterminate'
-  const hasFilters = p.search !== '' || p.governorate !== 'all' || p.activeTab !== 'all' || p.category !== 'all' || p.service !== 'all' || p.district!=='all' || p.delegation!=='all' || p.road!=='all' || p.aCompleter !== null
+  const hasFilters = p.search !== '' || p.governorate !== 'all' || p.activeTab !== 'all' || p.category !== 'all' || p.situation !== 'all' || p.service !== 'all' || p.district!=='all' || p.delegation!=='all' || p.road!=='all' || p.aCompleter !== null
   const compareAllowed = p.selected.length >= 2 && p.selected.length <= p.maxCompare
 
   const filterControls=[
@@ -176,8 +181,12 @@ export function StationRegisterView(p: RegisterProps) {
       </Select></Fragment>,
 <Fragment key="filter-5"><Select value={p.delegation} onValueChange={p.onDelegation}><SelectTrigger className="bb-filter" aria-label="Filtrer par délégation"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Toutes les délégations</SelectItem>{p.delegations.map(d=><SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>)}</SelectContent></Select></Fragment>,
 <Fragment key="filter-6"><Select value={p.category} onValueChange={p.onCategory}>
-        <SelectTrigger className="bb-filter" aria-label="Filtrer par catégorie"><SelectValue/></SelectTrigger>
-        <SelectContent><SelectItem value="all">Toutes les catégories</SelectItem>{['A','B','C','D'].map(c=><SelectItem key={c} value={c}>Catégorie {c}</SelectItem>)}<SelectItem value="unrated">Non évaluées</SelectItem></SelectContent>
+        <SelectTrigger className="bb-filter" aria-label="Filtrer par classe"><SelectValue/></SelectTrigger>
+        <SelectContent><SelectItem value="all">Toutes les classes</SelectItem>{CLASSES.map(c=><SelectItem key={c} value={c}>{c} · {p.nomsClasses[c]}</SelectItem>)}<SelectItem value="unrated">Non classées</SelectItem></SelectContent>
+      </Select></Fragment>,
+<Fragment key="filter-situation"><Select value={p.situation} onValueChange={p.onSituation}>
+        <SelectTrigger className="bb-filter" aria-label="Filtrer par situation"><SelectValue/></SelectTrigger>
+        <SelectContent><SelectItem value="all">Toutes les situations</SelectItem>{Object.entries(SITUATIONS).map(([key,s])=><SelectItem key={key} value={key}>{s.libelle}</SelectItem>)}<SelectItem value="a-etablir">À établir</SelectItem></SelectContent>
       </Select></Fragment>,
 <Fragment key="filter-7"><Select value={p.service} onValueChange={p.onService}>
         <SelectTrigger className="bb-filter" aria-label="Filtrer par service"><SelectValue/></SelectTrigger>
@@ -232,7 +241,7 @@ export function StationRegisterView(p: RegisterProps) {
       <button type="button" className="bb-clear-selection" onClick={p.onClearSelection} aria-label="Effacer la sélection"><X aria-hidden /></button>
     </div>}
 
-    <div hidden={representation!=='statistics'}>{p.statisticsContent({network:<>{filterControls[0]}{filterControls[1]}{filterControls[2]}</>,territory:<>{filterControls[3]}{filterControls[4]}{filterControls[5]}{filterControls[8]}</>,features:<>{filterControls[6]}{filterControls[7]}</>})}</div>
+    <div hidden={representation!=='statistics'}>{p.statisticsContent({network:<>{filterControls[0]}{filterControls[1]}{filterControls[2]}</>,territory:<>{filterControls[3]}{filterControls[4]}{filterControls[5]}{filterControls[9]}</>,features:<>{filterControls[6]}{filterControls[7]}{filterControls[8]}</>})}</div>
     {representation==='statistics'?null:representation === 'map' ? p.mapContent : p.filteredCount === 0 ? <div className="bb-empty" role="status"><SearchX aria-hidden /><h2>Aucune station trouvée</h2><p>Essayez un autre nom, gouvernorat ou statut.</p><Button variant="outline" onClick={p.onReset}>Réinitialiser les filtres</Button></div> : <>
       <div className="bb-table-frame">
         <div className="bb-table-scroll" role="region" aria-label="Tableau des stations" tabIndex={0}>
@@ -252,9 +261,9 @@ export function StationRegisterView(p: RegisterProps) {
               <td className="bb-check-column"><Checkbox checked={selectedIds.has(s.id)} onCheckedChange={() => p.onSelect(s)} aria-label={`Sélectionner ${s.name}`} /></td>
               <td className="bb-identity-cell"><button type="button" onClick={() => p.onDetail(s.id)} aria-label={`Voir la fiche de ${s.name}`}>
                 <BrandLogo slug={s.brandSlug} name={s.brandName} decorative className="bb-station-mark"/>
-                <span><strong title={s.name}>{casseNomStation(s.name)}</strong><span className="bb-station-code">{s.code} · {s.brandName} · <span title={s.classification?`${s.classification.score}/100 · constat ${s.classification.assessedAt}`:'Aucune évaluation documentée'}>{s.classification?`Cat. ${s.classification.category}`:'Non évaluée'}</span></span></span>
+                <span><strong title={s.name}>{casseNomStation(s.name)}</strong><span className="bb-station-code">{s.code} · {s.brandName} · <span title={detailClasse(s)}>{libelleClasse(s)}</span></span></span>
               </button></td>
-              <td><span className="bb-cell-primary">{nomGouvStation(s) || 'Non renseigné'}</span><span className="bb-cell-secondary">{nomDelegStation(s) || 'Délégation non renseignée'}</span></td>
+              <td><span className="bb-cell-primary">{nomGouvStation(s) || 'Non renseigné'}</span><span className="bb-cell-secondary">{nomDelegStation(s) || 'Délégation non renseignée'}</span>{s.situation && <span className="bb-situation" data-confirmee={situationConfirmee(s)} title={situationConfirmee(s)?'Situation confirmée':'Situation proposée par le calcul, à confirmer'}>{[SITUATIONS[s.situation].libelle, ...(s.reperes ?? []).map(k => REPERES[k])].join(' · ')}</span>}</td>
               <td>{p.canEdit(s) ? <button type="button" className="bb-status-bouton" onClick={() => p.onEtat(s)} aria-label={`Établir l’état de ${s.name}`} title="Établir ou changer l’état · journal daté"><StationStatus station={s} /></button> : <StationStatus station={s} />}</td>
               <td><ConcurrenceCell station={s} proximite={p.proximites.get(s.id)} /></td>
               <td className="bb-services-cell"><ServiceChips services={s.services} max={3} /></td>
@@ -272,8 +281,8 @@ export function StationRegisterView(p: RegisterProps) {
 
       <div className="bb-mobile-stations">{groups.map(group=><section className="bb-station-group" key={group.name}>{group.name && <h2>{group.name} <span>· {group.rows.length} sur cette page</span></h2>}<div className="bb-station-cards">{group.rows.map(s => <article className="bb-station-card" key={s.id}>
         <div className="bb-mobile-card-heading"><Checkbox checked={selectedIds.has(s.id)} onCheckedChange={() => p.onSelect(s)} aria-label={`Sélectionner ${s.name}`} /><button type="button" onClick={() => p.onCardDetail(s.id)} aria-label={`Consulter ${s.name}`}><strong>{casseNomStation(s.name)}</strong><span>{s.code}</span></button><StationStatus station={s} /></div>
-        <p className="bb-card-brand"><BrandLogo slug={s.brandSlug} name={s.brandName} decorative/>{s.brandName} · {s.classification?`Catégorie ${s.classification.category}`:'Non évaluée'}</p>
-        <p className="bb-mobile-location"><MapPin aria-hidden />{nomGouvStation(s)} · {nomDelegStation(s)}</p>
+        <p className="bb-card-brand"><BrandLogo slug={s.brandSlug} name={s.brandName} decorative/>{s.brandName} · {libelleClasse(s)}</p>
+        <p className="bb-mobile-location"><MapPin aria-hidden />{nomGouvStation(s)} · {nomDelegStation(s)}{s.situation && <> · {libelleSituation(s)}</>}</p>
         <ServiceChips services={s.services} max={4} showLabels />
         <div className="bb-mobile-metrics"><span><strong>{stationTrafficLabel(s)}</strong> véh./jour</span><span>Vérification : {formatDateFr(s.lastVerified)}</span></div>
         <div className="bb-mobile-actions"><Button variant="outline" onClick={() => p.onLocate(s.code)}><MapPin aria-hidden />Carte</Button>{p.canEdit(s) && <Button variant="outline" onClick={() => p.onEdit(s)}><Pencil aria-hidden />Modifier</Button>}<Button onClick={() => p.onCardDetail(s.id)}>Consulter<ArrowUpRight aria-hidden /></Button></div>

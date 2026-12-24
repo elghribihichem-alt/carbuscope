@@ -28,6 +28,8 @@ Ce dossier contient l'**aide destinée aux utilisateurs** de BLACK BARIL. Il est
 | [Missions terrain](missions.md) | Missions terrain › Équipes terrain › Intervenants terrain · application `/terrain` · inscription publique | 2026-12-19 |
 | [Noms des lieux](noms-des-lieux.md) | Administration › Noms des lieux | 2026-12-22 |
 | [Opportunity Radar : zones et scoring](radar.md) | Opportunity Radar › Zones blanches · Scoring des territoires | 2026-12-22 |
+| [Situation des stations](situations.md) | Console › Réseau de stations › Situations · Mes stations | 2026-12-24 |
+| [Classe des stations](classes.md) | Mes stations · Administration › Données et intégrations › Classement | 2026-12-24 |
 | [Stations écartées](stations-ecartees.md) | Console › Réseau de stations › Stations écartées | 2026-12-23 |
 | [Périmètres géographiques](perimetres.md) | Administration › Matrice › Profils et droits · Utilisateurs | 2026-12-19 |
 

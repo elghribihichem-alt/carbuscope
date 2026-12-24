@@ -6,6 +6,8 @@ import {stationFieldKnown} from '@/lib/station-source'
 import { STATUS_LABELS } from "@/lib/types"
 import type { StationDTO } from "@/lib/types"
 import {ROAD_RELATIONS} from '@/lib/station-roads'
+import {REPERES,SITUATIONS,situationConfirmee} from '@/lib/situation'
+import {libelleClasse,origineClasse} from '@/lib/station-classification'
 
 /** Libellés lisibles des champs d'historique de fiche station. */
 export const FIELD_LABELS: Record<string, string> = {
@@ -17,6 +19,11 @@ export const FIELD_LABELS: Record<string, string> = {
   open7j: "Ouverture 7j/7",
   gouvernorat: "Gouvernorat",
   delegation: "Délégation",
+  situation: "Situation",
+  classe: "Classe",
+  verifiedBy: "Vérifié par",
+  lastVerified: "Vérifié le",
+  roadLinks: "Axes routiers",
   photoUrl: "Photo",
   services: "Services",
   rating: "Note",
@@ -53,8 +60,8 @@ export function stationExportRows(stations: StationDTO[]): (string|number)[][] {
   const header = [
     "Code", "Nom", "Gouvernorat", "Délégation", "Code gouvernorat", "Code délégation", "Adresse", "Latitude", "Longitude",
     "Statut", "Trafic captif", "24h/24", "7j/7", "Note", "Avis", "Services",
-    "Dernière vérification", "Vérifié par", "Enseigne", "Catégorie", "Score / 100", "Date du constat",
-    "Réseau routier",
+    "Dernière vérification", "Vérifié par", "Enseigne", "Classe", "Score / 100", "Origine de la classe",
+    "Réseau routier", "Situation", "Situation confirmée", "Repères",
     "Fichier source", "Ligne source", "Date de livraison", "Date de source déclarée",
   ]
   const rows = stations.map((s) => [
@@ -62,8 +69,9 @@ export function stationExportRows(stations: StationDTO[]): (string|number)[][] {
     s.lat, s.lng, STATUS_LABELS[s.status] ?? s.status, stationFieldKnown(s,'traffic')?s.traffic:'Non renseigné',
     stationFieldKnown(s,'open24')?(s.open24?'Oui':'Non'):'Non renseigné', stationFieldKnown(s,'open7j')?(s.open7j?'Oui':'Non'):'Non renseigné',
     s.reviewsCount?s.rating:'Non renseignée', s.reviewsCount, s.services.map((x) => x).join(" | "),
-    formatDateFr(s.lastVerified), s.verifiedBy,s.brandName,s.classification?.category??'Non évaluée',s.classification?.score??'',s.classification?.assessedAt??'',
+    formatDateFr(s.lastVerified), s.verifiedBy,s.brandName,libelleClasse(s),s.classification?.score??'',origineClasse(s),
     (s.roadLinks??[]).map(link=>`${link.code} · ${ROAD_RELATIONS[link.relation]}`).join(' | '),
+    s.situation?SITUATIONS[s.situation].libelle:'À établir', s.situation?(situationConfirmee(s)?'Oui':'Non'):'', (s.reperes??[]).map(k=>REPERES[k]).join(' | '),
     s.source?.file??'',s.source?.row??'',s.source?.deliveryDate??'',s.source?.declaredSourceDate??'',
   ])
   return [header, ...rows]

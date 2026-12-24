@@ -72,7 +72,7 @@ export type ShadowObservation = {
 }
 export type ShadowEvent = { id: string; observationId: string | null; actorName: string; action: string; reason: string; createdAt: string }
 export type ShadowWorkspace = { sites: ShadowSite[]; observations: ShadowObservation[]; permissions: { create: boolean; update: boolean; manage: boolean; export: boolean }; tenantName: string; publicationByObservation?: Record<string, { state: "SUBMITTED" | "PUBLISHED" | "DECLINED" | "WITHDRAWN"; reason: string }> }
-export type ShadowStation = Pick<StationDTO, 'id' | 'code' | 'name' | 'brandSlug' | 'brandName' | 'gouvernorat' | 'delegation' | 'address' | 'lat' | 'lng' | 'status' | 'roadLinks'> & { governorateCode: string | null }
+export type ShadowStation = Pick<StationDTO, 'id' | 'code' | 'name' | 'brandSlug' | 'brandName' | 'gouvernorat' | 'delegation' | 'address' | 'lat' | 'lng' | 'status' | 'roadLinks' | 'territoryCheck'> & { governorateCode: string | null }
 export type ShadowStationNetwork = { stations: ShadowStation[]; ownBrandSlug: string; omittedPositions: number; roadReferences: string[] }
 
 export function nextObservationStatus(status: ObservationStatus, action: ObservationAction['action']): ObservationStatus | null {

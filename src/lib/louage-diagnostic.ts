@@ -1,6 +1,6 @@
 import type { StationDTO } from './types'
 import type { NetworkHit, NetworkSchedule } from './louage-network'
-import { locatableStation } from './radar-territories'
+import { positionPrecise } from './proximite-stations'
 import { stationFieldKnown } from './station-source'
 
 export type StationDiagnostic = {
@@ -36,7 +36,7 @@ export function stationDiagnostics(stations: StationDTO[], schedule: NetworkSche
     hitsByStation.set(hit.stationId, group)
   }
   return stations.map(station => {
-    const located = locatableStation(station), valid = available && !schedule.issues.length && located
+    const located = positionPrecise(station), valid = available && !schedule.issues.length && located
     const associated = valid ? [...(hitsByStation.get(station.id)?.values() ?? [])] : []
     const vehicleIds = new Set<string>(), tripIds = new Set<string>()
     const lines: StationDiagnostic['lines'] = associated.flatMap(hit => {
@@ -57,7 +57,7 @@ export function stationDiagnostics(stations: StationDTO[], schedule: NetworkSche
     if (station.services.length) documented.push(`${station.services.length} service(s) renseigné(s) dans le référentiel.`)
     if (!stationFieldKnown(station,'services')) missing.push('Inventaire des services incomplet : une absence dans la liste ne vaut pas absence sur place.')
     if (!stationFieldKnown(station,'traffic')) missing.push('Trafic routier non renseigné ; aucun zéro substitué.')
-    if (!located) missing.push('Coordonnées hors de l’enveloppe cartographique : proximité indisponible.')
+    if (!located) missing.push('Position à relever : proximité indisponible.')
     if (!station.source?.fieldVerified) missing.push('Vérification terrain indépendante non documentée dans cette fiche.')
     if (lines.some(line => line.distanceKind === 'PARTIAL')) missing.push('Analyse limitée aux portions de trajet disponibles ; raccordements exclus.')
     if (lines.some(line => line.distanceKind === 'HYPOTHESIS')) missing.push('Proximité de gares comprenant des terminus indicatifs de démonstration.')

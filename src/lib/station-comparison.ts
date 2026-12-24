@@ -1,3 +1,5 @@
+import {REPERES,libelleSituation} from './situation'
+import {libelleClasse} from './station-classification'
 import type {StationDTO} from './types'
 import {SERVICE_LABELS,STATUS_LABELS} from './types'
 import {stationFieldKnown,stationHoursLabel,stationServiceKnown} from './station-source'
@@ -10,7 +12,8 @@ export function comparisonRows(stations:StationDTO[]){
  const row=(key:string,label:string,get:(s:StationDTO)=>string):ComparisonRow=>({key,label,values:stations.map(get)})
  const summary=[
   row('status','État déclaré',s=>STATUS_LABELS[s.status]??'Non renseigné'),
-  row('category','Catégorie privée',s=>s.classification?`${s.classification.category} · ${s.classification.score}/100`:'À classer'),
+  row('situation','Situation',s=>[libelleSituation(s),...(s.reperes??[]).map(k=>REPERES[k])].join(' · ')),
+  row('category','Classe',s=>s.classification?`${libelleClasse(s)}${s.classification.provisoire?' (provisoire)':''}`:'À classer'),
   row('territory','Gouvernorat / délégation',s=>[s.gouvernorat,s.delegation].filter(Boolean).join(' · ')||'Non renseigné'),
   row('road','Réseau routier',s=>s.roadLinks?.map(r=>r.code).join(' · ')||'Non renseigné'),
   row('hours','Horaires',stationHoursLabel),

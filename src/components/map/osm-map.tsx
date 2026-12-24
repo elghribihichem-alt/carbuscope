@@ -24,6 +24,8 @@ import { Badge } from "@/components/ui/badge"
 import type { StationDTO, StationDetail, RoadDTO, ProjectDTO } from "@/lib/types"
 import { SERVICE_LABELS } from "@/lib/types"
 import { SERVICE_ICONS } from "./tunisia-map"
+import { mentionPosition } from "@/lib/proximite-stations"
+import { libelleClasse } from "@/lib/station-classification"
 
 export type OsmBackground = "auto" | "street" | "clair" | "noir" | "topo" | "osm"
 
@@ -224,8 +226,8 @@ function DeclutteredStations({
     const logo=brandMapIconSource(s.brandSlug)
     if(stationLogos&&logo)return <Marker key={s.id} position={[s.lat,s.lng]} alt={s.name} title={`${s.name} · ${s.brandName}`} bubblingMouseEvents={false} zIndexOffset={isSel?1000:isPinned?500:0}
       icon={stationLogoIcon(s,isSel,isPinned)!}
-      eventHandlers={{click:()=>onSelect?.(isSel?null:s)}}><Tooltip direction="top" offset={[0,-18]}>{s.name} · {s.brandName}</Tooltip></Marker>
-    return <CircleMarker key={s.id} center={[s.lat,s.lng]} bubblingMouseEvents={false} {...markerStyle(s,{isOwn,isSel,isPinned})} eventHandlers={{click:()=>onSelect?.(isSel?null:s)}}><Tooltip direction="top" offset={[0,-6]}>{s.name} · {s.brandName}</Tooltip></CircleMarker>
+      eventHandlers={{click:()=>onSelect?.(isSel?null:s)}}><Tooltip direction="top" offset={[0,-18]}>{s.name} · {s.brandName}{mentionPosition(s)}</Tooltip></Marker>
+    return <CircleMarker key={s.id} center={[s.lat,s.lng]} bubblingMouseEvents={false} {...markerStyle(s,{isOwn,isSel,isPinned})} eventHandlers={{click:()=>onSelect?.(isSel?null:s)}}><Tooltip direction="top" offset={[0,-6]}>{s.name} · {s.brandName}{mentionPosition(s)}</Tooltip></CircleMarker>
   }
 
   if (clusterMode) {
@@ -653,8 +655,8 @@ export function OSMMap({
             className="cs-station-popup"
           >
             {stationLogos ? <div className="bb-map-quick-card">
-              <strong>{selected.name}</strong><p>{selected.code} · {selected.brandName}</p>
-              <p>{STATUS_LABEL[selected.status]??selected.status} · {selected.classification?`Catégorie ${selected.classification.category}`:'Non évaluée'}</p>
+              <strong>{selected.name}</strong><p>{selected.code} · {selected.brandName}{mentionPosition(selected)}</p>
+              <p>{STATUS_LABEL[selected.status]??selected.status} · {libelleClasse(selected)}</p>
               <div><Button size="sm" onClick={()=>onViewDetail?.(selected)}>Fiche complète</Button><Button size="sm" variant="outline" aria-pressed={compareCodes.includes(selected.code)} onClick={()=>onToggleSelection?.(selected)}>{compareCodes.includes(selected.code)?'Retirer de la sélection':'Sélectionner'}</Button></div>
             </div> : <StationRichCard
               s={selected}

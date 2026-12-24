@@ -2,14 +2,16 @@ import {z} from 'zod'
 import type {StationDTO} from './types'
 import {SERVICE_LABELS,STATUS_LABELS} from './types'
 import {stationServiceKnown} from './station-source'
+import {libelleClasse} from './station-classification'
+import {SITUATIONS,SITUATION_CODES,lireSituation,memeSituation} from './situation'
 import {codeGouvStation,dansDistrict,memeDelegation,memeGouvernorat,nomDelegStation,nomGouvStation} from './territoire/station'
 
-export const DIMENSIONS={brand:'Enseigne',district:'District',governorate:'Gouvernorat',delegation:'Délégation',status:'État',category:'Catégorie',road:'Réseau routier',service:'Service'} as const
+export const DIMENSIONS={brand:'Enseigne',district:'District',governorate:'Gouvernorat',delegation:'Délégation',status:'État',situation:'Situation',category:'Classe',road:'Réseau routier',service:'Service'} as const
 export type Dimension=keyof typeof DIMENSIONS
 export type DistrictReference={id:string;name:string;gouvernorats:string[];codes?:string[]}
-export const filterSchema=z.object({scope:z.enum(['own','all','competitors']),status:z.enum(['all','ACTIVE','RENOVATION','PROJECT','CLOSED','UNKNOWN','BRAND_CHANGE']),search:z.string().max(200),district:z.string().max(80),governorate:z.string().max(100),delegation:z.string().max(150),category:z.enum(['all','unrated','A','B','C','D']),service:z.string().max(80),road:z.string().max(30)}).strict()
+export const filterSchema=z.object({scope:z.enum(['own','all','competitors']),status:z.enum(['all','ACTIVE','RENOVATION','PROJECT','CLOSED','UNKNOWN','BRAND_CHANGE']),search:z.string().max(200),district:z.string().max(80),governorate:z.string().max(100),delegation:z.string().max(150),category:z.enum(['all','unrated','A','B','C','D']),service:z.string().max(80),road:z.string().max(30),situation:z.enum(['all','a-etablir',...SITUATION_CODES]).default('all')}).strict()
 export type StatisticsFilters=z.infer<typeof filterSchema>
-export const DEFAULT_FILTERS:StatisticsFilters={scope:'own',status:'all',search:'',district:'all',governorate:'all',delegation:'all',category:'all',service:'all',road:'all'}
+export const DEFAULT_FILTERS:StatisticsFilters={scope:'own',status:'all',search:'',district:'all',governorate:'all',delegation:'all',category:'all',service:'all',road:'all',situation:'all'}
 export const NETWORK_BRANDS={agil:'Agil',shell:'Shell',ola:'OLA Energy',staroil:'Staroil',totalenergies:'TotalEnergies'} as const
 export type NetworkBrand=keyof typeof NETWORK_BRANDS
 const brandSchema=z.enum(['agil','shell','ola','staroil','totalenergies'])
@@ -21,7 +23,7 @@ export const comparisonSchema=z.object({mode:z.enum(['off','rivals','all','custo
  if((c.mode==='rivals'||c.mode==='off')&&c.reference!==null)ctx.addIssue({code:'custom',message:'Ce mode ne permet pas de choisir une référence.'})
 })
 export type NetworkComparison=z.infer<typeof comparisonSchema>
-export const definitionSchema=z.object({filters:filterSchema,dimension:z.enum(['brand','district','governorate','delegation','status','category','road','service']),cross:z.enum(['none','brand','district','status','category']),measure:z.enum(['count','share','coverage','density']),chart:z.enum(['bar','stacked','donut','matrix']),service:z.string().max(80),drill:z.string().max(300).nullable(),comparison:comparisonSchema.optional()}).strict().superRefine((d,ctx)=>{
+export const definitionSchema=z.object({filters:filterSchema,dimension:z.enum(['brand','district','governorate','delegation','status','situation','category','road','service']),cross:z.enum(['none','brand','district','status','situation','category']),measure:z.enum(['count','share','coverage','density']),chart:z.enum(['bar','stacked','donut','matrix']),service:z.string().max(80),drill:z.string().max(300).nullable(),comparison:comparisonSchema.optional()}).strict().superRefine((d,ctx)=>{
  if(d.cross===d.dimension)ctx.addIssue({code:'custom',message:'Choisissez deux dimensions différentes.'})
  if(d.measure==='coverage'&&!d.service)ctx.addIssue({code:'custom',message:'Sélectionnez le service à mesurer.'})
  if(d.measure==='density'&&!MESURE_TERRITORIALE.includes(d.dimension))ctx.addIssue({code:'custom',message:'La mesure par habitant s’applique aux gouvernorats et aux délégations.'})
@@ -41,7 +43,8 @@ export function members(s:StationDTO,dimension:Dimension,districts:DistrictRefer
   case 'governorate':return value(codeGouvStation(s)??s.gouvernorat,nomGouvStation(s))
   case 'delegation':return s.delegationCode?[{key:s.delegationCode,label:`${nomDelegStation(s)} · ${nomGouvStation(s)}`}]:nomDelegStation(s).trim()?[{key:JSON.stringify([s.gouvernorat,s.delegation]),label:`${s.delegation} · ${nomGouvStation(s)}`}]:[missing]
   case 'status':return value(s.status,STATUS_LABELS[s.status])
-  case 'category':return value(s.classification?.category)
+  case 'situation':{const code=lireSituation(s);return code?[{key:code,label:SITUATIONS[code].libelle}]:[{key:'__missing',label:'À établir'}]}
+  case 'category':return s.classification?[{key:s.classification.category,label:libelleClasse(s)}]:[{key:'__missing',label:'Non classée'}]
   case 'road':return s.roadLinks?.length?Array.from(new Set(s.roadLinks.map(r=>r.code))).map(code=>({key:code,label:code})):[missing]
   case 'service':return s.services.length?Array.from(new Set(s.services)).map(code=>({key:code,label:SERVICE_LABELS[code]??code})):[{key:'__none',label:'Aucun service renseigné'}]
  }
@@ -59,6 +62,7 @@ export function filterStations(rows:StationDTO[],f:StatisticsFilters,brandSlug:s
  &&(!district||dansDistrict(s,district))
  &&(f.governorate==='all'||memeGouvernorat(s,f.governorate))&&(f.delegation==='all'||memeDelegation(s,f.delegation))
  &&(f.status==='all'||s.status===f.status)
+ &&memeSituation(s,f.situation??'all')
  &&(f.category==='all'||(f.category==='unrated'?!s.classification:s.classification?.category===f.category))
  &&(f.service==='all'||s.services.includes(f.service))&&(f.road==='all'||(f.road==='unassigned'?!s.roadLinks?.length:s.roadLinks?.some(r=>r.code===f.road)))
  &&(!q||norm(`${s.name} ${s.brandName} ${s.code} ${nomGouvStation(s)} ${nomDelegStation(s)} ${s.gouvernorat} ${s.delegation} ${s.address}`).includes(q)))

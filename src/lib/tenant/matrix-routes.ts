@@ -42,6 +42,7 @@ export function matrixRoutePolicy(path:string,method:string):RoutePolicy{
  // the document's stations/reports permission inside the handler (never caller-selected).
  if(path==='/api/stations/analytics')return {module:'stations',action:'read'}
  if(path==='/api/stations/analytics/pdf')return {module:'stations',action:'export'}
+ if(/^\/api\/stations\/[^/]+\/situation$/.test(path)&&method==='POST')return {module:'stations',action:'update'}
  if(path==='/api/tenant/activity')return {module:null,action}
  if(path.startsWith('/api/tenant/history'))return {module:'matrix',action:parts.at(-1)==='export'?'export':'read'}
  if(path==='/api/tenant/classification')return {module:method==='GET'?'stations':'settings',action:method==='GET'?'read':'manage'}

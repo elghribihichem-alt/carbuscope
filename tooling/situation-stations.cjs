@@ -5,7 +5,7 @@
 //
 // Mesures (toutes prises depuis la station) :
 //   - localités OSM les plus proches (ville / petite ville / village) et distance au point de la localité ;
-//   - axes numérotés les plus proches (tmp/axes-tunisie.geojson) ;
+//   - axes numérotés les plus proches (data/situation/axes-tunisie.geojson) ;
 //   - contour bâti OSM qui contient la station (résidentiel ou zone d'activités), sa surface, la distance au bord ;
 //   - densité de la délégation (population 2024 / surface officielle).
 // Règles :
@@ -26,8 +26,8 @@ const arg=(k,d)=>{const a=process.argv.find(x=>x.startsWith(`--${k}=`));return a
 const SEUIL={city:arg('ville',1500),town:arg('bourg',800),village:arg('village',300)};
 const RANG={city:'ville',town:'petite ville',village:'village'};
 const SURFACE_MAX_KM2=8,CORROBORATION_M=1000,DENSE=arg('dense',1500);
-const emp=JSON.parse(fs.readFileSync('tmp/emprises-tunisie.geojson','utf8')).features;
-const axes=JSON.parse(fs.readFileSync('tmp/axes-tunisie.geojson','utf8')).features;
+const emp=JSON.parse(fs.readFileSync('data/situation/emprises-tunisie.geojson','utf8')).features;
+const axes=JSON.parse(fs.readFileSync('data/situation/axes-tunisie.geojson','utf8')).features;
 // --- géométrie (mètres, projection locale) ---
 const K=110540,kx=lat=>Math.cos(lat*Math.PI/180)*111320;
 const dist=(a,b)=>{const k=kx((a[1]+b[1])/2);return Math.hypot((a[0]-b[0])*k,(a[1]-b[1])*K)};

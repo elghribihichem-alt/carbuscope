@@ -91,6 +91,14 @@ model Station {
   /// Station écartée du référentiel (à revoir sur place) : absente de toutes les lectures de listes, voir src/lib/tenant/stations-ecartees.ts.
   ecarteeLe    DateTime?
   ecarteeMotif String?
+  /// Situation (src/lib/situation.ts) : AUTOROUTE | PORTE_DE_VILLE | GRANDE_ROUTE | CENTRE_VILLE | QUARTIER | VILLAGE. Commune à toutes les enseignes.
+  situation          String?
+  /// PROPOSEE (calcul, à confirmer) | CONFIRMEE (console). Nul si la position n'est pas fiable.
+  situationEtat      String?
+  situationConfiance String? // FORTE | MOYENNE | FAIBLE, pour une proposition
+  situationRaison    String?
+  /// Repères proches : rond-point, port, gare de louages… (codes de src/lib/situation.ts)
+  reperes            Json    @default("[]")
   location     Unsupported("geography(Point,4326)")? @default(dbgenerated())
   status       String            @default("ACTIVE") // ACTIVE | RENOVATION | PROJECT | CLOSED
   traffic      Int               @default(0) // véhicules/jour captifs

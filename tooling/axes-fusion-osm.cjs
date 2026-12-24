@@ -1,4 +1,4 @@
-// Usage : node tooling/axes-fusion-osm.cjs "tmp/export routes tunisie.geojson" tmp/axes-tunisie.geojson
+// Usage : node tooling/axes-fusion-osm.cjs "tmp/export routes tunisie.geojson" data/situation/axes-tunisie.geojson
 // Fusion des tronçons OSM par axe numéroté. Entrée : export Overpass (GeoJSON). Sortie : un Feature MultiLineString par axe.
 const fs=require('fs');
 const g=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));

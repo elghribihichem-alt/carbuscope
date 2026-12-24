@@ -4,7 +4,7 @@ import { randomUUID } from 'crypto'
 import {roadLinksSchema} from '@/lib/station-roads'
 import {loadRoadReferences} from './road-references'
 import {CatalogConflictError} from './catalog'
-import {stationClassifications} from './classification'
+import {classerReseau,reglagesClasses} from './classification'
 import {stationInScope} from './matrix'
 import {TenantScopeError} from './prisma-scope'
 import { z } from 'zod'
@@ -35,7 +35,7 @@ async function buildStationRows(user?: SessionUser | null): Promise<StationFull[
     socle(SOCLE_STATIONS,()=>platformDb.station.findMany({include:STATION_INCLUDE})),catalogValues(actor,'STATION'),db.brand.findMany(),db.service.findMany(),
   ])
   const overrides = new Map(entries.map(entry=>[entry.entityId,entry]))
-  const classifications=await stationClassifications(actor??null)
+  const reglages=await reglagesClasses(actor??null)
   // Noms des lieux choisis par l'enseigne (R4c), posés sur une COPIE : les lignes du socle sont partagées entre enseignes.
   const noms=(await nomsEnseigne(actor?.role==='SUPER_ADMIN'?null:actor?.tenantId??null)).noms
   const avecNoms=<T extends StationFull>(r:T):T=>({...r,gouvernoratNom:(r.governorateCode&&noms.get(r.governorateCode))||r.gouvernorat,delegationNom:(r.delegationCode&&noms.get(r.delegationCode))||r.delegation})
@@ -43,17 +43,17 @@ async function buildStationRows(user?: SessionUser | null): Promise<StationFull[
   for(const entry of entries.filter(entry=>entry.kind==='PRIVATE')) {
     const values=objectValues(entry.values)
     rows.push({id:entry.entityId, code:String(values.code), name:String(values.name),brandId:typeof values.brandId==='string'?values.brandId:null,
-      brand:brands.find(brand=>brand.id===values.brandId)??null,gouvernorat:String(values.gouvernorat),delegation:String(values.delegation??''),governorateCode:typeof values.governorateCode==='string'?values.governorateCode:null,delegationCode:typeof values.delegationCode==='string'?values.delegationCode:null,territoryCheck:null,ecarteeLe:null,ecarteeMotif:null,address:String(values.address??''),
+      brand:brands.find(brand=>brand.id===values.brandId)??null,gouvernorat:String(values.gouvernorat),delegation:String(values.delegation??''),governorateCode:typeof values.governorateCode==='string'?values.governorateCode:null,delegationCode:typeof values.delegationCode==='string'?values.delegationCode:null,territoryCheck:null,ecarteeLe:null,ecarteeMotif:null,situation:null,situationEtat:null,situationConfiance:null,situationRaison:null,reperes:[],address:String(values.address??''),
       lat:Number(values.lat),lng:Number(values.lng),status:String(values.status??'PROJECT'),traffic:Number(values.traffic??0),open24:Boolean(values.open24),open7j:Boolean(values.open7j),
       rating:0,reviewsCount:0,photoUrl:typeof values.photoUrl==='string'?values.photoUrl:null,lastVerified:new Date(String(values.lastVerified)),verifiedBy:String(values.verifiedBy),
       roadLinks:[],services:[],createdAt:entry.createdAt,updatedAt:entry.updatedAt})
   }
-  return rows.map(row=>{
+  const effectives=rows.map(row=>{
     const provenance=(row as typeof row & {history?:{newValue:string}[]}).history?.[0]
     const source=provenance?parseStationSource(JSON.parse(provenance.newValue)):undefined
     const entry=overrides.get(row.id)
     if(source)Object.assign(row,{source})
-    Object.assign(row,{classification:classifications.get(row.id)??null,editVersion:`${row.updatedAt.toISOString()}:${entry?.version??0}`})
+    Object.assign(row,{editVersion:`${row.updatedAt.toISOString()}:${entry?.version??0}`})
     if(!entry) return avecNoms(row)
     const values=objectValues(entry.values)
     const result=mergeCatalogValues(row,values,STATION_FIELDS)
@@ -63,7 +63,11 @@ async function buildStationRows(user?: SessionUser | null): Promise<StationFull[
     result.lastVerified=typeof values.lastVerified==='string'?new Date(values.lastVerified):row.lastVerified
     if(Array.isArray(values.services)) result.services=services.filter(service=>(values.services as string[]).includes(service.slug)).map(service=>({stationId:row.id,serviceId:service.id,service}))
     return avecNoms(result)
-  }).filter(row=>stationInScope(actor?.matrix,row,actor?.tenantId??null))
+  })
+  // Classe calculée sur tout le réseau, avant le périmètre : elle est la même pour toutes les personnes de l'enseigne.
+  const classes=classerReseau(effectives,reglages)
+  for(const row of effectives)Object.assign(row,{classification:classes.get(row.id)?.classification??null,mesuresClasse:classes.get(row.id)?.mesures??null})
+  return effectives.filter(row=>stationInScope(actor?.matrix,row,actor?.tenantId??null))
 }
 
 export async function customizeStation(user: SessionUser,id:string, raw:unknown) {

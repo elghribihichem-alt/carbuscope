@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { StationDTO } from './types'
 import { haversineKm } from './geo'
+import { positionPrecise } from './proximite-stations'
 import { stationFieldKnown, stationServiceKnown } from './station-source'
 import { NETWORK_BRANDS, DEFAULT_FILTERS, filterStations, type DistrictReference } from './station-statistics'
 import { codeGouvStation, nomDelegStation, nomGouvStation } from './territoire/station'
@@ -21,11 +22,12 @@ export type CompetitionReference = { stations: StationDTO[]; ownBrand: string; d
 export type ProximityRow = { station: StationDTO; nearest: StationDTO | null; distanceKm: number | null; count: number | null; reason: 'LOCATED' | 'UNLOCATED' | 'NO_CANDIDATE'; rivalServices: string[]; ownServices: string[] }
 export type CompetitionResult = ReturnType<typeof analyzeCompetition>
 export function competitionTargets(row: ProximityRow, stations: StationDTO[], radius: number) {
-  if (!competitionLocated(row.station)) return []
-  return stations.filter(s => s.brandSlug !== row.station.brandSlug && competitionLocated(s))
+  if (!positionPrecise(row.station)) return []
+  return stations.filter(s => s.brandSlug !== row.station.brandSlug && positionPrecise(s))
     .map(station => ({ station, distance: haversineKm(row.station.lat, row.station.lng, station.lat, station.lng) }))
     .filter(row => row.distance <= radius).sort((a, b) => a.distance - b.distance || a.station.id.localeCompare(b.station.id)).slice(0, 6).map(row => row.station)
 }
+/** Station dessinable sur la carte. Pour mesurer une distance : positionPrecise, qui écarte les positions à relever. */
 export function competitionLocated(s: StationDTO) {
   return stationFieldKnown(s, 'lat') && stationFieldKnown(s, 'lng') && Number.isFinite(s.lat) && Number.isFinite(s.lng) && s.lat >= 30 && s.lat <= 38 && s.lng >= 7 && s.lng <= 13
 }
@@ -45,9 +47,9 @@ function serviceCount(rows: StationDTO[], slug: string) {
 export function analyzeCompetition(input: StationDTO[], own: string, radius: number) {
   const stations = [...new Map(input.filter(s => s.brandSlug && Object.hasOwn(NETWORK_BRANDS, s.brandSlug)).map(s => [s.id, s])).values()]
   const mine = stations.filter(s => s.brandSlug === own), rivals = stations.filter(s => s.brandSlug !== own)
-  const locatedRivals = rivals.filter(competitionLocated), touched = new Set<string>()
+  const locatedRivals = rivals.filter(positionPrecise), touched = new Set<string>()
   const proximity: ProximityRow[] = mine.map(station => {
-    if (!competitionLocated(station)) return { station, nearest: null, distanceKm: null, count: null, reason: 'UNLOCATED', rivalServices: [], ownServices: [] }
+    if (!positionPrecise(station)) return { station, nearest: null, distanceKm: null, count: null, reason: 'UNLOCATED', rivalServices: [], ownServices: [] }
     if (!locatedRivals.length) return { station, nearest: null, distanceKm: null, count: null, reason: 'NO_CANDIDATE', rivalServices: [], ownServices: [] }
     let nearest: StationDTO | null = null, distanceKm = Infinity, count = 0
     for (const rival of locatedRivals) {
@@ -74,9 +76,9 @@ export function analyzeCompetition(input: StationDTO[], own: string, radius: num
     if (s.brandSlug === own) row.mine++; else row.rivals++
     territory.set(key, row)
   }
-  return { total: stations.length, mine: mine.length, rivals: rivals.length, locatedMine: mine.filter(competitionLocated).length, locatedRivals: locatedRivals.length,
+  return { total: stations.length, mine: mine.length, rivals: rivals.length, locatedMine: mine.filter(positionPrecise).length, locatedRivals: locatedRivals.length,
     unknownStatus: stations.filter(s => s.status === 'UNKNOWN' || !stationFieldKnown(s, 'status')).length,
-    missingPositions: stations.filter(s => !competitionLocated(s)).length, distinctNearby: calculable.length ? touched.size : null,
+    missingPositions: stations.filter(s => !positionPrecise(s)).length, distinctNearby: calculable.length ? touched.size : null,
     calculable: calculable.length, averageNearby: calculable.length ? calculable.reduce((sum, row) => sum + row.count!, 0) / calculable.length : null,
     proximity, brands, territories: [...territory.values()].sort((a, b) => b.mine + b.rivals - a.mine - a.rivals || a.name.localeCompare(b.name, 'fr')),
     services: services.map(slug => { const mine = serviceCount(stations.filter(s => s.brandSlug === own), slug), competitors = serviceCount(rivals, slug); return { slug, mine, rivals: competitors, gap: mine.pct === null || competitors.pct === null ? null : mine.pct - competitors.pct } }),
@@ -86,6 +88,6 @@ export function analyzeCompetition(input: StationDTO[], own: string, radius: num
 export function competitionCsv(result: CompetitionResult, radius = 5) {
   const cell = (value: unknown) => { const text = String(value ?? ''); return '"' + (/^[\s]*[=+@-]/.test(text) ? "'" + text : text).replaceAll('"', '""') + '"' }
   const rows: unknown[][] = [['Code station', 'Station du réseau de référence', 'Enseigne de référence', 'Gouvernorat', 'Délégation', 'Code gouvernorat', 'Code délégation', 'Concurrent le plus proche du résultat filtré', 'Enseigne concurrente', 'Distance à vol d’oiseau (km)', `Concurrents dans le rayon de ${radius} km`, 'État du calcul', 'Source référence', 'Date livraison référence']]
-  for (const row of result.proximity) rows.push([row.station.code, row.station.name, row.station.brandName, nomGouvStation(row.station), nomDelegStation(row.station), row.station.governorateCode, row.station.delegationCode, row.nearest?.name, row.nearest?.brandName, row.distanceKm === null ? '' : row.distanceKm.toFixed(3), row.count, row.reason === 'LOCATED' ? 'Calculable' : row.reason === 'UNLOCATED' ? 'Position non exploitable' : 'Aucun candidat géolocalisé dans la sélection', row.station.source?.provider, row.station.source?.deliveryDate])
+  for (const row of result.proximity) rows.push([row.station.code, row.station.name, row.station.brandName, nomGouvStation(row.station), nomDelegStation(row.station), row.station.governorateCode, row.station.delegationCode, row.nearest?.name, row.nearest?.brandName, row.distanceKm === null ? '' : row.distanceKm.toFixed(3), row.count, row.reason === 'LOCATED' ? 'Calculable' : row.reason === 'UNLOCATED' ? 'Position à relever' : 'Aucun candidat géolocalisé dans la sélection', row.station.source?.provider, row.station.source?.deliveryDate])
   return '\uFEFF' + rows.map(row => row.map(cell).join(';')).join('\r\n')
 }

@@ -2,11 +2,13 @@ import type { Prisma } from "@prisma/client"
 import type { StationDTO } from "@/lib/types"
 import {parseRoadLinks} from './station-roads'
 import {parseStationSource, type StationSource} from './station-source'
+import { lireReperes, lireSituation } from './situation'
+import type { Mesures, StationClassification } from './station-classification'
 import { couleurEnseigne } from "./enseigne-couleurs"
 
 export type StationFull = Prisma.StationGetPayload<{
   include: { brand: true; services: { include: { service: true } } }
-}>
+}> & { /** Posés par loadTenantStations, pour l'enseigne connectée. */ classification?: StationClassification | null; mesuresClasse?: Mesures | null }
 
 export const STATION_INCLUDE = { brand: true, services: { include: { service: true } }, history:{where:{field:'SOURCE_IMPORT'},orderBy:{createdAt:'desc' as const},take:1} } satisfies Prisma.StationInclude
 
@@ -20,7 +22,7 @@ export function serializeStation(s: StationFull): StationDTO {
     id: s.id,
     roadLinks:parseRoadLinks(s.roadLinks),
     editVersion:(s as StationFull & {editVersion?:string}).editVersion??`${s.updatedAt.toISOString()}:0`,
-    classification: (s as StationFull & {classification?:StationDTO['classification']}).classification??null,
+    classification: s.classification ?? null,
     code: s.code,
     name: s.name,
     brandId: s.brandId,
@@ -35,6 +37,9 @@ export function serializeStation(s: StationFull): StationDTO {
     gouvernoratNom: (s as StationFull & {gouvernoratNom?:string}).gouvernoratNom ?? s.gouvernorat,
     delegationNom: (s as StationFull & {delegationNom?:string|null}).delegationNom ?? s.delegation,
     territoryCheck: s.territoryCheck ?? null,
+    situation: lireSituation(s),
+    situationEtat: s.situation ? s.situationEtat === 'CONFIRMEE' ? 'CONFIRMEE' : 'PROPOSEE' : null,
+    reperes: lireReperes(s.reperes),
     address: s.address,
     lat: s.lat,
     lng: s.lng,

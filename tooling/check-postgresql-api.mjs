@@ -67,7 +67,7 @@ try {
   assert.equal(excel.status, 200); assert.equal(excel.body.subarray(0, 2).toString(), 'PK')
   const workbook = XLSX.read(excel.body), exported = XLSX.utils.sheet_to_json(workbook.Sheets.Stations)
   assert.equal(exported.length, 1); assert.ok(exported[0].Nom.startsWith("'=SUM")); assert.equal(typeof exported[0]['Trafic captif'], 'number')
-  assert.equal(exported[0]['Catégorie'], beforeA.classification?.category ?? 'Non évaluée')
+  assert.equal(exported[0].Classe, beforeA.classification ? `${beforeA.classification.category} · ${beforeA.classification.nom}` : 'Non classée')
   assert.equal((await req('/api/stations/export', null, 'POST', { ids: [station.id] })).status, 401)
   checks.push('CSV/XLSX, nombres, classement et protection des formules')
 

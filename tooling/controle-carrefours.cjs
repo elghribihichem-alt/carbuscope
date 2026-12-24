@@ -9,7 +9,7 @@
 const fs=require('node:fs'),path=require('node:path'),{parseEnv}=require('node:util'),{PrismaClient}=require('@prisma/client'),XLSX=require('xlsx');
 const env={...process.env};for(const f of ['.env','.env.local'])if(fs.existsSync(f))Object.assign(env,parseEnv(fs.readFileSync(f,'utf8')));
 const db=new PrismaClient({datasourceUrl:env.DIRECT_DATABASE_URL||env.DATABASE_URL});
-const axes=JSON.parse(fs.readFileSync('tmp/axes-tunisie.geojson','utf8')).features;
+const axes=JSON.parse(fs.readFileSync('data/situation/axes-tunisie.geojson','utf8')).features;
 const canon=code=>{const c=code.normalize('NFKC').replace(/[^\x00-\x7F]/g,'').toUpperCase().replace(/[\s.]/g,'');const m=c.match(/^(GP|P|N|MC|RC|C|A|RN|RR|RL|X|Z)0*(\d*)([A-Z]?\d*)$/);if(!m)return c;return ({GP:'RN',P:'RN',N:'RN',MC:'RR',RC:'RR',C:'RR'}[m[1]]??m[1])+m[2]+m[3]};
 const segM=(p,a,b)=>{const k=Math.cos(p[1]*Math.PI/180)*111320,K=110540,ax=a[0]*k,ay=a[1]*K,bx=b[0]*k,by=b[1]*K,px=p[0]*k,py=p[1]*K,dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(ax+t*dx),py-(ay+t*dy))};
 const index=axes.flatMap(f=>f.geometry.coordinates.map(l=>{let o=1e9,s=1e9,e=-1e9,n=-1e9;for(const [x,y] of l){o=Math.min(o,x);e=Math.max(e,x);s=Math.min(s,y);n=Math.max(n,y)}return {code:f.properties.code,l,o,s,e,n}}));

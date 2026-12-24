@@ -6,6 +6,7 @@ import { serializeStation } from '@/lib/serialize'
 import { locatableStation } from '@/lib/radar-territories'
 import { unqualifiedHubPosition } from '@/lib/hub-simulation'
 import { stationFieldKnown } from '@/lib/station-source'
+import { positionApprochee } from '@/lib/proximite-stations'
 import type { SessionUser } from '@/lib/types'
 import { trafficDistance, trafficLinkInput, trafficSegmentInput, trafficZoneInput, isServiceStation,
   type TrafficEntry, type TrafficLink, type TrafficPoint, type TrafficSegment, type TrafficStation,
@@ -71,7 +72,7 @@ export async function roadTrafficWorkspace(actor: SessionUser | null): Promise<T
     return [{
       id: row.id, code: row.code, name: row.name, brandSlug: row.brandSlug, brandName: row.brandName, brandColor: row.brandColor,
       status: row.status, delegation: nomDelegStation(row), roadLinks: row.roadLinks, own: row.brandId === actor.tenantId, governorate,
-      point: located ? [row.lng, row.lat] : null, services: row.services.map(slug => names.get(slug) ?? slug),
+      point: located ? [row.lng, row.lat] : null, aRelever: positionApprochee(row), services: row.services.map(slug => names.get(slug) ?? slug),
       servicesKnown: stationFieldKnown(row, 'services'), nearest: null,
     }]
   })
@@ -82,9 +83,9 @@ export async function roadTrafficWorkspace(actor: SessionUser | null): Promise<T
     duplicated.set(key, (duplicated.get(key) ?? 0) + 1)
   }
   for (const station of stations) if (station.point && duplicated.get(station.point.join(','))! > 1) station.point = null
-  const competing = stations.filter(row => row.point && row.brandSlug && isServiceStation(row))
+  const competing = stations.filter(row => row.point && !row.aRelever && row.brandSlug && isServiceStation(row))
   for (const station of stations) {
-    if (!station.point || !station.brandSlug) continue
+    if (!station.point || station.aRelever || !station.brandSlug) continue
     for (const other of competing) {
       if (station.brandSlug === other.brandSlug) continue
       const km = trafficDistance(station.point, other.point!)

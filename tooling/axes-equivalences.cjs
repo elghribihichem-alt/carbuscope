@@ -1,6 +1,6 @@
 // Équivalences anciens codes (GP, P, MC, C) → nouveaux codes (RN, RR, RL), DÉDUITES DES DONNÉES. LECTURE SEULE.
 //
-//   node tooling/axes-equivalences.cjs            (lit tmp/axes-tunisie.geojson et les stations du socle)
+//   node tooling/axes-equivalences.cjs            (lit data/situation/axes-tunisie.geojson et les stations du socle)
 //
 // Méthode : pour chaque station à position livrée fiable (pas POSITION_*), on lit les codes routiers écrits
 // dans son adresse ou son nom (« GP 3 », « P13 », « MC 37 », « C27 », « Autoroute A1 PK72 »), puis on cherche
@@ -10,7 +10,7 @@
 const fs=require('node:fs'),path=require('node:path'),{parseEnv}=require('node:util'),{PrismaClient}=require('@prisma/client');
 const env={...process.env};for(const f of ['.env','.env.local'])if(fs.existsSync(f))Object.assign(env,parseEnv(fs.readFileSync(f,'utf8')));
 const db=new PrismaClient({datasourceUrl:env.DIRECT_DATABASE_URL||env.DATABASE_URL});
-const axes=JSON.parse(fs.readFileSync('tmp/axes-tunisie.geojson','utf8')).features;
+const axes=JSON.parse(fs.readFileSync('data/situation/axes-tunisie.geojson','utf8')).features;
 const RAYON=300;
 const segM=(p,a,b)=>{const k=Math.cos(p[1]*Math.PI/180)*111320,K=110540,ax=a[0]*k,ay=a[1]*K,bx=b[0]*k,by=b[1]*K,px=p[0]*k,py=p[1]*K,dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(ax+t*dx),py-(ay+t*dy))};
 // boîtes englobantes par ligne pour aller vite

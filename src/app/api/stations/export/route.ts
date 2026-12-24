@@ -11,6 +11,8 @@ import {stationFieldKnown} from '@/lib/station-source'
 import {calculerProximites,positionApprochee,positionExploitable} from '@/lib/proximite-stations'
 import {nomDelegStation,nomGouvStation} from '@/lib/territoire/station'
 import {casseNomStation} from '@/lib/libelles-station'
+import {REPERES,SITUATIONS,situationConfirmee} from '@/lib/situation'
+import {libelleClasse,origineClasse} from '@/lib/station-classification'
 
 export const dynamic='force-dynamic'
 
@@ -52,11 +54,15 @@ function colonnes(prox:ReturnType<typeof calculerProximites>):Colonne[]{
   {titre:'Services',largeur:40,valeur:s=>s.services.map(k=>SERVICE_LABELS[k]??k).join(', ')||null},
   {titre:'Note moyenne',largeur:9,valeur:s=>s.reviewsCount?s.rating:null,format:'0.0'},
   {titre:'Avis',largeur:7,valeur:s=>s.reviewsCount,format:'0'},
-  {titre:'Catégorie',largeur:12,valeur:s=>s.classification?.category??null},
-  {titre:'Score / 100',largeur:9,valeur:s=>s.classification?.score??null,format:'0'},
+  {titre:'Classe',largeur:14,valeur:libelleClasse},
+  {titre:'Score / 100',largeur:9,valeur:s=>s.classification?.score??null,format:'0.0'},
+  {titre:'Origine de la classe',largeur:20,valeur:s=>origineClasse(s)||null},
   {titre:'Dernière vérification',largeur:13,valeur:s=>date(s.lastVerified),format:'dd/mm/yyyy'},
   {titre:'Vérifié par',largeur:18,valeur:s=>s.verifiedBy||null},
   {titre:'Réseau routier',largeur:16,valeur:s=>(s.roadLinks??[]).map(l=>l.code).join(', ')||null},
+  {titre:'Situation',largeur:16,valeur:s=>s.situation?SITUATIONS[s.situation].libelle:'À établir'},
+  {titre:'Situation confirmée',largeur:12,valeur:s=>s.situation?(situationConfirmee(s)?'Oui':'Non'):null},
+  {titre:'Repères',largeur:24,valeur:s=>(s.reperes??[]).map(k=>REPERES[k]).join(', ')||null},
   {titre:'Fichier source',largeur:28,valeur:s=>s.source?.file??null},
   {titre:'Ligne source',largeur:8,valeur:s=>s.source?.row??null,format:'0'},
   {titre:'Date de livraison',largeur:13,valeur:s=>date(s.source?.deliveryDate),format:'dd/mm/yyyy'},
@@ -89,6 +95,7 @@ function classeur(stations:StationDTO[],reseau:StationDTO[],auteur:string,espace
   ['Distances','À vol d’oiseau, calculées sur tout le référentiel accessible à votre espace.'],
   ['Concurrent','Station d’une autre enseigne, en service ou à l’état non établi.'],
   ['Position approximative','Point livré par défaut (partagé par plusieurs stations) ou à moins de 10 m d’une autre : coordonnées conservées, mais exclues des distances.'],
+  ['Situation','Où la station est placée (autoroute, porte de ville, grande route, centre-ville, quartier, village). « Non » confirmée : proposition calculée, à vérifier.'],
   ['Nom (source)','Nom tel que livré dans le fichier source ; « Nom » est sa forme lisible.'],
   [],['Diffusion restreinte','Données réservées à votre espace ; ne pas transmettre hors de l’enseigne.'],
  ])

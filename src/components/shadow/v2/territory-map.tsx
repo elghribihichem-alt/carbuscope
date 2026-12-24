@@ -12,6 +12,7 @@ import type { ShadowObservation, ShadowSite, ShadowStation } from '@/lib/shadow-
 import { brandMapColor } from '@/components/shell/brand-logo'
 import { stationLogoIcon } from '@/components/map/station-logo-icon'
 import { STATION_STATE_LABELS } from './proximity-panel'
+import { mentionPosition } from '@/lib/proximite-stations'
 import type { RoadMapPresentation } from '@/lib/road-map'
 
 // Static SVG only: no site data is interpolated into HTML.
@@ -96,7 +97,7 @@ function StationLayer({ stations, selectedStationId, onStationSelect }: Pick<Pro
     const selected = station.id === selectedStationId
     const icon = stationLogoIcon(station, selected)
     const content = <>
-      <Tooltip>{station.name} · {station.brandName} · {STATION_STATE_LABELS[station.status]}</Tooltip>
+      <Tooltip>{station.name} · {station.brandName} · {STATION_STATE_LABELS[station.status]}{mentionPosition(station)}</Tooltip>
       <Popup>
         <strong>{station.name}</strong>
         <p>{station.brandName} · {station.code}<br />{STATION_STATE_LABELS[station.status]}<br />{station.address}</p>

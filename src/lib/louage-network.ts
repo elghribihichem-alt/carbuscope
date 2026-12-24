@@ -2,7 +2,7 @@ import type { LouageLine, LouageTerminus } from './louages'
 import type { PlaybackPlan, PlaybackPoint } from './louage-playback'
 import { playbackDistance } from './louage-playback'
 import type { StationDTO } from './types'
-import { locatableStation } from './radar-territories'
+import { positionPrecise } from './proximite-stations'
 
 export type NetworkProfile = 'normal' | 'weekend' | 'aid' | 'ramadan' | 'vacances' | 'marche'
 export const NETWORK_PROFILES: Record<NetworkProfile, string> = { normal: 'Journée normale', weekend: 'Week-end', aid: 'Aïd', ramadan: 'Ramadan', vacances: 'Vacances', marche: 'Jour de marché' }
@@ -117,7 +117,7 @@ function distanceToSegment(point: PlaybackPoint, a: PlaybackPoint, b: PlaybackPo
 export function networkProximity(lines: NetworkLine[], stations: StationDTO[], radius: number, basis: 'corridor' | 'gares'): NetworkHit[] {
   if (!Number.isFinite(radius) || radius < 50 || radius > 10000) return []
   const hits: NetworkHit[] = []
-  for (const station of stations.filter(locatableStation)) for (const line of lines) {
+  for (const station of stations.filter(positionPrecise)) for (const line of lines) {
     const point: PlaybackPoint = [station.lng, station.lat]
     let nearest = Infinity, fraction = 0
     if (basis === 'gares') {

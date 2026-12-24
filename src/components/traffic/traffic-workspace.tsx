@@ -351,7 +351,7 @@ function StationDetail({ row, links, segments, create, edit }: { row: TrafficSta
     {!links.length && <p>Sens et tronçon à documenter.</p>}
     {!!row.roadLinks?.length && <p className={styles.fieldNote}>Références de Mes stations · {row.roadLinks.map(link => link.code).join(', ')}</p>}
     <h3>Services</h3><p>{row.services.join(' · ') || (row.servicesKnown ? 'Aucun service recensé' : 'Services à documenter')}</p>
-    <h3>Concurrent le plus proche</h3><p>{row.nearest ? `${row.nearest.name} · ${trafficNumber(row.nearest.km)} km à vol d’oiseau` : 'Distance non déterminée dans le périmètre autorisé.'}</p>
+    <h3>Concurrent le plus proche</h3><p>{row.nearest ? `${row.nearest.name} · ${trafficNumber(row.nearest.km)} km à vol d’oiseau` : row.aRelever ? 'Position à relever : distance non calculée.' : 'Distance non déterminée dans le périmètre autorisé.'}</p>
     {create && <Button size="sm" variant="outline" onClick={create}><Plus/>Rattacher à un tronçon</Button>}
   </div>
 }
@@ -382,7 +382,7 @@ function TrafficRegister({ register, selection, workspace, locate, indicators }:
           <td><button className={styles.tableLink} onClick={() => locate({ kind: 'station', id: row.id }, row.point)}>{row.name}</button><small>{row.brandName}</small></td>
           <td>{lieu.gouv(row.governorate)}</td><td>{links.filter(link => link.stationId === row.id).map(link => <div key={link.id}>{workspace.segments.find(segment => segment.id === link.segmentId)?.code} · {DIRECTIONS[link.direction]}</div>)}
             {!links.some(link => link.stationId === row.id) && (row.roadLinks?.map(link => link.code).join(', ') || 'À documenter')}</td>
-          <td>{row.services.join(', ') || '—'}</td><td>{row.nearest ? `${row.nearest.name} · ${trafficNumber(row.nearest.km)} km à vol d’oiseau` : '—'}</td>
+          <td>{row.services.join(', ') || '—'}</td><td>{row.nearest ? `${row.nearest.name} · ${trafficNumber(row.nearest.km)} km à vol d’oiseau` : row.aRelever ? 'Position à relever' : '—'}</td>
         </tr>)}
       </DataTable></>
   }

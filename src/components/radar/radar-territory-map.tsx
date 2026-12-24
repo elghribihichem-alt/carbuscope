@@ -13,6 +13,7 @@ import { stationLogoIcon } from '@/components/map/station-logo-icon'
 import { BASEMAPS, type AdministrativeLevel, type BasemapId } from '@/lib/map-basemaps'
 import type { AdministrativeBoundaries } from '@/lib/administrative-contract'
 import { locatableStation, type TerritoryRow } from '@/lib/radar-territories'
+import { mentionPosition } from '@/lib/proximite-stations'
 import { cleGouvernorat } from '@/lib/territoire/gouvernorats'
 import styles from './radar.module.css'
 
@@ -73,7 +74,7 @@ function Contents({ rows, selectedKey, onSelect, brandSlug, levels, frame, viewp
     {levels.filter(level => level !== 'governorate').map(level => <AdministrativeLayers key={level} level={level} showControl={false} paneName={`radar-${level}`} />)}
     {rows.flatMap(row => row.stations.filter(locatableStation).map(station => {
       const own = station.brandSlug === brandSlug, icon = zoom >= 10 ? stationLogoIcon(station, false, own) : null
-      const tooltip = <Tooltip>{station.name} · {station.brandName}<br />{row.name} · {station.code}</Tooltip>
+      const tooltip = <Tooltip>{station.name} · {station.brandName}<br />{row.name} · {station.code}{mentionPosition(station)}</Tooltip>
       return icon ? <Marker key={station.id} position={[station.lat, station.lng]} icon={icon} alt={station.name} bubblingMouseEvents={false} eventHandlers={{ click: () => onSelect(row.key) }}>{tooltip}</Marker>
         : <CircleMarker key={station.id} center={[station.lat, station.lng]} radius={own ? 5 : 4} className="bb-radar-station" bubblingMouseEvents={false} pathOptions={{ color: own ? '#108c98' : '#ffffff', weight: own ? 2.5 : 1.3, fillColor: station.brandColor || '#64748b', fillOpacity: .95 }} eventHandlers={{ click: () => onSelect(row.key) }}>{tooltip}</CircleMarker>
     }))}

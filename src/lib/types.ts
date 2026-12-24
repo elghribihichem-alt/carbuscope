@@ -39,6 +39,10 @@ export type StationDTO = {
   delegationNom?: string | null
   /** Contrôle territorial : CONCORDANT, NOM_DIFFERENT, HORS_TERRITOIRE, POSITION_PAR_DEFAUT, POSITION_A_VERIFIER. */
   territoryCheck?: string | null
+  /** Situation du référentiel commun (src/lib/situation.ts) : code, PROPOSEE ou CONFIRMEE, repères proches. */
+  situation?: import('./situation').Situation | null
+  situationEtat?: import('./situation').EtatSituation | null
+  reperes?: import('./situation').Repere[]
   address: string
   lat: number
   lng: number

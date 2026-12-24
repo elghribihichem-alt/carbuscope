@@ -1,5 +1,5 @@
-// Usage : node tooling/emprises-osm.cjs "tmp/export admin level tn.geojson" tmp/emprises-tunisie.geojson
-// Emprises bâties OSM → tmp/emprises-tunisie.geojson (polygones AGGLOMERATION / ZONE_ACTIVITES + points de localités).
+// Usage : node tooling/emprises-osm.cjs "tmp/export admin level tn.geojson" data/situation/emprises-tunisie.geojson
+// Emprises bâties OSM → data/situation/emprises-tunisie.geojson (polygones AGGLOMERATION / ZONE_ACTIVITES + points de localités).
 const fs=require('fs');const g=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
 const r=c=>Array.isArray(c[0])?c.map(r):[+c[0].toFixed(5),+c[1].toFixed(5)];
 const out=[];

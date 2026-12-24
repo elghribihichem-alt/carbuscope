@@ -2,12 +2,15 @@
 
 import { nomGouvStation, nomDelegStation } from '@/lib/territoire/station'
 import {stationTrafficLabel} from '@/lib/station-source'
+import {StationSituation} from './station-situation'
+import {positionApprochee} from '@/lib/proximite-stations'
 import {StationSourceInfo} from './station-source-info'
 import {StationAdministrativeArea} from './station-administrative-area'
 import dynamic from 'next/dynamic'
 import {BrandLogo} from '@/components/shell/brand-logo'
 import {Images} from 'lucide-react'
-import {StationAssessment} from './station-assessment'
+import {StationClasse} from './station-classe'
+import {detailClasse,libelleClasse} from '@/lib/station-classification'
 import {canManageStation} from '@/lib/station-permissions'
 
 // CarbuScope — fiche station complète (A.4 / A.3.3) : identité, photo, services,
@@ -115,7 +118,7 @@ export function StationDetailDialog({
   const myBrand = useAppStore((s) => s.brandSlug)
   const returnFocus = useRef<HTMLElement | null>(null)
   const [photoFor,setPhotoFor]=useState<string|null>(null)
-  const [assessFor,setAssessFor]=useState<string|null>(null),[revision,setRevision]=useState(0)
+  const [classeDe,setClasseDe]=useState<StationDTO|null>(null),[revision,setRevision]=useState(0)
   const [loaded, setLoaded] = useState<{ key: string; data: StationDetail } | null>(null)
   const [failed, setFailed] = useState<{ key: string; message: string } | null>(null)
 
@@ -176,20 +179,21 @@ export function StationDetailDialog({
         ) : (
           <>
            <DialogHeader className="bb-station-detail-heading">
-              <DialogTitle className="bb-station-title"><BrandLogo slug={s.brandSlug} name={s.brandName} decorative/><span className="bb-detail-reference">{s.code}</span><span className="bb-detail-name">{s.name}</span><Badge variant="outline" title={s.classification?`${s.classification.score}/100 · constat ${s.classification.assessedAt} · ${s.classification.assessedBy}`:'Aucune évaluation documentée pour votre enseigne'}>{s.classification?`Catégorie ${s.classification.category}`:'Non évaluée'}</Badge></DialogTitle>
+              <DialogTitle className="bb-station-title"><BrandLogo slug={s.brandSlug} name={s.brandName} decorative/><span className="bb-detail-reference">{s.code}</span><span className="bb-detail-name">{s.name}</span><Badge variant="outline" title={detailClasse(s)}>{libelleClasse(s)}</Badge></DialogTitle>
               <DialogDescription className="bb-detail-territory">{detail?.district??'District non renseigné'} <span aria-hidden>/</span> {nomGouvStation(s)} <span aria-hidden>/</span> {nomDelegStation(s)||'Délégation non renseignée'}</DialogDescription>
             </DialogHeader>
             <div className="bb-detail-body space-y-4">
               <div className="bb-station-summary">
                 <StationSourceInfo station={s}/>
                 <p className="bb-detail-address"><MapPin aria-hidden/>{s.address||'Adresse non renseignée'}</p>
+                <StationSituation station={s}/>
                 <div className="bb-detail-facts"><div className="bb-detail-indicators"><StatusBadge status={s.status}/><span>{stationTrafficLabel(s)}</span><span><Star aria-hidden/>{s.reviewsCount?`${s.rating.toFixed(1).replace('.',',')} · ${s.reviewsCount} avis`:'Aucun avis collecté'}</span>{s.open24&&<span>24h/24</span>}{s.open7j&&<span>7j/7</span>}</div><div className="bb-detail-verification"><span><ShieldCheck aria-hidden/>Vérification {formatDateFr(s.lastVerified)}</span><span>Source : {s.verifiedBy||'Non renseignée'}</span></div></div>
                 <div className="bb-detail-services"><strong>Services ({s.services.length})</strong><ServiceChips services={s.services} max={99} showLabels className="max-w-none"/></div>
                 <div className="bb-detail-photo-access">{s.photoUrl?<Button variant="outline" size="sm" className="gap-2" onClick={()=>setPhotoFor(s.id)}><Images className="h-4 w-4" aria-hidden/>Photos (1)</Button>:<span>Photo non renseignée</span>}</div>
               </div>
               <div className="bb-detail-location-grid">
                 <section className="bb-detail-map-panel rounded-xl border p-3"><SectionTitle icon={MapPin}>Localisation</SectionTitle><StationMiniMap key={s.id} station={s} nearby={detail?.nearby.slice(0,6)??[]}/><StationAdministrativeArea lat={s.lat} lng={s.lng}/><p className="bb-detail-coordinates">{s.lat.toFixed(5)}° N · {s.lng.toFixed(5)}° E</p></section>
-                <section className="rounded-xl border p-3"><SectionTitle icon={MapPin}>Les six stations les plus proches</SectionTitle><div className="bb-detail-nearby-list">{detail?.nearby.slice(0,6).map(n=><div key={n.id} className="bb-detail-nearby-row"><button type="button" onClick={()=>onLocate(n.code)} title={`Voir ${n.name} sur la carte`}><BrandLogo slug={n.brandSlug} name={n.brandName} decorative/><span><strong>{n.name}</strong><small>{n.brandName}{n.brandSlug===myBrand?' · mon réseau':''}</small></span><b>{n.distanceKm<1?`${Math.round(n.distanceKm*1000)} m`:`${n.distanceKm.toFixed(1).replace('.',',')} km`}</b></button>{onCompare&&<button type="button" className="bb-nearby-compare" onClick={()=>onCompare(n)} aria-label={isStationPinned?.(n)?`Retirer ${n.name} du comparateur`:`Comparer ${n.name}`} aria-pressed={isStationPinned?.(n)??false}><GitCompareArrows className="h-4 w-4" aria-hidden/></button>}</div>)}{!detail?.nearby.length&&<p className="text-xs text-muted-foreground">Aucune station recensée dans un rayon de 40 km.</p>}</div><StationAdministrativeArea lat={s.lat} lng={s.lng}/><p className="bb-detail-coordinates">Stations recensées hors fermetures et projets · rayon de 40 km · distance à vol d’oiseau</p></section>
+                <section className="rounded-xl border p-3"><SectionTitle icon={MapPin}>Les six stations les plus proches</SectionTitle><div className="bb-detail-nearby-list">{detail?.nearby.slice(0,6).map(n=><div key={n.id} className="bb-detail-nearby-row"><button type="button" onClick={()=>onLocate(n.code)} title={`Voir ${n.name} sur la carte`}><BrandLogo slug={n.brandSlug} name={n.brandName} decorative/><span><strong>{n.name}</strong><small>{n.brandName}{n.brandSlug===myBrand?' · mon réseau':''}</small></span><b>{n.distanceKm<1?`${Math.round(n.distanceKm*1000)} m`:`${n.distanceKm.toFixed(1).replace('.',',')} km`}</b></button>{onCompare&&<button type="button" className="bb-nearby-compare" onClick={()=>onCompare(n)} aria-label={isStationPinned?.(n)?`Retirer ${n.name} du comparateur`:`Comparer ${n.name}`} aria-pressed={isStationPinned?.(n)??false}><GitCompareArrows className="h-4 w-4" aria-hidden/></button>}</div>)}{!detail?.nearby.length&&<p className="text-xs text-muted-foreground">{positionApprochee(s)?'Position à relever : aucune distance n’est calculée depuis cette station.':'Aucune station recensée dans un rayon de 40 km.'}</p>}</div><StationAdministrativeArea lat={s.lat} lng={s.lng}/><p className="bb-detail-coordinates">Stations recensées hors fermetures et projets · rayon de 40 km · distance à vol d’oiseau</p></section>
               </div>
 
               {/* Avis récents + historique */}
@@ -260,7 +264,7 @@ export function StationDetailDialog({
                   </Button>
                 )}
               </div>
-              {canManageStation(session,s.brandSlug) && <Button size="sm" variant="outline" onClick={()=>setAssessFor(s.id)}>Évaluer la station</Button>}
+              {session?.tenantId && <Button size="sm" variant="outline" onClick={()=>setClasseDe(s)}>Voir la classe</Button>}
               {canManageStation(session,s.brandSlug) && <Button size="sm" className="gap-1.5" onClick={() => onEdit(s)}>
                 <Pencil className="h-4 w-4" aria-hidden />
                 Modifier la fiche
@@ -270,7 +274,7 @@ export function StationDetailDialog({
         )}
       </DialogContent>
     </Dialog>
-    <StationAssessment key={assessFor} stationId={assessFor} onClose={()=>setAssessFor(null)} onSaved={()=>{setRevision(r=>r+1);window.dispatchEvent(new Event('black-baril-stations-changed'))}}/>
+    <StationClasse key={classeDe?.id} station={classeDe} onClose={()=>setClasseDe(null)} onSaved={()=>{setRevision(r=>r+1);window.dispatchEvent(new Event('black-baril-stations-changed'))}}/>
     <Dialog open={photoFor===stationId&&open&&Boolean(s?.photoUrl)} onOpenChange={value=>setPhotoFor(value?stationId:null)}><DialogContent className="bb-photo-gallery sm:max-w-4xl"><DialogHeader><DialogTitle>Photo de {s?.name}</DialogTitle><DialogDescription>Photographie disponible dans la fiche de cette station.</DialogDescription></DialogHeader>{s?.photoUrl&&<img src={s.photoUrl} alt={`Photo de la station ${s.name}`} className="max-h-[70dvh] w-full object-contain"/>}</DialogContent></Dialog></>
   )
 }

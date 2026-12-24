@@ -5,7 +5,7 @@ import { withMatrix } from '@/lib/tenant/matrix-route-guard'
 import { withTenantErrors } from '@/lib/tenant/route-errors'
 import { loadCompetitionReference } from '@/lib/tenant/competition-reference'
 import { calculateLocalAccess } from '@/lib/local-routing'
-import { competitionLocated } from '@/lib/competition'
+import { positionPrecise } from '@/lib/proximite-stations'
 
 export const dynamic = 'force-dynamic'
 const paramsSchema = z.object({ source: z.string().min(1).max(150), targets: z.array(z.string().min(1).max(150)).min(1).max(6), version: z.string().regex(/^[a-f0-9]{64}$/) }).strict()
@@ -21,7 +21,7 @@ export const GET = withMatrix(withTenantErrors(async (req: Request) => {
   const source = reference.stations.find(s => s.id === parsed.data.source)
   const targets = reference.stations.filter(s => parsed.data.targets.includes(s.id))
   if (!source || targets.length !== parsed.data.targets.length) return NextResponse.json({ error: 'Station introuvable dans votre périmètre.' }, { status: 404 })
-  if (!competitionLocated(source) || targets.some(s => !competitionLocated(s) || s.id === source.id)) return NextResponse.json({ error: 'Les stations doivent avoir des positions exploitables distinctes.' }, { status: 400 })
+  if (!positionPrecise(source) || targets.some(s => !positionPrecise(s) || s.id === source.id)) return NextResponse.json({ error: 'Les stations doivent avoir des positions relevées et distinctes.' }, { status: 400 })
   try {
     return NextResponse.json(await calculateLocalAccess(source, targets), { headers: { 'Cache-Control': 'private, no-store', Vary: 'Cookie' } })
   } catch {

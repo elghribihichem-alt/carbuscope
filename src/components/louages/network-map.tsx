@@ -13,6 +13,7 @@ import { LOUAGE_MAP_STATIONS } from '@/lib/louage-reference'
 import { LOUAGE_CATEGORIES } from '@/lib/louages'
 import { networkPosition, tripProgress, type NetworkLine, type NetworkSchedule } from '@/lib/louage-network'
 import { locatableStation } from '@/lib/radar-territories'
+import { mentionPosition } from '@/lib/proximite-stations'
 import type { StationDTO } from '@/lib/types'
 import { BASEMAPS, type BasemapId, type AdministrativeLevel } from '@/lib/map-basemaps'
 import { PROVIDED_ROUTE_COLOR } from '@/lib/louage-map-colors'
@@ -24,7 +25,7 @@ const FuelLayer = memo(function FuelLayer({ stations, ownBrand, onStation }: Pic
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) })
   return <>{stations.filter(locatableStation).map(station => {
     const icon = zoom >= 12 ? stationLogoIcon(station, false, station.brandSlug === ownBrand) : null
-    return icon ? <Marker key={station.id} position={[station.lat,station.lng]} icon={icon} title={station.name} bubblingMouseEvents={false} eventHandlers={{click:()=>onStation(station.id)}}><Tooltip>{station.name} · {station.brandName}</Tooltip></Marker>
+    return icon ? <Marker key={station.id} position={[station.lat,station.lng]} icon={icon} title={station.name} bubblingMouseEvents={false} eventHandlers={{click:()=>onStation(station.id)}}><Tooltip>{station.name} · {station.brandName}{mentionPosition(station)}</Tooltip></Marker>
       : <CircleMarker key={station.id} center={[station.lat,station.lng]} radius={station.brandSlug===ownBrand?3.6:2.5} className="bb-network-fuel" bubblingMouseEvents={false} pathOptions={{color:station.brandSlug===ownBrand?'#108c98':'#fff',weight:1,fillColor:station.brandColor||'#64748b',fillOpacity:.85}} eventHandlers={{click:()=>onStation(station.id)}}><Tooltip>{station.name} · {station.brandName}</Tooltip></CircleMarker>
   })}</>
 })

@@ -32,21 +32,25 @@ export type ProximiteStation = {
 export const RAYON_PROCHE_KM = 2
 export const RAYON_ELARGI_KM = 5
 
-export function positionExploitable(s: StationDTO): boolean {
+type Situee = Pick<StationDTO, 'lat' | 'lng' | 'source' | 'territoryCheck'>
+export function positionExploitable(s: Situee): boolean {
   return stationFieldKnown(s, 'lat') && stationFieldKnown(s, 'lng') && Number.isFinite(s.lat) && Number.isFinite(s.lng)
     && s.lat >= 30 && s.lat <= 38 && s.lng >= 7 && s.lng <= 12
 }
 
 /**
  * Position livrée mais non fiable : point partagé par plusieurs stations (géolocalisation par défaut au
- * chef-lieu) ou à moins de 10 m d'une autre station. Les coordonnées livrées sont conservées telles quelles ;
+ * chef-lieu), à moins de 10 m d'une autre station, ou livrée sous le nom d'une autre (Staroil, décision du 24/12/2026).
+ * La station reste visible partout, avec la mention « position à relever ». Les coordonnées livrées sont conservées telles quelles ;
  * elles ne servent simplement à aucun calcul de distance (sinon : faux concurrents « à 0 m »).
  */
 export function positionApprochee(s: Pick<StationDTO, 'territoryCheck'>): boolean {
   return (s.territoryCheck ?? '').startsWith('POSITION_')
 }
+/** Mention à ajouter au nom d'une station sur une carte ou dans une liste. */
+export const mentionPosition = (s: Pick<StationDTO, 'territoryCheck'>) => positionApprochee(s) ? ' · position à relever' : ''
 /** Position utilisable pour mesurer une distance : exploitable ET relevée (pas approchée). */
-export function positionPrecise(s: StationDTO): boolean {
+export function positionPrecise(s: Situee): boolean {
   return positionExploitable(s) && !positionApprochee(s)
 }
 
@@ -72,6 +76,28 @@ export function calculerProximites(stations: StationDTO[]): Map<string, Proximit
       if (!concurrent || d < concurrent.distanceKm) concurrent = { id: v.id, code: v.code, name: v.name, brandSlug: v.brandSlug, brandName: v.brandName, distanceKm: d, nonVerifie: statutNonVerifie(v.status, stationFieldKnown(v, 'status')) }
     }
     resultat.set(s.id, { concurrent, concurrents2km: c2, concurrents5km: c5, memeEnseigneKm: meme })
+  }
+  return resultat
+}
+
+/**
+ * Concurrents à moins de 2 km, seuls : même règle et mêmes résultats que calculerProximites, assez léger pour le serveur.
+ * Une station sans position fiable n'a pas d'entrée.
+ */
+export function compterConcurrents(stations: readonly (Situee & { id: string; brandSlug: string | null; status: string })[]): Map<string, number> {
+  const situees = stations.filter(positionPrecise).sort((a, b) => a.lat - b.lat), MARGE_LAT = 0.02 // un peu plus de 2 km
+  const voisines = situees.filter(s => compteDansLeReseau(s.status, stationFieldKnown(s, 'status')))
+  const resultat = new Map<string, number>()
+  let debut = 0
+  for (const s of situees) {
+    while (debut < voisines.length && voisines[debut].lat < s.lat - MARGE_LAT) debut++
+    let n = 0
+    for (let i = debut; i < voisines.length && voisines[i].lat <= s.lat + MARGE_LAT; i++) {
+      const v = voisines[i]
+      if (v.id === s.id || (v.brandSlug && v.brandSlug === s.brandSlug)) continue
+      if (distanceKm(s.lat, s.lng, v.lat, v.lng) <= RAYON_PROCHE_KM) n++
+    }
+    resultat.set(s.id, n)
   }
   return resultat
 }

@@ -8,6 +8,7 @@ import { TunisiaMap } from '@/components/map/tunisia-map'
 import { BrandLogo, brandMapColor } from '@/components/shell/brand-logo'
 import { Button } from '@/components/ui/button'
 import { haversineKm } from '@/lib/geo'
+import { positionPrecise } from '@/lib/proximite-stations'
 import type { StationDTO } from '@/lib/types'
 import { useAppStore } from '@/store/app-store'
 
@@ -38,7 +39,7 @@ export function NetworkMapWorkspace(p: Props) {
   const clearFocus = useAppStore(s=>s.setFocusStation)
   const handleSelect = useCallback((station:StationDTO|null)=>{setActiveCode(station?.code??null);clearFocus(null)},[clearFocus])
   const active = p.stations.find(s=>s.code===activeCode) ?? null
-  const nearby = useMemo(()=>active ? p.stations.map(station=>({station,distance:haversineKm(active.lat,active.lng,station.lat,station.lng)})).filter(row=>row.distance<=radiusKm).sort((a,b)=>a.distance-b.distance) : [],[active,p.stations,radiusKm])
+  const nearby = useMemo(()=>active&&positionPrecise(active) ? p.stations.filter(positionPrecise).map(station=>({station,distance:haversineKm(active.lat,active.lng,station.lat,station.lng)})).filter(row=>row.distance<=radiusKm).sort((a,b)=>a.distance-b.distance) : [],[active,p.stations,radiusKm])
   const brands = useMemo(()=>Array.from(new Map(p.stations.map(s=>[s.brandSlug,{slug:s.brandSlug,name:s.brandName,color:brandMapColor(s.brandSlug)}])).values()),[p.stations])
   const selectedCodes = useMemo(()=>p.selected.map(s=>s.code),[p.selected])
   const linkedStations=useMemo(()=>nearby.filter(row=>row.station.id!==active?.id),[nearby,active])
@@ -84,8 +85,8 @@ export function NetworkMapWorkspace(p: Props) {
           <label className="bb-map-radius-toggle"><input type="checkbox" checked={showLinks} onChange={event=>setShowLinks(event.target.checked)}/>Afficher les liaisons de proximité</label>
           <label className="bb-map-radius-toggle"><input type="checkbox" checked={animateLinks} disabled={!showLinks} onChange={event=>setAnimateLinks(event.target.checked)}/>Animer les pointillés</label>
           {showLinks&&<div className="bb-map-link-legend" aria-label="Légende des liaisons"><span><i className="bb-link-key-same"/>Même enseigne que le point</span><span><i className="bb-link-key-rival"/>Enseignes concurrentes</span><p>Distances directes, sans trajet routier. {linkedStations.length>80?`80 liaisons les plus proches sur ${linkedStations.length} ; réduisez le rayon pour détailler.`:`${linkedStations.length} liaison${linkedStations.length>1?'s':''} dans le périmètre filtré.`}</p></div>}
-          <p className="bb-map-help">{nearby.length} station{nearby.length>1?'s':''} du résultat filtré dans ce rayon, point de référence inclus.</p>
-          <Button variant="outline" size="sm" onClick={()=>{setShowRadius(true);p.onSelectMany(nearby.map(row=>row.station))}}><CheckSquare aria-hidden/>Sélectionner dans ce rayon</Button>
+          <p className="bb-map-help">{positionPrecise(active)?`${nearby.length} station${nearby.length>1?'s':''} du résultat filtré dans ce rayon, point de référence inclus.`:'Position à relever : aucune distance n’est calculée depuis cette station.'}</p>
+          <Button variant="outline" size="sm" disabled={!nearby.length} onClick={()=>{setShowRadius(true);p.onSelectMany(nearby.map(row=>row.station))}}><CheckSquare aria-hidden/>Sélectionner dans ce rayon</Button>
           <div className="bb-map-nearest">{nearby.filter(row=>row.station.id!==active.id).slice(0,6).map(({station,distance})=><button key={station.id} type="button" onClick={()=>p.onDetail(station.id)}><span>{station.name}</span><strong>{distance<1?`${Math.round(distance*1000)} m`:`${distance.toFixed(1)} km`}</strong></button>)}</div>
         </> : <p className="bb-map-help">Sélectionnez une station sur la carte pour explorer son voisinage, afficher un rayon et préparer une sélection multiple.</p>}
       </details>

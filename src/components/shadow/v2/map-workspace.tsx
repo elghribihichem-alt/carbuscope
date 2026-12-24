@@ -13,6 +13,7 @@ import { BASEMAPS, type AdministrativeLevel, type BasemapId } from '@/lib/map-ba
 import { shadowMapCategory, shadowMapLegend, type ShadowMapColorMode, type ShadowMapSettings, type ShadowMapViewport } from '@/lib/shadow-v2/map-presentation'
 import type { ShadowObservation, ShadowSite, ShadowStationNetwork } from '@/lib/shadow-v2/contracts'
 import { shadowNeighbours } from '@/lib/shadow-v2/proximity'
+import { positionApprochee } from '@/lib/proximite-stations'
 import type { MapLanguage, VectorMapTheme } from '@/lib/vector-basemap'
 import { ShadowObservationSummary, ShadowProximityPanel, STATION_STATE_LABELS } from './proximity-panel'
 import { ShadowRoadPanel } from './road-panel'
@@ -111,8 +112,8 @@ export function ShadowMapWorkspace({ sites, total, latest, selected, filters, fi
   const category = selected && shadowMapCategory(selected, latest.get(selected.id), settings.coloring)
   const activeSite = selectedVisible ? selected : null
   const origin = selectedStation ?? activeSite
-  const nearbySites = useMemo(() => selectedStation ? shadowNeighbours(selectedStation, sites, radiusKm) : [], [selectedStation, sites, radiusKm])
-  const nearbyStations = useMemo(() => activeSite ? shadowNeighbours(activeSite, stations, radiusKm) : [], [activeSite, stations, radiusKm])
+  const nearbySites = useMemo(() => selectedStation && !positionApprochee(selectedStation) ? shadowNeighbours(selectedStation, sites, radiusKm) : [], [selectedStation, sites, radiusKm])
+  const nearbyStations = useMemo(() => activeSite ? shadowNeighbours(activeSite, stations.filter(s => !positionApprochee(s)), radiusKm) : [], [activeSite, stations, radiusKm])
   const links = origin && showLinks ? (selectedStation
     ? nearbySites.map(row => ({ id: row.item.id, lat: row.item.lat, lng: row.item.lng, color: '#c05d32' }))
     : nearbyStations.map(row => ({ id: row.item.id, lat: row.item.lat, lng: row.item.lng, color: row.item.brandSlug === network?.ownBrandSlug ? '#2563eb' : '#dc3545' }))) : []

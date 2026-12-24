@@ -22,6 +22,7 @@ import { DataViews, type DataViewColumn } from "@/components/ui/data-views"
 import { KpiCard } from "@/components/shell/kpi-card"
 import { cn } from "@/lib/utils"
 import { haversineKm, TUNISIA } from "@/lib/geo"
+import { positionPrecise } from "@/lib/proximite-stations"
 import type { StationDTO } from "@/lib/types"
 import {
   BrandDot, NoteCell, bearingRad, fmtDist, fmtKm, fmtPct1, inService, num,
@@ -392,7 +393,7 @@ export function Isochrones({ data, brandSlug }: { data: ImplantationData; brandS
     if (!candidate) return []
     const out: Caught[] = []
     for (const s of data.stations) {
-      if (!inService(s)) continue
+      if (!inService(s) || !positionPrecise(s)) continue
       const d = haversineKm(candidate.lat, candidate.lng, s.lat, s.lng)
       if (d > radii.r15) continue
       const couronne: Couronne = d <= radii.r5 ? 0 : d <= radii.r10 ? 1 : 2

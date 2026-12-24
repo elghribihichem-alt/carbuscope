@@ -22,6 +22,7 @@
 //                     × (1 − remise ligne) ; total × (1 − remise globale)
 
 import { db } from "@/lib/db"
+import { positionApprochee } from "@/lib/proximite-stations"
 import { distKm } from "./shared"
 import type { SimulationSelectionDTO, SimulationResultsDTO, SimulationDTO } from "./shared"
 import { resolveFacesByIds, type MediaCtx } from "./permissions"
@@ -152,13 +153,14 @@ export async function computeSimulation(
   // ── Réseau de stations : stations touchées (≤ 1 km d'une face) — une seule
   // requête, déduplication par code station (une station peut voir plusieurs faces).
   const allStations = await db.station.findMany({
-    select: { code: true, name: true, lat: true, lng: true, brand: { select: { slug: true } } },
+    select: { code: true, name: true, lat: true, lng: true, territoryCheck: true, brand: { select: { slug: true } } },
   })
+  const situees = allStations.filter(s => !positionApprochee(s)) // position à relever : hors de tout calcul de distance
   const propUnique = new Map<string, SimulationResultsDTO["stationsProprietaires"][number]>()
   const concUnique = new Map<string, Set<string>>() // brandSlug adverse → codes stations
   for (const l of lignes) {
     const face = resolved.get(l.faceId)!.face
-    for (const s of allStations) {
+    for (const s of situees) {
       const dM = Math.round(distKm(s.lat, s.lng, face.panel.lat, face.panel.lng) * 1000)
       if (dM > 1000) continue
       if (s.brand?.slug === sim.brandSlug) {

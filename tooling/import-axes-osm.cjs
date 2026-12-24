@@ -1,4 +1,4 @@
-// Remplace les axes routiers de DÉMONSTRATION par les axes OSM fusionnés (tmp/axes-tunisie.geojson).
+// Remplace les axes routiers de DÉMONSTRATION par les axes OSM fusionnés (data/situation/axes-tunisie.geojson).
 //
 //   node tooling/import-axes-osm.cjs              applique la migration si besoin, sauvegarde, AFFICHE le plan
 //   node tooling/import-axes-osm.cjs --appliquer  remplace le contenu de RoadAxis (dans une transaction)
@@ -22,7 +22,7 @@ const TYPE={A:'AUTOROUTE',RN:'RN',RR:'RR',RL:'RL',X:'VOIE_EXPRESS',Z:'VOIE_EXPRE
     });
     console.log('Migration RoadAxis appliquée (trafic facultatif, famille, source).');
   }
-  const geo=JSON.parse(fs.readFileSync('tmp/axes-tunisie.geojson','utf8'));
+  const geo=JSON.parse(fs.readFileSync('data/situation/axes-tunisie.geojson','utf8'));
   const sourceDate=geo.exporte?new Date(geo.exporte):null;
   const lignes=geo.features.map(f=>{const p=f.properties;return {id:randomUUID(),code:p.code,name:p.noms?.[0]&&p.noms[0]!==p.code?p.noms[0]:`${p.classe} ${p.code}`,type:TYPE[p.famille]??p.famille,famille:p.famille,
     segments:f.geometry.coordinates,source:p.source,sourceDate,lengthKm:p.longueurChausseeKm??null}});
