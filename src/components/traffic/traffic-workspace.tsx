@@ -1,443 +1,171 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { ArrowUpRight, ChartNoAxesColumnIncreasing, Crosshair, FileDown, Layers, List, Map as MapIcon, MapPin, Maximize, Minimize, Pencil, Plus, Route, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { ArrowUpRight, Crosshair, FileDown, FlaskConical, Maximize, Minimize, Pencil, Plus, Route, Trash2, X } from 'lucide-react'
+import { useConfirmation } from '@/components/missions/confirmation'
 import { ModuleHeader } from '@/components/shell/module-page'
-import { ModuleTabs } from '@/components/shell/module-tabs'
+import { useLieux } from '@/components/territoire/lieux'
+import { Button } from '@/components/ui/button'
+import { analyserTrafic, axesConnus, couleurTrafic, NATURES, nombre, RAYON_COMPTAGE_KM, traficDeStation, TRANCHES,
+  type Comptage, type EspaceTrafic, type FiltresTrafic, type LigneComptage, type Point, type StationTrafic } from '@/lib/comptages-routiers'
 import { BASEMAPS, type BasemapId } from '@/lib/map-basemaps'
-import { DIRECTIONS, LEVELS, MEASURE_TYPES, PILOT_GOVERNORATE, ROAD_CLASSES, ZONE_TYPES, selectTraffic, trafficIndicators, trafficNumber,
-  type TrafficEntry, type TrafficFilters, type TrafficLink, type TrafficPoint, type TrafficSegment, type TrafficSelection,
-  type TrafficStation, type TrafficWorkspace, type TrafficZone } from '@/lib/road-traffic'
-import { blankTrafficEntry, TrafficEditor } from './traffic-editor'
-import type { Drawing, MapLayer, TrafficPick } from './traffic-map'
-import { useNomLieu } from '@/components/territoire/lieux'
+import { ComptageEditor, saisieDepuis, saisieVide, type Saisie } from './comptage-editor'
+import type { Choix, Couches } from './traffic-map'
 import styles from './traffic.module.css'
 
-const TrafficMap = dynamic(() => import('./traffic-map'), { ssr: false, loading: () => <p className={styles.empty}>Chargement de la carte…</p> })
-const tabs = [
-  { id: 'map', label: 'Carte interactive', icon: MapIcon },
-  { id: 'register', label: 'Référentiel', icon: List },
-  { id: 'analysis', label: 'Statistiques & aide à la décision', icon: ChartNoAxesColumnIncreasing },
-]
-const defaults: TrafficFilters = { governorate: PILOT_GOVERNORATE, roadClass: '', segmentId: '', brand: '', query: '' }
-const scopes = [
-  { id: 'segment', label: 'Tronçons routiers' },
-  { id: 'station', label: 'Stations-service' },
-  { id: 'zone', label: 'Zones & cités' },
-] as const
-const layerLabels = { roads: 'Flux routiers', stations: 'Stations', zones: 'Zones' }
-const drawLabels = { line: 'Cliquez sur la carte dans l’ordre du départ vers l’arrivée.', count: 'Cliquez pour placer le poste de comptage.', point: 'Cliquez pour placer le repère de la zone.', polygon: 'Cliquez pour ajouter les sommets du périmètre.' }
-const fixedPosition = (point: TrafficPoint) => point[1].toFixed(5) + ', ' + point[0].toFixed(5)
-const format = (value: number | null | undefined, suffix = '') => value == null ? '—' : trafficNumber(value) + suffix
+const TrafficMap = dynamic(() => import('./traffic-map'), { ssr: false, loading: () => <p className={styles.vide}>Chargement de la carte…</p> })
+const COUCHES: [keyof Couches, string][] = [['comptages', 'Comptages'], ['hypotheses', 'Hypothèses'], ['stations', 'Stations']]
 
-async function fetchWorkspace(signal?: AbortSignal): Promise<TrafficWorkspace> {
-  const response = await fetch('/api/traffic', { cache: 'no-store', signal })
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.error ?? 'Référentiel indisponible.')
-  return data
+async function lireEspace(signal?: AbortSignal): Promise<EspaceTrafic> {
+  const r = await fetch('/api/traffic', { cache: 'no-store', signal }), d = await r.json()
+  if (!r.ok) throw new Error(d.error ?? 'Trafic routier indisponible.')
+  return d
 }
 
 export function RoadTrafficWorkspace() {
-  const [workspace, setWorkspace] = useState<TrafficWorkspace | null>(null)
-  const [loadError, setLoadError] = useState('')
-  const [retry, setRetry] = useState(0)
+  const [espace, setEspace] = useState<EspaceTrafic | null>(null), [erreur, setErreur] = useState(''), [essai, setEssai] = useState(0)
   useEffect(() => {
-    const controller = new AbortController()
-    fetchWorkspace(controller.signal).then(setWorkspace).catch(error => { if (!controller.signal.aborted) setLoadError(error.message) })
-    return () => controller.abort()
-  }, [retry])
-  if (!workspace) return <div className="bb-module-page"><ModuleHeader title="Trafic routier" icon={Route}/>
-    {loadError ? <p role="alert" className={styles.notice}>{loadError} <Button variant="outline" size="sm" onClick={() => { setLoadError(''); setRetry(retry + 1) }}>Réessayer</Button></p>
-      : <p role="status" className={styles.empty}>Chargement du référentiel…</p>}
-  </div>
-  return <TrafficContent workspace={workspace} reload={async () => setWorkspace(await fetchWorkspace())}/>
+    const c = new AbortController()
+    lireEspace(c.signal).then(setEspace).catch(e => { if (!c.signal.aborted) setErreur(e.message) })
+    return () => c.abort()
+  }, [essai])
+  if (espace) return <Trafic espace={espace} recharger={async () => setEspace(await lireEspace())} />
+  return <div className="bb-module-page"><ModuleHeader title="Trafic routier" icon={Route} />
+    {erreur ? <p role="alert" className={styles.erreur}>{erreur} <Button variant="outline" size="sm" onClick={() => { setErreur(''); setEssai(essai + 1) }}>Réessayer</Button></p>
+      : <p role="status" className={styles.vide}>Chargement…</p>}</div>
 }
 
-function TrafficContent({ workspace, reload }: { workspace: TrafficWorkspace; reload: () => Promise<void> }) {
-  const lieu = useNomLieu()
-  const [filters, setFilters] = useState<TrafficFilters>(() => workspace.governorates.includes(PILOT_GOVERNORATE) ? defaults : { ...defaults, governorate: workspace.governorates[0] ?? '' })
-  const [tab, setTab] = useState('map')
-  const mapSection = useRef<HTMLElement>(null)
-  const [fullscreen, setFullscreen] = useState<'native' | 'expanded' | null>(null)
-  const [register, setRegister] = useState<TrafficPick['kind']>('segment')
-  const [picked, setPicked] = useState<TrafficPick | null>(null)
-  const [focus, setFocus] = useState<TrafficPoint | null>(null)
-  const [layers, setLayers] = useState<Record<MapLayer, boolean>>({ roads: true, stations: true, zones: true })
-  const [basemap, setBasemap] = useState<BasemapId>('blackbaril')
-  const [colorMode, setColorMode] = useState<'flow' | 'heavy'>('flow')
-  const [frame, setFrame] = useState(0)
-  const [editor, setEditor] = useState<TrafficEntry | null>(null)
-  const [drawing, setDrawing] = useState<Drawing | null>(null)
-  const [message, setMessage] = useState('')
-  const [exportError, setExportError] = useState('')
-  const [exporting, setExporting] = useState(false)
-  const selection = useMemo(() => selectTraffic(workspace, filters), [workspace, filters])
-  const stats = useMemo(() => trafficIndicators(selection), [selection])
-  const segment = selection.segments.find(row => picked?.kind === 'segment' && row.id === picked.id)
-  const zone = selection.zones.find(row => picked?.kind === 'zone' && row.id === picked.id)
-  const station = selection.stations.find(row => picked?.kind === 'station' && row.id === picked.id)
-  const hasPick = Boolean(zone || segment || station)
-  const brands = [...new Map(workspace.stations.map(row => [row.brandSlug ?? 'unknown', row.brandName])).entries()].sort((a,b) => a[1].localeCompare(b[1], 'fr'))
-  const filteredRoads = workspace.segments.filter(row => (!filters.governorate || row.governorate === filters.governorate) && (!filters.roadClass || row.roadClass === filters.roadClass))
-
+function Trafic({ espace, recharger }: { espace: EspaceTrafic; recharger: () => Promise<void> }) {
+  const { nom } = useLieux(), [confirmer, fenetre] = useConfirmation()
+  const [filtres, setFiltres] = useState<FiltresTrafic>({ gouvernorat: '', axe: '', enseigne: '' })
+  const [couches, setCouches] = useState<Couches>({ comptages: true, hypotheses: true, stations: true }), [fond, setFond] = useState<BasemapId>('blackbaril')
+  const [choix, setChoix] = useState<Choix | null>(null), [focus, setFocus] = useState<Point | null>(null), [cadrage, setCadrage] = useState(0)
+  const [saisie, setSaisie] = useState<Saisie | null>(null), [placement, setPlacement] = useState(false)
+  const [message, setMessage] = useState(''), [erreur, setErreur] = useState(''), [export_, setExport] = useState(false)
+  const zone = useRef<HTMLElement>(null), [plein, setPlein] = useState(false)
   useEffect(() => {
-    const element = mapSection.current
-    if (!element) return
-    const syncFullscreen = () => {
-      setFullscreen(mode => document.fullscreenElement === element ? 'native' : mode === 'native' ? null : mode)
-    }
-    document.addEventListener('fullscreenchange', syncFullscreen)
-    return () => {
-      document.removeEventListener('fullscreenchange', syncFullscreen)
-      if (document.fullscreenElement === element) void document.exitFullscreen().catch(() => {})
-    }
-  }, [tab])
+    const suivre = () => setPlein(!!zone.current && document.fullscreenElement === zone.current)
+    document.addEventListener('fullscreenchange', suivre)
+    return () => document.removeEventListener('fullscreenchange', suivre)
+  }, [])
+  const quitterPlein = async () => { if (document.fullscreenElement) await document.exitFullscreen().catch(() => {}) }
+  const analyse = useMemo(() => analyserTrafic(espace, filtres), [espace, filtres]), axes = useMemo(() => axesConnus(espace), [espace])
+  const enseignes = useMemo(() => [...new Map(espace.stations.map(s => [s.brandSlug ?? '', s.brandName])).entries()].filter(([slug]) => slug).sort((a, b) => a[1].localeCompare(b[1], 'fr')), [espace])
+  const gouvernorats = useMemo(() => espace.gouvernorats.map(code => ({ code, nom: nom(code) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')), [espace, nom])
+  const ligne = choix?.genre === 'comptage' ? analyse.lignes.find(l => l.comptage.id === choix.id) : undefined
+  const station = choix?.genre === 'station' ? espace.stations.find(s => s.id === choix.id) : undefined
+  const mesures = analyse.lignes.filter(l => l.comptage.nature === 'COMPTAGE').length
 
-  useEffect(() => {
-    if (fullscreen !== 'expanded') return
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setFullscreen(null)
-    }
-    document.addEventListener('keydown', closeOnEscape)
-    return () => document.removeEventListener('keydown', closeOnEscape)
-  }, [fullscreen])
-
-  async function toggleFullscreen() {
-    const element = mapSection.current
-    if (!element) return
-    if (fullscreen === 'expanded') {
-      setFullscreen(null)
-      return
-    }
-    if (document.fullscreenElement === element) {
-      await document.exitFullscreen().catch(() => {})
-      return
-    }
-    if (document.fullscreenEnabled && element.requestFullscreen) {
-      try {
-        await element.requestFullscreen()
-        return
-      } catch {
-        // Some browsers and embedded views only support expanding within the page.
-      }
-    }
-    setFullscreen('expanded')
-  }
-
-  function patchFilters(patch: Partial<TrafficFilters>) {
-    setFilters(previous => ({ ...previous, ...(patch.governorate !== undefined || patch.roadClass !== undefined ? { segmentId: '' } : {}), ...patch }))
-    setPicked(null)
-    setFocus(null)
-  }
-  function locate(pick: TrafficPick, point?: TrafficPoint | null) {
-    setPicked(pick)
-    setFocus(point ? [...point] : null)
-    setTab('map')
-  }
-  function closeEditor() { setEditor(null); setDrawing(null) }
-  function openEditor(entry: TrafficEntry, point?: TrafficPoint | null) {
-    setMessage('')
-    setEditor(entry)
-    setDrawing(entry.entry ? null : entry.kind === 'zone' ? 'point' : entry.kind === 'segment' ? 'line' : null)
-    setFocus(point ? [...point] : null)
-    setTab('map')
-  }
-  const newEntry = (kind: TrafficEntry['kind'], stationId?: string, segmentId?: string) => openEditor(blankTrafficEntry(kind, filters.governorate || workspace.governorates[0] || '', stationId, segmentId))
-  function editEntry(entry: TrafficSegment | TrafficZone | TrafficLink) {
-    const { id, version, shared, ...data } = entry
-    if (shared) return
-    if ('roadClass' in data) openEditor({ kind: 'segment', data, entry: { id, version } })
-    else if ('zoneType' in data) openEditor({ kind: 'zone', data, entry: { id, version } }, data.point)
-    else openEditor({ kind: 'link', data, entry: { id, version } })
-  }
-  function applyPoint(point: TrafficPoint) {
-    if (!editor) return
-    if (editor.kind === 'zone') {
-      if (drawing === 'point') {
-        setEditor({ ...editor, data: { ...editor.data, point } })
-        setDrawing(null)
-      }
-      if (drawing === 'polygon' && (editor.data.polygon?.length ?? 0) < 80) {
-        setEditor({ ...editor, data: { ...editor.data, polygon: [...(editor.data.polygon ?? []), point] } })
-      }
-    } else if (editor.kind === 'segment') {
-      if (drawing === 'line' && (editor.data.geometry[0]?.length ?? 0) < 400) {
-        setEditor({ ...editor, data: { ...editor.data, geometry: [[...(editor.data.geometry[0] ?? []), point]] } })
-      }
-      if (drawing === 'count' && editor.data.measurement) {
-        setEditor({ ...editor, data: { ...editor.data, measurement: { ...editor.data.measurement, point } } })
-        setDrawing(null)
-      }
-    }
-  }
-  const draft = editor?.kind === 'zone'
-    ? { point: editor.data.point[0] ? editor.data.point : null, polygon: editor.data.polygon ?? [] }
-    : editor?.kind === 'segment' ? { line: editor.data.geometry[0], count: editor.data.measurement?.point } : {}
-
-  async function download() {
-    setExportError('')
-    setExporting(true)
+  const filtrer = (patch: Partial<FiltresTrafic>) => { setFiltres(f => ({ ...f, ...patch })); setChoix(null); setFocus(null); setCadrage(c => c + 1) }
+  const voir = (c: Choix, point: Point | null) => { if (saisie) return; setChoix(c); setFocus(point ? [...point] : null) }
+  const fermer = () => { setSaisie(null); setPlacement(false) }
+  const saisir = (s: Saisie) => { setMessage(''); setErreur(''); setSaisie(s); setPlacement(!s.point); if (s.point) setFocus([...s.point]) }
+  async function supprimer(c: Comptage) {
+    await quitterPlein() // la fenêtre de confirmation s'ouvre hors de la carte
+    if (!(await confirmer({ titre: `Supprimer « ${c.axe} · ${c.lieu} » ?`, texte: 'La fiche disparaît de votre espace. L’historique garde sa trace.', action: 'Supprimer', danger: true }))) return
+    setMessage(''); setErreur('')
     try {
-      const response = await fetch('/api/traffic?' + new URLSearchParams({ ...filters, export: 'pdf' }), { cache: 'no-store' })
-      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? 'Export PDF indisponible.')
-      const url = URL.createObjectURL(await response.blob())
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = 'black-baril-trafic-routier.pdf'
-      anchor.click()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
-    } catch (error) {
-      setExportError(error instanceof Error ? error.message : 'Export PDF indisponible.')
-    } finally {
-      setExporting(false)
-    }
+      const r = await fetch('/api/traffic?' + new URLSearchParams({ id: c.id, version: String(c.version) }), { method: 'DELETE' })
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? 'Suppression indisponible.')
+      setChoix(null); await recharger(); setMessage('Fiche supprimée.')
+    } catch (e) { setErreur(e instanceof Error ? e.message : 'Suppression indisponible.') }
   }
-  return <div className={`bb-module-page ${styles.workspace}`}>
-    <ModuleHeader title="Trafic routier" icon={Route} description="Croisez les flux mesurés, l’accès aux stations et la demande de proximité."
-      actions={workspace.permissions.export && <Button variant="outline" size="sm" disabled={exporting} onClick={() => void download()}><FileDown/>{exporting ? 'Préparation…' : 'Exporter le PDF'}</Button>}/>
-    {message && <p role="status" className={styles.notice}>{message}</p>}
-    {exportError && <p role="alert" className={styles.error}>{exportError}</p>}
-    <div className={styles.filters}>
-      <label>Gouvernorat<select value={filters.governorate} onChange={e => patchFilters({ governorate: e.target.value })}>
-        <option value="">Tous les gouvernorats autorisés</option>{workspace.governorates.map(name => <option key={name} value={name}>{lieu.gouv(name)}</option>)}</select></label>
-      <label>Type de route<select value={filters.roadClass} onChange={e => patchFilters({ roadClass: e.target.value as TrafficFilters['roadClass'] })}>
-        <option value="">Tous les types</option>{Object.entries(ROAD_CLASSES).map(([key,name]) => <option key={key} value={key}>{name}</option>)}</select></label>
-      <label>Tronçon<select value={filters.segmentId} onChange={e => patchFilters({ segmentId: e.target.value })}>
-        <option value="">Tous les tronçons</option>{filteredRoads.map(row => <option key={row.id} value={row.id}>{row.code} · {row.name}</option>)}</select></label>
-      <label>Enseigne<select value={filters.brand} onChange={e => patchFilters({ brand: e.target.value })}>
-        <option value="">Toutes les enseignes autorisées</option>{brands.map(([slug,name]) => <option key={slug} value={slug}>{name}</option>)}</select></label>
+  async function telecharger() {
+    setErreur(''); setExport(true)
+    try {
+      const r = await fetch('/api/traffic?' + new URLSearchParams({ ...filtres, export: 'pdf' }), { cache: 'no-store' })
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? 'PDF indisponible.')
+      const url = URL.createObjectURL(await r.blob()), a = document.createElement('a')
+      a.href = url; a.download = 'black-baril-trafic-routier.pdf'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (e) { setErreur(e instanceof Error ? e.message : 'PDF indisponible.') } finally { setExport(false) }
+  }
+
+  return <div className={`bb-module-page ${styles.page}`}>
+    <ModuleHeader title="Trafic routier" icon={Route} description="Combien de véhicules passent près des stations, axe par axe."
+      actions={<>{espace.saisie.creer && <Button size="sm" onClick={() => saisir(saisieVide({ axe: filtres.axe }))} disabled={!!saisie}><Plus aria-hidden />Ajouter un comptage</Button>}
+        {espace.exporter && <Button variant="outline" size="sm" disabled={export_} onClick={() => void telecharger()}><FileDown aria-hidden />{export_ ? 'Préparation…' : 'Exporter le PDF'}</Button>}</>} />
+    {message && <p role="status" className={styles.message}>{message}</p>}
+    {erreur && <p role="alert" className={styles.erreur}>{erreur}</p>}
+    <div className={styles.filtres}>
+      <label>Gouvernorat<select value={filtres.gouvernorat} onChange={e => filtrer({ gouvernorat: e.target.value })}><option value="">{espace.gouvernorats.length === 24 ? 'Toute la Tunisie' : 'Tout mon périmètre'}</option>{gouvernorats.map(g => <option key={g.code} value={g.code}>{g.nom}</option>)}</select></label>
+      <label>Axe<select value={filtres.axe} onChange={e => filtrer({ axe: e.target.value })}><option value="">Tous les axes</option>{axes.map(a => <option key={a}>{a}</option>)}</select></label>
+      <label>Stations affichées<select value={filtres.enseigne} onChange={e => filtrer({ enseigne: e.target.value })}><option value="">Toutes les enseignes</option>{enseignes.map(([slug, n]) => <option key={slug} value={slug}>{n}</option>)}</select></label>
     </div>
-    <ModuleTabs value={tab} onChange={value => { if (value !== 'map') { setDrawing(null); setFullscreen(null) } setTab(value) }} items={tabs} label="Trafic routier">
-      {tab === 'map' && <section ref={mapSection} className={styles.mapSection} data-fullscreen={fullscreen ?? undefined} aria-label="Carte du trafic routier">
-        <div className={styles.mapBar}>
-          <div className={styles.layerSwitches}><Layers size={16} aria-hidden/>{Object.entries(layerLabels).map(([key,label]) =>
-            <label key={key}><input type="checkbox" checked={layers[key as MapLayer]} onChange={event => setLayers({ ...layers, [key]: event.target.checked })}/>{label}</label>)}</div>
-          <div className={styles.mapActions}>
-            <label className={styles.mapMode}><span>Fond de carte</span><select aria-label="Fond de carte" value={basemap} onChange={event => setBasemap(event.target.value as BasemapId)}>
-              {Object.entries(BASEMAPS).map(([id, base]) => <option key={id} value={id}>{base.label}</option>)}
-            </select></label>
-            <label className={styles.mapMode}><span>Couleur</span><select value={colorMode} onChange={e => setColorMode(e.target.value as typeof colorMode)}><option value="flow">Volume journalier</option><option value="heavy">Part poids lourds</option></select></label>
-            <Button size="sm" variant="outline" onClick={() => { setFocus(null); setFrame(frame + 1) }}><Crosshair/>Cadrer</Button>
-            <Button size="sm" variant="outline" onClick={() => void toggleFullscreen()}>
-              {fullscreen ? <Minimize aria-hidden/> : <Maximize aria-hidden/>}{fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
-            </Button>
-          </div>
+    <section ref={zone} className={styles.zone} aria-label="Carte du trafic routier">
+      <div className={styles.barre}>
+        <div className={styles.couches}>{COUCHES.map(([cle, titre]) => <label key={cle}><input type="checkbox" checked={couches[cle]} onChange={e => setCouches({ ...couches, [cle]: e.target.checked })} />{titre}</label>)}</div>
+        <div className={styles.couches}><label>Fond de carte<select value={fond} onChange={e => setFond(e.target.value as BasemapId)}>{Object.entries(BASEMAPS).map(([id, b]) => <option key={id} value={id}>{b.label}</option>)}</select></label>
+          <Button size="sm" variant="outline" onClick={() => { setFocus(null); setCadrage(cadrage + 1) }}><Crosshair aria-hidden />Cadrer</Button>
+          <Button size="sm" variant="outline" onClick={() => void (plein ? quitterPlein() : zone.current?.requestFullscreen?.().catch(() => setErreur('Plein écran indisponible ici.')))}>{plein ? <Minimize aria-hidden /> : <Maximize aria-hidden />}{plein ? 'Quitter le plein écran' : 'Plein écran'}</Button></div>
+      </div>
+      <div className={styles.grille}>
+        <div className={styles.carte} data-placement={placement || undefined}>
+          <TrafficMap fond={fond} analyse={analyse} couches={couches} cible={Boolean(filtres.gouvernorat || filtres.axe)} choix={choix} onChoix={c => { if (!saisie) setChoix(c) }} cadrage={cadrage} focus={focus}
+            placement={placement} onPlacer={point => { if (saisie) { setSaisie({ ...saisie, point }); setPlacement(false) } }} brouillon={saisie?.point ?? null} />
+          {placement && <p className={styles.consigne} role="status">Cliquez sur la route, à l’endroit du comptage.</p>}
+          <div className={styles.legende} aria-label="Légende"><strong>Véhicules par jour</strong>{TRANCHES.map(t => <span key={t.libelle}><i style={{ background: t.couleur }} />{t.libelle}</span>)}<span><i className={styles.pointille} />Hypothèse</span></div>
         </div>
-        <div className={styles.mapLayout}>
-          <div className={styles.mapFrame}>
-            <TrafficMap basemap={basemap} selection={selection} layers={layers} colorMode={colorMode} picked={picked} onPick={pick => { if (!editor) setPicked(pick) }}
-              frame={frame} focus={focus} drawing={drawing} onDraw={applyPoint} draft={draft}/>
-            {drawing && <p className={styles.drawPrompt} role="status">{drawLabels[drawing]}</p>}
-            <div className={styles.legend} aria-label="Légende cartographique">
-              {layers.roads && <><strong>{colorMode === 'flow' ? 'Flux au poste (véh./j)' : 'Part poids lourds au poste'}</strong>
-                <div className={styles.legendItems}>{(colorMode === 'flow'
-                  ? [['#58bab0','< 5 000'],['#8ccf74','5–15 000'],['#e8b255','15–30 000'],['#d57b64','≥ 30 000']]
-                  : [['#58bab0','< 5 %'],['#e8b255','5–15 %'],['#d57b64','≥ 15 %'],['#a0aeb0','Inconnue']]).map(([color,text]) =>
-                  <span key={text}><i style={{ backgroundColor: color }}/>{text}</span>)}</div>
-                <small>Épaisseur selon le volume · gris hors comptage</small></>}
-              {layers.stations && <small><i className={styles.ownDot}/> Mon réseau · couleur de l’enseigne</small>}
-              {layers.zones && <small><i className={styles.zoneDot}/> Repère ou périmètre d’étude</small>}
-            </div>
-          </div>
-          <aside className={styles.side} aria-label="Fiche cartographique">
-            {editor ? <TrafficEditor key={editor.kind + ':' + (editor.entry?.id ?? 'new')} entry={editor} workspace={workspace} onChange={setEditor}
-              drawing={drawing} onDrawing={setDrawing} onClose={closeEditor} onSaved={async () => {
-                closeEditor()
-                setMessage('Fiche enregistrée dans votre enseigne.')
-                await reload().catch(() => setMessage('Fiche enregistrée. Actualisez la page si elle ne s’affiche pas encore.'))
-              }}/>
-              : hasPick ? <>
-                <DetailHeader title={zone?.name ?? segment?.code ?? station?.name ?? ''} tag={zone ? ZONE_TYPES[zone.zoneType] : segment ? segment.name : station?.brandName ?? ''}
-                  close={() => setPicked(null)}/>
-                {segment && <SegmentDetail row={segment} count={stats.segments.find(item => item.segment.id === segment.id)?.linked.size ?? 0}
-                  edit={!segment.shared && workspace.permissions.update ? () => editEntry(segment) : undefined}/>}
-                {zone && <ZoneDetail row={zone} segments={workspace.segments} edit={!zone.shared && workspace.permissions.update ? () => editEntry(zone) : undefined}/>}
-                {station && <StationDetail row={station} links={workspace.links.filter(link => link.stationId === station.id)} segments={workspace.segments}
-                  create={workspace.permissions.create ? () => newEntry('link', station.id) : undefined} edit={workspace.permissions.update ? editEntry : undefined}/>}
-              </> : <>
-                <DetailHeader title={lieu.gouv(filters.governorate) || 'Périmètre autorisé'} tag={filters.governorate === PILOT_GOVERNORATE ? 'Pilote · ' + lieu.gouv(PILOT_GOVERNORATE) : 'Sélection cartographique'}/>
-                <div className={styles.metrics}>
-                  <Metric label="Tronçons" value={selection.segments.length}/>
-                  <Metric label="Postes documentés" value={selection.segments.filter(row => row.measurement).length}/>
-                  <Metric label="Stations visibles" value={selection.stations.filter(row => row.point).length}/>
-                  <Metric label="Zones ou cités" value={selection.zones.length}/>
-                </div>
-                <div className={styles.sideBody}>
-                  <h3>Sur la carte</h3>
-                  {selection.segments.slice(0, 5).map(row => <button key={row.id} type="button" className={styles.shortcut} onClick={() => locate({ kind: 'segment', id: row.id }, row.measurement?.point ?? row.geometry[0]?.[0])}>
-                    <Route size={15}/><span><b>{row.code}</b> · {row.name}</span><ArrowUpRight size={14}/></button>)}
-                  {selection.zones.slice(0, 4).map(row => <button key={row.id} type="button" className={styles.shortcut} onClick={() => locate({ kind: 'zone', id: row.id }, row.point)}>
-                    <MapPin size={15}/><span>{row.name}</span><ArrowUpRight size={14}/></button>)}
-                  {!selection.segments.length && !selection.zones.length && <p>Aucun tronçon ni zone dans cette sélection.</p>}
-                  {workspace.permissions.create && <div className={styles.detailActions}><Button size="sm" variant="outline" onClick={() => newEntry('segment')}><Plus/>Tronçon</Button>
-                    <Button size="sm" variant="outline" onClick={() => newEntry('zone')}><Plus/>Zone</Button></div>}
-                </div>
-              </>}
-          </aside>
-        </div>
-      </section>}
-      {tab === 'register' && <>
-        <div className={styles.registerBar}><div role="group" aria-label="Sous-vues du référentiel" className={styles.registerViews}>
-          {scopes.map(item => <Button key={item.id} size="sm" aria-pressed={register === item.id} variant={register === item.id ? 'default' : 'outline'} onClick={() => setRegister(item.id)}>{item.label}</Button>)}
-        </div><label>Rechercher<input value={filters.query} maxLength={100} placeholder="Nom ou référence…" onChange={e => patchFilters({ query: e.target.value })}/></label>
-          {workspace.permissions.create && (register !== 'station' || workspace.stationsAvailable) && <Button size="sm" onClick={() => newEntry(register === 'station' ? 'link' : register)}>
-            <Plus/>{register === 'segment' ? 'Nouveau tronçon' : register === 'station' ? 'Rattacher une station' : 'Nouvelle zone'}</Button>}</div>
-        <TrafficRegister register={register} selection={selection} workspace={workspace} locate={locate} indicators={stats}/>
-      </>}
-      {tab === 'analysis' && <TrafficAnalysis selection={selection} indicators={stats} locate={locate}/>}
-    </ModuleTabs>
+        <aside className={styles.cote} aria-label="Fiche">
+          {saisie ? <ComptageEditor saisie={saisie} axes={axes} enseigne={espace.enseigne} placement={placement} onChange={setSaisie} onPlacer={() => setPlacement(!placement)} onFermer={fermer}
+            onEnregistre={async () => { fermer(); setMessage('Fiche enregistrée, visible par votre enseigne seulement.'); await recharger().catch(() => setMessage('Fiche enregistrée. Rechargez la page pour la voir.')) }} />
+            : ligne ? <FicheComptage ligne={ligne} enseigne={espace.enseigne} gouvernorat={nom(ligne.comptage.gouvernorat)} fermer={() => setChoix(null)}
+              modifier={!ligne.comptage.partage && espace.saisie.modifier ? () => saisir(saisieDepuis(ligne.comptage)) : undefined} supprimer={!ligne.comptage.partage && espace.saisie.supprimer ? () => void supprimer(ligne.comptage) : undefined}
+              voirStation={s => voir({ genre: 'station', id: s.id }, s.point)} />
+              : station ? <FicheStation station={station} espace={espace} gouvernorat={nom(station.gouvernorat)} fermer={() => setChoix(null)}
+                simuler={espace.saisie.creer && station.point && !station.aRelever ? () => saisir(saisieVide({ nature: 'HYPOTHESE', axe: station.axes[0] ?? '', lieu: `Devant ${station.name}`, point: station.point })) : undefined} />
+                : <>
+                  <header className={styles.fiche}><div><p>Dans cette sélection</p><h2>{filtres.gouvernorat ? nom(filtres.gouvernorat) : filtres.axe || 'Vue d’ensemble'}</h2></div></header>
+                  <dl className={styles.chiffres}><Chiffre titre="Comptages" valeur={mesures} /><Chiffre titre="Hypothèses" valeur={analyse.lignes.length - mesures} />
+                    <Chiffre titre="Stations" valeur={analyse.stations.length} /><Chiffre titre="Dont axe connu" valeur={analyse.stations.filter(s => s.axes.length).length} /></dl>
+                  <div className={styles.corps}><p>Choisissez un comptage ou une station sur la carte.</p>
+                    <p className={styles.aide}>Les comptages officiels sont ajoutés par BLACK BARIL dès leur réception.{espace.saisie.creer ? ' Vous pouvez ajouter les vôtres, ou une hypothèse pour simuler : ils ne sont visibles que par votre enseigne.' : ''}</p>
+                    {!espace.stationsDisponibles && <p className={styles.aide}>Le droit de consulter Mes stations est nécessaire pour afficher les stations.</p>}</div>
+                </>}
+        </aside>
+      </div>
+    </section>
+    <section aria-labelledby="trafic-liste"><h2 id="trafic-liste" className={styles.titre}>Comptages et hypothèses</h2>
+      {analyse.lignes.length ? <div className={styles.tableau}><table><thead><tr>{['Axe et lieu', 'Gouvernorat', 'Véhicules / jour', 'Poids lourds', 'Année', 'Origine', `Stations à moins de ${RAYON_COMPTAGE_KM} km`, 'Véhicules par station'].map(t => <th key={t} scope="col">{t}</th>)}</tr></thead>
+        <tbody>{analyse.lignes.map(({ comptage: c, miennes, autres, parStation }) => <tr key={c.id} data-actif={choix?.id === c.id || undefined}>
+          <td><button type="button" className={styles.lien} onClick={() => voir({ genre: 'comptage', id: c.id }, c.point)}>{c.axe} · {c.lieu}</button></td><td>{nom(c.gouvernorat)}</td>
+          <td className={styles.nombre}><i style={{ background: couleurTrafic(c.vehicules) }} />{nombre(c.vehicules)}</td><td>{c.poidsLourds === null ? '—' : `${nombre(c.poidsLourds, 1)} %`}</td><td>{c.annee}</td>
+          <td><span className={c.nature === 'HYPOTHESE' ? styles.hypothese : styles.mesure}>{NATURES[c.nature]}</span> {c.partage ? 'BLACK BARIL' : espace.enseigne}</td>
+          <td>{miennes} {espace.enseigne} · {autres} autre{autres > 1 ? 's' : ''}</td><td>{parStation === null ? '—' : nombre(parStation)}</td></tr>)}</tbody></table></div>
+        : <p className={styles.vide}>Aucun comptage dans cette sélection.</p>}
+    </section>
+    {fenetre}
   </div>
 }
 
-function DetailHeader({ title, tag, close }: { title: string; tag: string; close?: () => void }) {
-  return <header className={styles.cardHead}><div><p>{tag}</p><h2>{title}</h2></div>{close &&
-    <Button size="icon" variant="ghost" aria-label="Fermer la fiche" onClick={close}><X/></Button>}</header>
-}
+const Chiffre = ({ titre, valeur }: { titre: string; valeur: string | number }) => <div><dt>{titre}</dt><dd>{typeof valeur === 'number' ? nombre(valeur) : valeur}</dd></div>
+const Tete = ({ sur, titre, fermer }: { sur: string; titre: string; fermer: () => void }) => <header className={styles.fiche}><div><p>{sur}</p><h2>{titre}</h2></div><Button size="icon" variant="ghost" aria-label="Fermer la fiche" onClick={fermer}><X /></Button></header>
 
-function Metric({ label, value }: { label: string; value: number | string }) {
-  return <div><span>{label}</span><strong>{typeof value === 'number' ? trafficNumber(value) : value}</strong></div>
-}
-
-function SegmentDetail({ row, count, edit }: { row: TrafficSegment; count: number; edit?: () => void }) {
-  const lieu = useNomLieu()
-  const measurement = row.measurement
-  return <>
-    <div className={styles.metrics}><Metric label={measurement?.kind === 'ESTIMATED' ? 'Flux estimé' : 'TMJA'} value={format(measurement?.vehicles, ' véh./j')}/>
-      <Metric label="Poids lourds" value={format(measurement?.heavyPct, ' %')}/><Metric label="Millésime" value={measurement ? String(measurement.year) : '—'}/>
-      <Metric label="Stations liées" value={count}/></div>
-    <div className={styles.sideBody}>
-      <p className={styles.chip}>{ROAD_CLASSES[row.roadClass]} · {lieu.gouv(row.governorate)}</p>
-      <h3>{measurement?.post ?? 'Comptage à documenter'}</h3>
-      {measurement && <>
-        <p>{MEASURE_TYPES[measurement.kind]} · {measurement.source}</p>
-        {measurement.note && <p>{measurement.note}</p>}
-        {measurement.url && <a href={measurement.url} target="_blank" rel="noreferrer">Consulter la source du comptage <ArrowUpRight size={13}/></a>}
-      </>}
-      <p className={styles.fieldNote}>Tracé · {row.geometrySource}</p>
-      {edit && <Button variant="outline" size="sm" onClick={edit}><Pencil/>Modifier le tronçon</Button>}
-    </div>
-  </>
-}
-
-function ZoneDetail({ row, segments, edit }: { row: TrafficZone; segments: TrafficSegment[]; edit?: () => void }) {
-  const lieu = useNomLieu()
-  const roads = segments.filter(segment => row.segmentIds.includes(segment.id))
-  return <>
-    <div className={styles.metrics}><Metric label="Densité" value={LEVELS[row.density]}/><Metric label="Activité" value={LEVELS[row.activity]}/>
-      <Metric label="Accessibilité" value={LEVELS[row.accessibility]}/><Metric label="Axes associés" value={roads.length}/></div>
-    <div className={styles.sideBody}>
-      <p className={styles.chip}>{lieu.gouv(row.governorate)} · {row.polygon ? 'Périmètre d’étude' : 'Repère cartographique'}</p>
-      <p><b>Position GPS</b> · {fixedPosition(row.point)}</p>
-      {row.population && <p><b>{trafficNumber(row.population.value)} hab.</b> · {row.population.scope}, {row.population.year}<br/>{row.population.source}</p>}
-      {roads.length > 0 && <p><b>Axes associés</b> · {roads.map(road => road.code).join(', ')}</p>}
-      <h3>Observation</h3><p>{row.note || 'Observation à documenter.'}</p>
-      <p className={styles.fieldNote}>{row.source}{row.observedOn && ' · ' + row.observedOn}</p>
-      {edit && <Button variant="outline" size="sm" onClick={edit}><Pencil/>Modifier la zone</Button>}
-    </div>
-  </>
-}
-
-function StationDetail({ row, links, segments, create, edit }: { row: TrafficStation; links: TrafficLink[]; segments: TrafficSegment[]; create?: () => void; edit?: (row: TrafficLink) => void }) {
-  const lieu = useNomLieu()
-  return <div className={styles.sideBody}>
-    <p className={styles.chip}>{row.own ? 'Mon réseau' : 'Autre enseigne'} · {lieu.gouv(row.governorate)}</p>
-    <h3>Accès et axes</h3>
-    {links.map(link => <div key={link.id} className={styles.stationLink}><div><b>{segments.find(segment => segment.id === link.segmentId)?.code} · {DIRECTIONS[link.direction]}</b>
-      <p>{link.source} · {link.observedOn}</p>
-      {link.sales && <p><b>{trafficNumber(link.sales.litres)} L</b> · {link.sales.kind === 'ACTUAL' ? 'Ventes réelles' : 'Ventes estimées'} · {link.sales.from} au {link.sales.to} · {link.sales.source}</p>}</div>
-      {edit && <Button size="icon" variant="ghost" aria-label="Modifier le rattachement" onClick={() => edit(link)}><Pencil/></Button>}</div>)}
-    {!links.length && <p>Sens et tronçon à documenter.</p>}
-    {!!row.roadLinks?.length && <p className={styles.fieldNote}>Références de Mes stations · {row.roadLinks.map(link => link.code).join(', ')}</p>}
-    <h3>Services</h3><p>{row.services.join(' · ') || (row.servicesKnown ? 'Aucun service recensé' : 'Services à documenter')}</p>
-    <h3>Concurrent le plus proche</h3><p>{row.nearest ? `${row.nearest.name} · ${trafficNumber(row.nearest.km)} km à vol d’oiseau` : row.aRelever ? 'Position à relever : distance non calculée.' : 'Distance non déterminée dans le périmètre autorisé.'}</p>
-    {create && <Button size="sm" variant="outline" onClick={create}><Plus/>Rattacher à un tronçon</Button>}
-  </div>
-}
-
-type Analysis = ReturnType<typeof trafficIndicators>
-type Locate = (pick: TrafficPick, point?: TrafficPoint | null) => void
-function DataTable({ heads, children, empty }: { heads: string[]; children: ReactNode; empty: boolean }) {
-  if (empty) return <p className={styles.empty}>Aucune donnée dans cette sélection.</p>
-  return <div className={styles.tableFrame}><table><thead><tr>{heads.map(head => <th key={head} scope="col">{head}</th>)}</tr></thead><tbody>{children}</tbody></table></div>
-}
-
-function TrafficRegister({ register, selection, workspace, locate, indicators }: {
-  register: TrafficPick['kind']; selection: TrafficSelection; workspace: TrafficWorkspace; locate: Locate; indicators: Analysis
+function FicheComptage({ ligne: { comptage: c, stations, parStation }, enseigne, gouvernorat, fermer, modifier, supprimer, voirStation }: {
+  ligne: LigneComptage; enseigne: string; gouvernorat: string; fermer: () => void; modifier?: () => void; supprimer?: () => void; voirStation: (s: StationTrafic) => void
 }) {
-  const lieu = useNomLieu()
-  if (register === 'segment') return <DataTable heads={['Tronçon', 'Gouvernorat / type', 'Flux journalier', 'Poids lourds', 'Stations liées', 'Source']} empty={!selection.segments.length}>
-    {indicators.segments.map(({ segment: row, linked }) => <tr key={row.id}>
-      <td><button className={styles.tableLink} onClick={() => locate({ kind: 'segment', id: row.id }, row.measurement?.point ?? row.geometry[0]?.[0])}>{row.code} · {row.name}</button></td>
-      <td>{lieu.gouv(row.governorate)}<small>{ROAD_CLASSES[row.roadClass]}</small></td>
-      <td>{format(row.measurement?.vehicles, ' véh./j')}{row.measurement && <small>{MEASURE_TYPES[row.measurement.kind]} · {row.measurement.year}</small>}</td>
-      <td>{format(row.measurement?.heavyPct, ' %')}</td><td>{linked.size}</td><td>{row.measurement?.source ?? 'Comptage à documenter'}</td>
-    </tr>)}</DataTable>
-  if (register === 'station') {
-    const links = workspace.links
-    return <>{!workspace.stationsAvailable && <p className={styles.notice}>Le droit de consultation de Mes stations est requis pour afficher le réseau.</p>}
-      <DataTable heads={['Station', 'Gouvernorat', 'Tronçon / sens', 'Services', 'Concurrent proche']} empty={!selection.stations.length}>
-        {selection.stations.map(row => <tr key={row.id}>
-          <td><button className={styles.tableLink} onClick={() => locate({ kind: 'station', id: row.id }, row.point)}>{row.name}</button><small>{row.brandName}</small></td>
-          <td>{lieu.gouv(row.governorate)}</td><td>{links.filter(link => link.stationId === row.id).map(link => <div key={link.id}>{workspace.segments.find(segment => segment.id === link.segmentId)?.code} · {DIRECTIONS[link.direction]}</div>)}
-            {!links.some(link => link.stationId === row.id) && (row.roadLinks?.map(link => link.code).join(', ') || 'À documenter')}</td>
-          <td>{row.services.join(', ') || '—'}</td><td>{row.nearest ? `${row.nearest.name} · ${trafficNumber(row.nearest.km)} km à vol d’oiseau` : row.aRelever ? 'Position à relever' : '—'}</td>
-        </tr>)}
-      </DataTable></>
-  }
-  return <DataTable heads={['Zone', 'Gouvernorat / type', 'Repère GPS', 'Axes', 'Activité / accès', 'Observation']} empty={!selection.zones.length}>
-    {selection.zones.map(row => <tr key={row.id}>
-      <td><button className={styles.tableLink} onClick={() => locate({ kind: 'zone', id: row.id }, row.point)}>{row.name}</button><small>{row.polygon ? 'Périmètre d’étude' : 'Repère'}</small></td>
-      <td>{lieu.gouv(row.governorate)}<small>{ZONE_TYPES[row.zoneType]}</small></td><td>{fixedPosition(row.point)}</td>
-      <td>{workspace.segments.filter(segment => row.segmentIds.includes(segment.id)).map(segment => segment.code).join(', ') || '—'}</td>
-      <td>{LEVELS[row.activity]} / {LEVELS[row.accessibility]}</td><td>{row.note || 'À documenter'}</td>
-    </tr>)}</DataTable>
+  return <><Tete sur={`${NATURES[c.nature]} · ${c.partage ? 'BLACK BARIL' : enseigne}`} titre={`${c.axe} · ${c.lieu}`} fermer={fermer} />
+    <dl className={styles.chiffres}><Chiffre titre="Véhicules / jour" valeur={c.vehicules} /><Chiffre titre="Poids lourds" valeur={c.poidsLourds === null ? '—' : `${nombre(c.poidsLourds, 1)} %`} />
+      <Chiffre titre="Année" valeur={String(c.annee)} /><Chiffre titre="Véhicules par station" valeur={parStation ?? '—'} /></dl>
+    <div className={styles.corps}>
+      {c.nature === 'HYPOTHESE' && <p className={styles.alerte}>Hypothèse de votre enseigne : ce n’est pas une mesure.</p>}
+      <p>{gouvernorat}{c.source && ` · ${c.source}`}</p>{c.note && <p className={styles.aide}>{c.note}</p>}
+      {c.url && <a href={c.url} target="_blank" rel="noreferrer">Consulter la source <ArrowUpRight size={13} aria-hidden /></a>}
+      <h3>Stations reliées</h3>
+      {stations.length ? <ul className={styles.liste}>{stations.map(({ station: s, km }) => <li key={s.id}><button type="button" onClick={() => voirStation(s)}><i style={{ background: s.brandColor }} /><span>{s.name}<small>{s.brandName}</small></span><b>{nombre(km, 1)} km</b></button></li>)}</ul>
+        : <p className={styles.aide}>Aucune station en service sur {c.axe} à moins de {RAYON_COMPTAGE_KM} km.</p>}
+      {(modifier || supprimer) && <div className={styles.actions}>{modifier && <Button size="sm" variant="outline" onClick={modifier}><Pencil aria-hidden />Modifier</Button>}{supprimer && <Button size="sm" variant="outline" onClick={supprimer}><Trash2 aria-hidden />Supprimer</Button>}</div>}
+    </div></>
 }
 
-function TrafficAnalysis({ selection, indicators, locate }: { selection: TrafficSelection; indicators: Analysis; locate: Locate }) {
-  const lieu = useNomLieu()
-  const groups = new Map<string, { governorate: string; roadClass: TrafficSegment['roadClass']; brand: string; stations: Set<string> }>()
-  const totals = new Map<string, Set<string>>()
-  const stations = new Map(selection.stations.filter(row => row.status !== 'CLOSED' && row.status !== 'PROJECT').map(row => [row.id, row]))
-  const segments = new Map(selection.segments.map(row => [row.id, row]))
-  for (const link of selection.links) {
-    const station = stations.get(link.stationId), segment = segments.get(link.segmentId)
-    if (!station || !segment) continue
-    const area = segment.governorate + ':' + segment.roadClass
-    const key = area + ':' + station.brandName
-    const group = groups.get(key) ?? { governorate: segment.governorate, roadClass: segment.roadClass, brand: station.brandName, stations: new Set<string>() }
-    group.stations.add(station.id)
-    groups.set(key, group)
-    const total = totals.get(area) ?? new Set<string>()
-    total.add(station.id)
-    totals.set(area, total)
-  }
-  return <div className={styles.analysis}>
-    <section><h2>Trafic par station rattachée</h2><p>Le ratio utilise le TMJA documenté et les stations rattachées de la sélection, hors fermées et projets. Un tronçon sans rattachement reste à vérifier.</p>
-      <DataTable heads={['Axe / gouvernorat', 'TMJA', 'Stations liées', 'Véh./j par station']} empty={!indicators.segments.length}>
-        {indicators.segments.map(({ segment, linked, ratio }) => <tr key={segment.id}><td>{segment.code} · {segment.name}<small>{lieu.gouv(segment.governorate)}</small></td>
-          <td>{segment.measurement?.kind === 'ANNUAL' ? `${trafficNumber(segment.measurement.vehicles)} · ${segment.measurement.year}` : '—'}</td>
-          <td>{linked.size}</td><td>{ratio === null ? linked.size ? 'TMJA à documenter' : 'Rattachements à vérifier' : trafficNumber(ratio)}</td></tr>)}
-      </DataTable>
-    </section>
-    <section><h2>Demande locale et axes bordants</h2><p>Les flux sont lus poste par poste. L’analyse tient compte de la densité, de l’activité et des accès documentés.</p>
-      <div className={styles.zoneCards}>{indicators.zones.map(({ zone, stations, status, measured }) => <article key={zone.id} className={styles.zoneCard}>
-        <span className={styles.chip}>{status}</span><h3>{zone.name}</h3>
-        <p>{LEVELS[zone.density]} en densité · {LEVELS[zone.activity]} en activité · accès {LEVELS[zone.accessibility].toLowerCase()}</p>
-        <p>{measured.map(({ segment }) => `${segment.code} · ${trafficNumber(segment.measurement!.vehicles)} véh./j (${segment.measurement!.year})`).join(' / ') || 'Comptages bordants à documenter'}</p>
-        <p>{stations.size} station(s) distincte(s) rattachée(s) aux axes associés dans la sélection.</p>
-        <Button variant="outline" size="sm" onClick={() => locate({ kind: 'zone', id: zone.id }, zone.point)}>Voir la fiche<ArrowUpRight/></Button>
-      </article>)}</div>{!indicators.zones.length && <p className={styles.empty}>Aucune zone dans cette sélection.</p>}
-    </section>
-    <section><h2>Présence par gouvernorat, type d’axe et enseigne</h2><p>La part est calculée parmi les stations distinctes rattachées dans chaque groupe, selon les filtres.</p>
-      <DataTable heads={['Gouvernorat', 'Type de route', 'Enseigne', 'Stations', 'Part des rattachements']} empty={!groups.size}>
-        {[...groups].map(([key, group]) => {
-          const value = 100 * group.stations.size / totals.get(group.governorate + ':' + group.roadClass)!.size
-          return <tr key={key}><td>{lieu.gouv(group.governorate)}</td><td>{ROAD_CLASSES[group.roadClass]}</td><td>{group.brand}</td>
-            <td>{group.stations.size}</td><td><div className={styles.bar}><span style={{ width: value + '%' }}/></div>{trafficNumber(value)} %</td></tr>
-        })}
-      </DataTable>
-    </section>
-  </div>
+function FicheStation({ station: s, espace, gouvernorat, fermer, simuler }: { station: StationTrafic; espace: EspaceTrafic; gouvernorat: string; fermer: () => void; simuler?: () => void }) {
+  const trafic = traficDeStation(espace, s)
+  return <><Tete sur={`${s.brandName} · ${gouvernorat}`} titre={s.name} fermer={fermer} />
+    <div className={styles.corps}><h3>Trafic par axe</h3>
+      {s.aRelever ? <p className={styles.aide}>Position à relever : aucun comptage ne peut lui être relié.</p>
+        : !trafic.length ? <p className={styles.aide}>Axe à renseigner dans la fiche de la station.</p>
+          : trafic.map(({ axe, valeurs }) => <div key={axe} className={styles.axe}><b>{axe}</b>{valeurs.length ? valeurs.map(({ comptage: c, km }) => <p key={c.id}>{nombre(c.vehicules)} véh./jour · {NATURES[c.nature]} {c.annee}, à {nombre(km, 1)} km</p>)
+            : <p className={styles.aide}>Aucun comptage à moins de {RAYON_COMPTAGE_KM} km.</p>}</div>)}
+      {simuler && <Button size="sm" variant="outline" onClick={simuler}><FlaskConical aria-hidden />Simuler un trafic ici</Button>}
+    </div></>
 }
