@@ -44,7 +44,7 @@ function parseHash(): DeepLinkState {
   const params = new URLSearchParams(raw.slice(1))
   const state: DeepLinkState = {}
   const portalTab=params.get('portail')
-  if(portalTab&&['dashboard','stations','reviews','intelligence','terrain','api','radar','hubs','media','matrix','history','louages'].includes(portalTab))state.portail=portalTab
+  if(portalTab&&['dashboard','stations','reviews','intelligence','terrain','api','radar','hubs','media','matrix','history','louages','lieux'].includes(portalTab))state.portail=portalTab
   const modeParam = params.get("mode") ?? undefined
   const espaceParam = params.get("espace") ?? undefined
   const tabParam = params.get("tab") ?? undefined

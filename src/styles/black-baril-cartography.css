@@ -35,7 +35,6 @@
 html[data-bb-map-fullscreen="true"]{overflow:hidden;}
 html[data-bb-map-fullscreen="true"] .bb-network-workspace{padding-top:6px;padding-bottom:0;}
 html[data-bb-map-fullscreen="true"] .bb-network-workspace .bb-page-heading,
-html[data-bb-map-fullscreen="true"] .bb-network-workspace .bb-network-summary,
 html[data-bb-map-fullscreen="true"] .bb-network-workspace .bb-register-footnote{display:none;}
 html[data-bb-map-fullscreen="true"] .bb-network-tabs{margin-bottom:8px;}
 html[data-bb-map-fullscreen="true"] .bb-network-tabs button{padding-top:5px;padding-bottom:7px;font-size:12px;}

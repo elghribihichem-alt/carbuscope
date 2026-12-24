@@ -118,7 +118,7 @@
 .bb-analysis-empty{padding:35px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;color:var(--bb-analysis-muted);font-size:12px}.bb-analysis-empty>svg{width:30px;height:30px}.bb-analysis-save-label{display:block;font-size:12px;margin-bottom:8px}
 .bb-analysis-subset{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 24px;padding:8px 12px;background:color-mix(in srgb,var(--c-ink-soft) 9%,var(--background));border-radius:7px;font-size:12px}
 html[data-bb-network-fullscreen=true] .bb-network-workspace{padding-top:6px;padding-bottom:0}
-html[data-bb-network-fullscreen=true] .bb-network-workspace .bb-page-heading,html[data-bb-network-fullscreen=true] .bb-network-summary,html[data-bb-network-fullscreen=true] .bb-register-footnote{display:none}
+html[data-bb-network-fullscreen=true] .bb-network-workspace .bb-page-heading,html[data-bb-network-fullscreen=true] .bb-register-footnote{display:none}
 html[data-bb-network-fullscreen=true] .bb-network-viewbar{margin-bottom:6px}
 html[data-bb-network-fullscreen=true] .bb-network-tabs button{padding-top:5px;padding-bottom:7px}
 html[data-bb-network-fullscreen=true] .bb-register-toolbar{padding-bottom:6px;margin-bottom:4px;gap:7px}

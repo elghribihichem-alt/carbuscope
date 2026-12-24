@@ -125,33 +125,12 @@ export type OverviewStats = {
   alertsFeed: AlertDTO[]
 }
 
-export type GouvernoratStatRow = {
-  gouvernorat: string
-  mine: number
-  competitors: number
-  total: number
-}
-
-export type ServicesEvolution = {
-  years: number[]
-  series: { service: string; values: number[] }[]
-}
-
 export type MarketShareRow = {
   brand: string
   slug: string
   color: string
   stations: number
   sharePct: number
-}
-
-export type MovementsStats = {
-  months: string[]
-  openings: number[]
-  renovations: number[]
-  closures: number[]
-  rebrands: number[]
-  byBrand: { brand: string; openings: number; renovations: number; closures: number }[]
 }
 
 export type CompetitionStats = {

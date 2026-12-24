@@ -70,6 +70,19 @@ function CompetitionWorkspace() {
   const own = reference?.ownBrand ?? '', anchor = comparisonBrand(filters, own)
   const filtered = useMemo(() => reference ? selectCompetitionStations(reference.stations, filters, reference.ownBrand, reference.districts) : [], [reference, filters])
   const [situation, setSituation] = useState<SituationDelegation | 'all'>('all'), [pageTrous, setPageTrous] = useState(0), [delegationOuverte, setDelegationOuverte] = useState<string | null>(null)
+  // Raccourci du tableau de bord : vue demandée (et gouvernorat), consommés une seule fois.
+  const vueDemandee = useAppStore(s => s.nav['competition-view']), setNav = useAppStore(s => s.setNav)
+  useEffect(() => {
+    if (!vueDemandee) return
+    const timer = setTimeout(() => {
+      const governorate = useAppStore.getState().nav['competition-governorate']
+      if (views.some(v => v.id === vueDemandee)) setTab(vueDemandee)
+      if (governorate) setFilters(f => ({ ...f, governorate }))
+      if (vueDemandee === 'trous') setSituation('ABSENTE')
+      setNav('competition-view', ''); setNav('competition-governorate', '')
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [vueDemandee, setNav])
   const trous = useMemo(() => analyserTrous(filtered, anchor, reference?.stations.filter(s => s.brandSlug === anchor) ?? []), [filtered, anchor, reference])
   const [rapportEnCours, setRapportEnCours] = useState(false)
   async function rapportTrous(mode: 'detaille' | 'leger') {

@@ -2,10 +2,9 @@
 
 import {stationTrafficLabel} from '@/lib/station-source'
 import { Fragment,useState, type ReactNode } from 'react'
-import {ROAD_REFERENCES} from '@/lib/station-roads'
 import {BrandLogo} from '@/components/shell/brand-logo'
-import { monthsSince } from '@/components/settings/settings-shared'
-import { PieChart, FileText, BarChart3, Table2, Map, ArrowDown, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Download, FileDown, FileSpreadsheet, Fuel, GitCompareArrows, MapPin, Pencil, Plus, Printer, Search, SearchX, SlidersHorizontal, X } from 'lucide-react'
+import { A_COMPLETER, MANQUES, type Manque } from '@/lib/station-completude'
+import { FileText, BarChart3, Table2, Map, ArrowDown, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Download, FileDown, FileSpreadsheet, Fuel, GitCompareArrows, MapPin, Pencil, Plus, Printer, Search, SearchX, SlidersHorizontal, X } from 'lucide-react'
 import type { StationDTO } from '@/lib/types'
 import { stationFieldKnown } from '@/lib/station-source'
 import { nomDelegStation, nomGouvStation } from '@/lib/territoire/station'
@@ -53,7 +52,11 @@ type RegisterProps = {
   canExport:boolean
   canEdit:(station:StationDTO)=>boolean
   brandName: string
-  counts: { all: number; ACTIVE: number; RENOVATION: number; PROJECT: number; CLOSED: number; UNKNOWN?:number }
+  /** Positions confirmées sur le terrain, dans le périmètre choisi. */
+  positions: { confirmees: number; total: number }
+  manques: Record<Manque, number>
+  aCompleter: Manque | null
+  onACompleter: (value: Manque | null) => void
   tabs: { key: string; label: string; count: number }[]
   activeTab: string
   onTab: (value: string) => void
@@ -90,7 +93,6 @@ type RegisterProps = {
   onExcel: () => void
   onPdf: () => void
   onReset: () => void
-  maxTraffic: number
   page: number
   pageCount: number
   pageSize: number
@@ -146,14 +148,12 @@ export function StationRegisterView(p: RegisterProps) {
   const fullscreen=useNetworkFullscreen()
   // Vue unique en tableau (12 déc. 2026) : « Fiches » et « Par gouvernorat » retirées, les filtres couvrent ce besoin.
   const view='table'
-  const [showSummary,setShowSummary] = useState(false)
   const [expandedId,setExpandedId]=useState<string|null>(null)
-  const completeness=(station:StationDTO)=>25*([Boolean(station.photoUrl),station.services.length>=3,station.address.trim().length>5,monthsSince(station.lastVerified)<12].filter(Boolean).length)
   const groups=[{name:'',rows:p.rows}]
   const selectedIds = new Set(p.selected.map(s => s.id))
   const pageSelected = p.rows.filter(s => selectedIds.has(s.id)).length
   const headerChecked = pageSelected === 0 ? false : pageSelected === p.rows.length ? true : 'indeterminate'
-  const hasFilters = p.search !== '' || p.governorate !== 'all' || p.activeTab !== 'all' || p.category !== 'all' || p.service !== 'all' || p.district!=='all' || p.delegation!=='all' || p.road!=='all'
+  const hasFilters = p.search !== '' || p.governorate !== 'all' || p.activeTab !== 'all' || p.category !== 'all' || p.service !== 'all' || p.district!=='all' || p.delegation!=='all' || p.road!=='all' || p.aCompleter !== null
   const compareAllowed = p.selected.length >= 2 && p.selected.length <= p.maxCompare
 
   const filterControls=[
@@ -193,10 +193,9 @@ export function StationRegisterView(p: RegisterProps) {
     <div className="bb-page-heading">
       <div>
         <div className="bb-register-title-line"><h1>Mes stations<span className="bb-title-dot" aria-hidden /></h1><p className="bb-eyebrow">RÉFÉRENTIEL · {p.brandName}</p></div>
-        <p className="bb-breadcrumb">Réseau réel en cours de constitution · fichier harmonisé fourni · vérification terrain à compléter.</p>
+        <p className="bb-breadcrumb">{num(p.positions.confirmees)} position{p.positions.confirmees > 1 ? 's' : ''} sur {num(p.positions.total)} confirmée{p.positions.confirmees > 1 ? 's' : ''} sur le terrain.</p>
       </div>
       <div className="bb-heading-actions">
-        <Button variant="ghost" className="bb-button bb-synthese-bouton" data-ouvert={showSummary} aria-expanded={showSummary} aria-controls="network-summary" onClick={()=>setShowSummary(value=>!value)}><PieChart aria-hidden/>Synthèse du réseau<ChevronDown className={showSummary?'rotate-180':''} aria-hidden/></Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button variant="outline" className="bb-button" disabled={!p.canExport||p.filteredCount===0}><Download aria-hidden />Exporter<ChevronDown aria-hidden /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -215,19 +214,12 @@ export function StationRegisterView(p: RegisterProps) {
     </div>
       <Button variant="ghost" size="sm" className="bb-network-fullscreen" onClick={()=>void fullscreen.toggle()}>{fullscreen.fullScreen?<Minimize aria-hidden/>:<Maximize aria-hidden/>}{fullscreen.fullScreen?'Quitter le plein écran':'Plein écran'}</Button></div>
       <div id="network-view-panel" role="tabpanel" aria-labelledby={`network-tab-${representation}`}>
-    <section id="network-summary" hidden={!showSummary} className="bb-network-summary" aria-label="Synthèse du périmètre sélectionné">
-      {[
-        { label: 'Stations du réseau', count: p.counts.all, note: p.counts.CLOSED > 0 ? `dont ${num(p.counts.CLOSED)} fermées` : 'Référentiel de l’enseigne', tone: 'ink', icon: true },
-        { label: 'Actives documentées', count: p.counts.ACTIVE, note: p.counts.UNKNOWN?`${p.counts.UNKNOWN} états non renseignés`:'Stations actives', tone: 'sage' },
-        { label: 'En rénovation', count: p.counts.RENOVATION, note: 'Évolution du réseau', tone: 'mineral' },
-        { label: 'En projet', count: p.counts.PROJECT, note: 'Implantations à venir', tone: 'sand' },
-      ].map(item => <div className={`bb-summary bb-summary-${item.tone}`} key={item.label}>
-        <div className="bb-summary-label">{item.label}{item.icon && <Fuel aria-hidden />}</div>
-        <p className="bb-summary-number">{num(item.count)}</p><p className="bb-summary-note">{item.note}</p>
-      </div>)}
-    </section>
-
     {representation!=='statistics'&&<div className="bb-register-toolbar">{filterControls}</div>}
+
+    {representation!=='statistics'&&(p.aCompleter!==null||MANQUES.some(cle=>p.manques[cle]>0))&&<div className="bb-a-completer" role="group" aria-label="Fiches à compléter">
+      <span>À compléter</span>
+      {MANQUES.filter(cle=>p.manques[cle]>0||p.aCompleter===cle).map(cle=><button key={cle} type="button" aria-pressed={p.aCompleter===cle} title={A_COMPLETER[cle].aide} onClick={()=>p.onACompleter(p.aCompleter===cle?null:cle)}><strong>{num(p.manques[cle])}</strong>{A_COMPLETER[cle].libelle}</button>)}
+    </div>}
 
     <div className="bb-results-caption" aria-live="polite"><span><span><strong>{num(p.filteredCount)}</strong> station{p.filteredCount !== 1 ? 's' : ''}{hasFilters ? ' correspondant aux filtres' : ` · réseau ${p.brandName}`}</span>{hasFilters&&<Button variant="ghost" className="bb-reset" onClick={p.onReset}><X aria-hidden/>Réinitialiser</Button>}</span><span className="bb-caption-hint">Sélectionnez 2 à {p.maxCompare} stations pour les comparer</span></div>
 
@@ -284,7 +276,6 @@ export function StationRegisterView(p: RegisterProps) {
         <p className="bb-mobile-location"><MapPin aria-hidden />{nomGouvStation(s)} · {nomDelegStation(s)}</p>
         <ServiceChips services={s.services} max={4} showLabels />
         <div className="bb-mobile-metrics"><span><strong>{stationTrafficLabel(s)}</strong> véh./jour</span><span>Vérification : {formatDateFr(s.lastVerified)}</span></div>
-        <p className="bb-completeness" title="25 % par critère : photo, au moins 3 services, adresse de plus de 5 caractères, vérification de moins de 12 mois.">Complétude : <strong>{completeness(s)} %</strong></p>
         <div className="bb-mobile-actions"><Button variant="outline" onClick={() => p.onLocate(s.code)}><MapPin aria-hidden />Carte</Button>{p.canEdit(s) && <Button variant="outline" onClick={() => p.onEdit(s)}><Pencil aria-hidden />Modifier</Button>}<Button onClick={() => p.onCardDetail(s.id)}>Consulter<ArrowUpRight aria-hidden /></Button></div>
       </article>)}</div></section>)}</div>
 
@@ -293,7 +284,6 @@ export function StationRegisterView(p: RegisterProps) {
         <div><Button variant="outline" size="icon" disabled={p.page === 0} onClick={() => p.onPage(p.page - 1)} aria-label="Page précédente"><ChevronLeft aria-hidden /></Button><span>Page <strong>{p.page + 1}</strong> sur {p.pageCount}</span><Button variant="outline" size="icon" disabled={p.page >= p.pageCount - 1} onClick={() => p.onPage(p.page + 1)} aria-label="Page suivante"><ChevronRight aria-hidden /></Button></div>
       </nav>
     </>}
-    {representation === 'table' && <p className="bb-register-footnote">Complétude : photo, au moins 3 services, adresse renseignée et vérification de moins de 12 mois — 25 % par critère. Cet indicateur mesure les champs renseignés.</p>}
     {representation==='table'&&<p className="bb-register-footnote">Concurrence : station d’une autre enseigne la plus proche, en distance directe, parmi toutes les stations du référentiel accessible ; les stations dont l’état n’est pas établi sont comptées comme présentes. Le temps d’accès par la route se consulte dans Concurrence › Proximité.</p>}
     </div>
   </div></NetworkFullscreenContext.Provider>

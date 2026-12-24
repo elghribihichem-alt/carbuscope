@@ -1,5 +1,5 @@
 // CarbuScope — Helpers du tableau de bord (module A.2)
-// Dates françaises, tri des alertes par priorité, dynamisme des séries.
+// Dates françaises et tri des alertes par priorité.
 
 import type { AlertDTO } from "@/lib/types"
 
@@ -23,12 +23,6 @@ export function relativeDate(iso: string): string {
 
 const SEV_ORDER: Record<string, number> = { CRITICAL: 0, MEDIUM: 1, INFO: 2 }
 
-/** Date au format français : « 3 janv. 2025 » */
-export function dateFr(iso: string): string {
-  return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" })
-    .format(new Date(iso))
-}
-
 /** Tri par priorité (critique > moyen > info) puis date décroissante. */
 export function sortByPriority(alerts: AlertDTO[]): AlertDTO[] {
   return [...alerts].sort((a, b) => {
@@ -36,18 +30,4 @@ export function sortByPriority(alerts: AlertDTO[]): AlertDTO[] {
     if (s !== 0) return s
     return new Date(b.date).getTime() - new Date(a.date).getTime()
   })
-}
-
-/** Taux de croissance d'une série (premier → dernier point) ; ∞ si départ nul. */
-export function growthRate(values: number[]): number {
-  const first = values[0] ?? 0
-  const last = values[values.length - 1] ?? 0
-  if (first <= 0) return last > 0 ? Number.POSITIVE_INFINITY : 0
-  return (last - first) / first
-}
-
-/** L'élément date-t-il de moins de `days` jours ? */
-export function isFresh(iso: string, days = 7): boolean {
-  const t = Date.now() - new Date(iso).getTime()
-  return !Number.isNaN(t) && t >= 0 && t < days * 86_400_000
 }

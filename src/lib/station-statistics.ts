@@ -1,13 +1,13 @@
 import {z} from 'zod'
 import type {StationDTO} from './types'
 import {SERVICE_LABELS,STATUS_LABELS} from './types'
-import {stationFieldKnown,stationServiceKnown} from './station-source'
+import {stationServiceKnown} from './station-source'
 import {codeGouvStation,dansDistrict,memeDelegation,memeGouvernorat,nomDelegStation,nomGouvStation} from './territoire/station'
 
 export const DIMENSIONS={brand:'Enseigne',district:'District',governorate:'Gouvernorat',delegation:'Délégation',status:'État',category:'Catégorie',road:'Réseau routier',service:'Service'} as const
 export type Dimension=keyof typeof DIMENSIONS
 export type DistrictReference={id:string;name:string;gouvernorats:string[];codes?:string[]}
-export const filterSchema=z.object({scope:z.enum(['own','all','competitors']),status:z.enum(['all','ACTIVE','RENOVATION','PROJECT','CLOSED','UNKNOWN','BRAND_CHANGE','TENSION']),search:z.string().max(200),district:z.string().max(80),governorate:z.string().max(100),delegation:z.string().max(150),category:z.enum(['all','unrated','A','B','C','D']),service:z.string().max(80),road:z.string().max(30)}).strict()
+export const filterSchema=z.object({scope:z.enum(['own','all','competitors']),status:z.enum(['all','ACTIVE','RENOVATION','PROJECT','CLOSED','UNKNOWN','BRAND_CHANGE']),search:z.string().max(200),district:z.string().max(80),governorate:z.string().max(100),delegation:z.string().max(150),category:z.enum(['all','unrated','A','B','C','D']),service:z.string().max(80),road:z.string().max(30)}).strict()
 export type StatisticsFilters=z.infer<typeof filterSchema>
 export const DEFAULT_FILTERS:StatisticsFilters={scope:'own',status:'all',search:'',district:'all',governorate:'all',delegation:'all',category:'all',service:'all',road:'all'}
 export const NETWORK_BRANDS={agil:'Agil',shell:'Shell',ola:'OLA Energy',staroil:'Staroil',totalenergies:'TotalEnergies'} as const
@@ -58,7 +58,7 @@ export function filterStations(rows:StationDTO[],f:StatisticsFilters,brandSlug:s
  return rows.filter(s=>(f.scope==='all'||(f.scope==='own'?s.brandSlug===brandSlug:s.brandSlug!==brandSlug))
  &&(!district||dansDistrict(s,district))
  &&(f.governorate==='all'||memeGouvernorat(s,f.governorate))&&(f.delegation==='all'||memeDelegation(s,f.delegation))
- &&(f.status==='all'||(f.status==='TENSION'?s.status==='ACTIVE'&&stationFieldKnown(s,'traffic')&&s.traffic<1100:s.status===f.status))
+ &&(f.status==='all'||s.status===f.status)
  &&(f.category==='all'||(f.category==='unrated'?!s.classification:s.classification?.category===f.category))
  &&(f.service==='all'||s.services.includes(f.service))&&(f.road==='all'||(f.road==='unassigned'?!s.roadLinks?.length:s.roadLinks?.some(r=>r.code===f.road)))
  &&(!q||norm(`${s.name} ${s.brandName} ${s.code} ${nomGouvStation(s)} ${nomDelegStation(s)} ${s.gouvernorat} ${s.delegation} ${s.address}`).includes(q)))
@@ -110,14 +110,6 @@ export function analyzeStations(input:StationDTO[],d:StatisticsDefinition,distri
  return {total:rows.length,active:rows.filter(s=>s.status==='ACTIVE').length,statusKnown:rows.filter(s=>s.status!=='UNKNOWN').length,brands:new Set(rows.map(s=>s.brandSlug).filter(Boolean)).size,missing:missingCount,classified:rows.filter(s=>s.classification).length,roadAssigned:rows.filter(s=>s.roadLinks?.length).length,groups:result,columns:Array.from(columns,([key,label])=>({key,label})).sort((a,b)=>a.label.localeCompare(b.label,'fr')),overlapping:d.dimension==='road'||d.dimension==='service',latestVerification:dates.at(-1)??null,oldestVerification:dates[0]??null,verified:dates.length,drillLabel:d.drill?result.find(g=>g.key===d.drill)?.label??'Groupe sans résultat':null,...(d.comparison&&d.comparison.mode!=='off'?{comparison:compareNetworks(rows,d.comparison,d.service,ownBrand)}:{})}
 }
 export const MEASURES={count:'Nombre de stations',share:'Part du périmètre (%)',coverage:'Stations mentionnant un service (%)',density:'Stations pour 100 000 habitants'} as const
-export type ReportState='INITIAL'|'DRAFT'|'FINAL'|'ARCHIVED'
-export const REPORT_STATES:Record<ReportState,string>={INITIAL:'Initial',DRAFT:'Brouillon',FINAL:'Finalisé',ARCHIVED:'Archivé'}
 export type StatisticsSnapshot={schemaVersion:1;tenantName:string;definition:StatisticsDefinition;result:StatisticsResult;stationIds:string[];generatedAt:string;source:string;districts:DistrictReference[]}
-export type StatisticsDocument={id:string;kind:'analysis'|'report';title:string;ownerId:string;ownerName:string;version:number;state:ReportState;definition:StatisticsDefinition;snapshot:StatisticsSnapshot|null;parentId:string|null;createdAt:string;updatedAt:string}
-export function nextReportState(current:ReportState,action:string):ReportState|null{
- if(current==='INITIAL'&&action==='draft')return 'DRAFT'
- if(current==='DRAFT'&&action==='finalize')return 'FINAL'
- if(current==='FINAL'&&action==='archive')return 'ARCHIVED'
- if((current==='INITIAL'||current==='DRAFT')&&action==='refresh')return current
- return null
-}
+/** Analyse personnelle rejouable. Les rapports datés se composent dans le module Rapports (24 déc. 2026). */
+export type StatisticsDocument={id:string;kind:'analysis';title:string;ownerId:string;ownerName:string;version:number;definition:StatisticsDefinition;createdAt:string;updatedAt:string}

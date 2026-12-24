@@ -1,11 +1,12 @@
 'use client'
 import {stationFieldKnown,stationTrafficLabel} from '@/lib/station-source'
+import {A_COMPLETER,compterManques,manque,type Manque} from '@/lib/station-completude'
 import {flushSync} from 'react-dom'
 
 import {allows} from '@/lib/tenant/matrix-policy'
 
 // CarbuScope — Module A.4 « Mes stations » : gestion du parc propre de l'enseigne.
-// Sous-onglets (toutes / actives / rénovation / projet / fermées / sous tension), barre d'actions
+// États (toutes / actives / rénovation / projet / fermées), compteurs « à compléter », barre d'actions
 // (recherche, gouvernorat, tri, ajouter, exports CSV/Excel/PDF), tableau responsive
 // avec en-tête sticky + pagination, fiche complète et éditeur en Dialog.
 
@@ -24,7 +25,6 @@ import { toast } from "sonner"
 import { useAppStore } from "@/store/app-store"
 import type { StationDTO, StationStatus } from "@/lib/types"
 import { SERVICE_LABELS, STATUS_LABELS } from "@/lib/types"
-import { num } from "@/lib/chart"
 import { Button } from "@/components/ui/button"
 import { ErrorState, TabSkeleton } from "@/components/shell/loading"
 import { StationCompareDialog, MAX_COMPARE_STATIONS } from "./station-compare-dialog"
@@ -33,17 +33,14 @@ import { StationFormDialog } from "./station-form-dialog"
 import { downloadText, formatDateFr, normalizeFr, todayStamp } from "./station-utils"
 
 const PAGE_SIZE = 20
-const TENSION_THRESHOLD = 1100 // trafic captif (véh./j) sous lequel une station active est « sous tension »
 const MAX_COMPARE = MAX_COMPARE_STATIONS // nombre maximal de stations comparables côte à côte
 const NetworkMapWorkspace = dynamic(() => import('./network-map-workspace').then(m => m.NetworkMapWorkspace), { ssr: false, loading: () => <TabSkeleton title="Chargement de la carte du réseau…" /> })
 
-type SubTabKey = "all" | "ACTIVE" | "RENOVATION" | "PROJECT" | "CLOSED" | "UNKNOWN" | "BRAND_CHANGE" | "TENSION"
+type SubTabKey = "all" | "ACTIVE" | "RENOVATION" | "PROJECT" | "CLOSED" | "UNKNOWN" | "BRAND_CHANGE"
 type SortKey =
-  | "traffic-desc" | "traffic-asc"
   | "name-asc" | "name-desc"
   | "gov-asc" | "gov-desc"
   | "verified-desc" | "verified-asc"
-  | "rating-desc" | "rating-asc"
   | "code-asc" | "code-desc"
   | "status-asc" | "status-desc"
   | "rival-asc" | "rival-desc"
@@ -56,7 +53,6 @@ const SUB_TABS: { key: SubTabKey; label: string }[] = [
   { key: "PROJECT", label: "En projet" },
   { key: "CLOSED", label: "Fermées" },
   { key: "BRAND_CHANGE", label: "Changement d’enseigne" },
-  { key: "TENSION", label: "Sous tension" },
 ]
 
 const SORT_SELECT_OPTIONS: { value: SortKey; label: string }[] = [
@@ -68,11 +64,7 @@ const SORT_SELECT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: "name-desc", label: "Nom (Z → A)" },
   { value: "verified-desc", label: "Vérification (récente)" },
   { value: "verified-asc", label: "Vérification (ancienne)" },
-  { value: "rating-desc", label: "Note (décroissante)" },
-  { value: "rating-asc", label: "Note (croissante)" },
   { value: "code-asc", label: "Code (A → Z)" },
-  { value: "traffic-desc", label: "Trafic décroissant" },
-  { value: "traffic-asc", label: "Trafic croissant" },
 ]
 
 // L’état à établir passe en tête : c’est la file de travail du réseau.
@@ -108,9 +100,7 @@ function compareStations(a: StationDTO, b: StationDTO, sort: SortKey, proximites
   if (field === "code") r = a.code.localeCompare(b.code, "fr")
   else if (field === "name") r = a.name.localeCompare(b.name, "fr")
   else if (field === "gov") r = nomGouvStation(a).localeCompare(nomGouvStation(b), "fr") || nomDelegStation(a).localeCompare(nomDelegStation(b), "fr")
-  else if (field === "traffic") r = a.traffic - b.traffic
   else if (field === "verified") r = new Date(a.lastVerified).getTime() - new Date(b.lastVerified).getTime()
-  else if (field === "rating") r = a.rating - b.rating
   else if (field === "status") r = (STATUS_ORDER[statutEffectif(a)] ?? 9) - (STATUS_ORDER[statutEffectif(b)] ?? 9) || nomGouvStation(a).localeCompare(nomGouvStation(b), "fr")
   else if (field === "rival") r = (proximites?.get(a.id)?.concurrent?.distanceKm ?? Infinity) - (proximites?.get(b.id)?.concurrent?.distanceKm ?? Infinity) || 0
   if (r === 0) return a.code.localeCompare(b.code, "fr")
@@ -150,6 +140,7 @@ export function StationsTab() {
   const [cardDetailId,setCardDetailId]=useState<string|null>(null)
   const [category, setCategory] = useState('all')
   const [service, setService] = useState('all')
+  const [aCompleter, setACompleter] = useState<Manque | null>(null)
   const [sort, setSort] = useState<SortKey>("status-asc")
   const [page, setPage] = useState(0)
 
@@ -249,7 +240,7 @@ export function StationsTab() {
   }, [stations,districts,districtFilter])
 
   const counts = useMemo(() => {
-    const base: Record<SubTabKey, number> = { all: 0, ACTIVE: 0, RENOVATION: 0, PROJECT: 0, CLOSED: 0, UNKNOWN:0, BRAND_CHANGE: 0, TENSION: 0 }
+    const base: Record<SubTabKey, number> = { all: 0, ACTIVE: 0, RENOVATION: 0, PROJECT: 0, CLOSED: 0, UNKNOWN:0, BRAND_CHANGE: 0 }
     let closed = 0
     for (const s of stations ?? []) {
       base.all += 1
@@ -260,7 +251,6 @@ export function StationsTab() {
       else if (statut === "PROJECT") base.PROJECT += 1
       else if(statut === "CLOSED") closed += 1
       else if(statut === "BRAND_CHANGE") base.BRAND_CHANGE += 1
-      if (s.status === "ACTIVE" && stationFieldKnown(s,"traffic") && s.traffic < TENSION_THRESHOLD) base.TENSION += 1
     }
     return { ...base, CLOSED: closed }
   }, [stations])
@@ -281,15 +271,18 @@ export function StationsTab() {
     if(district)list=list.filter(s=>dansDistrict(s,district))
     if(delegationFilter!=='all')list=list.filter(s=>memeDelegation(s,delegationFilter))
     if(roadFilter!=='all')list=list.filter(s=>roadFilter==='unassigned'?!s.roadLinks?.length:s.roadLinks?.some(link=>link.code===roadFilter))
-    if (subTab === "TENSION") list = list.filter((s) => s.status === "ACTIVE" && stationFieldKnown(s,"traffic") && s.traffic < TENSION_THRESHOLD)
-    else if (subTab !== "all") list = list.filter((s) => statutEffectif(s) === (subTab as StationStatus))
+    if (subTab !== "all") list = list.filter((s) => statutEffectif(s) === (subTab as StationStatus))
     if (effectiveGov !== "all") list = list.filter((s) => memeGouvernorat(s, effectiveGov))
     if (category !== 'all') list = list.filter(s => category === 'unrated' ? !s.classification : s.classification?.category === category)
     if (service !== 'all') list = list.filter(s => s.services.includes(service))
     if (q !== "") list = list.filter((s) => normalizeFr(`${s.name} ${s.brandName} ${s.code} ${nomGouvStation(s)} ${nomDelegStation(s)} ${s.gouvernorat} ${s.delegation} ${s.address}`).includes(q))
     return [...list].sort((a, b) => compareStations(a, b, sort, proximites))
   }, [stations, subTab, effectiveGov, q, sort, category, service,districts,districtFilter,delegationFilter,roadFilter,proximites])
-  const filtered=useMemo(()=>{if(!analysisSubset||representation==='statistics')return baseFiltered;const ids=new Set(analysisSubset.ids);return baseFiltered.filter(s=>ids.has(s.id))},[baseFiltered,analysisSubset,representation])
+  const perimetreFiltre=useMemo(()=>{if(!analysisSubset||representation==='statistics')return baseFiltered;const ids=new Set(analysisSubset.ids);return baseFiltered.filter(s=>ids.has(s.id))},[baseFiltered,analysisSubset,representation])
+  // Compteurs « à compléter » : comptés sur les filtres en cours, donc un clic affiche exactement ce nombre de fiches.
+  // Les Statistiques les ignorent : leur PDF est recalculé par le serveur à partir des seuls filtres communs.
+  const manques=useMemo(()=>compterManques(perimetreFiltre),[perimetreFiltre])
+  const filtered=useMemo(()=>aCompleter&&representation!=='statistics'?perimetreFiltre.filter(s=>manque(s,aCompleter)):perimetreFiltre,[perimetreFiltre,aCompleter,representation])
   const statisticsFilters:StatisticsFilters={scope,status:subTab,search,district:districtFilter,governorate:effectiveGov,delegation:delegationFilter,category:category as StatisticsFilters['category'],service,road:roadFilter}
   const applyStatisticsFilters=(f:StatisticsFilters)=>{setAnalysisSubset(null);setScope(f.scope);setSubTab(f.status);setSearch(f.search);setDistrictFilter(f.district);setGovFilter(f.governorate);setDelegationFilter(f.delegation);setCategory(f.category);setService(f.service);setRoadFilter(f.road);setPage(0)}
 
@@ -297,7 +290,7 @@ export function StationsTab() {
     // A nearby station or a retained selection may be outside today's filters.
     // An explicit "locate" must still reveal it, while ordinary view switching preserves filters.
     if (!filtered.some(station=>station.code===code)) {
-      setScope('all');setSubTab('all');setSearch('');setGovFilter('all');setCategory('all');setService('all');setPage(0)
+      setScope('all');setSubTab('all');setSearch('');setGovFilter('all');setCategory('all');setService('all');setACompleter(null);setPage(0)
       setDistrictFilter('all');setDelegationFilter('all');setRoadFilter('all')
     }
     setFocusStation(code)
@@ -315,8 +308,6 @@ export function StationsTab() {
     return () => clearTimeout(timer)
   }, [network, locateRequest, locate, setNav])
 
-  const maxTraffic = useMemo(() => filtered.reduce((m, s) => Math.max(m, s.traffic), 1), [filtered])
-
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const safePage = Math.min(page, pageCount - 1)
   const paged = filtered.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE)
@@ -332,12 +323,12 @@ export function StationsTab() {
   const exportRows=useCallback(async(rows:StationDTO[],extension:'csv'|'xlsx')=>{
     try{
       if(extension==='csv'){const result=await requestExport(rows);downloadText(result.csv,`black-baril-stations-${brandSlug}-${todayStamp()}.csv`,'text/csv');toast.success(`${result.count} stations exportées`);return}
-      const contexte=[brandName,`état : ${SUB_TABS.find(t=>t.key===subTab)?.label??'Toutes'}`,effectiveGov&&effectiveGov!=='all'?`gouvernorat : ${govLabel}`:'',search.trim()?`recherche « ${search.trim()} »`:'',rows.length!==filtered.length?`sélection de ${rows.length} station(s)`:''].filter(Boolean).join(' · ')
+      const contexte=[brandName,`état : ${SUB_TABS.find(t=>t.key===subTab)?.label??'Toutes'}`,effectiveGov&&effectiveGov!=='all'?`gouvernorat : ${govLabel}`:'',search.trim()?`recherche « ${search.trim()} »`:'',aCompleter?`à compléter : ${A_COMPLETER[aCompleter].libelle.toLowerCase()}`:'',rows.length!==filtered.length?`sélection de ${rows.length} station(s)`:''].filter(Boolean).join(' · ')
       const response=await fetch('/api/stations/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:rows.map(row=>row.id),format:'xlsx',contexte})})
       if(!response.ok){const body=await response.json();throw Error(body.error??'Export refusé.')}
       const url=URL.createObjectURL(await response.blob()),link=document.createElement('a');link.href=url;link.download=`black-baril-stations-${brandSlug}-${todayStamp()}.xlsx`;link.click();window.setTimeout(()=>URL.revokeObjectURL(url),2000);toast.success(`${response.headers.get('X-Export-Count')??rows.length} stations exportées`)
     }catch(error){toast.error(error instanceof Error?error.message:'Export impossible.')}
-  },[requestExport,brandSlug,brandName,subTab,effectiveGov,search,filtered])
+  },[requestExport,brandSlug,brandName,subTab,effectiveGov,govLabel,search,aCompleter,filtered])
   const doExportCsv=useCallback(()=>{void exportRows(filtered,'csv')},[exportRows,filtered])
   const doExportExcel=useCallback(()=>{void exportRows(filtered,'xlsx')},[exportRows,filtered])
   const doExportPdf=useCallback(()=>{void requestExport(filtered).then(()=>{
@@ -365,6 +356,7 @@ export function StationsTab() {
     setDistrictFilter('all');setDelegationFilter('all');setRoadFilter('all')
     setCategory('all')
     setService('all')
+    setACompleter(null)
     setPage(0)
   }, [])
 
@@ -417,7 +409,8 @@ export function StationsTab() {
           onSelectMany={rows=>setSelection(previous=>[...previous,...rows.filter(row=>!previous.some(s=>s.id===row.id))])}
           onDetail={setDetailId}
         /> : null}
-        brandName={brandName} counts={counts}
+        brandName={brandName} positions={{confirmees:(stations??[]).filter(s=>s.territoryCheck==='CONFIRMEE_TERRAIN').length,total:stations?.length??0}}
+        manques={manques} aCompleter={aCompleter} onACompleter={v=>{setACompleter(v);setPage(0)}}
         scopes={scopes} scope={scope} onScope={value=>{setScope(value as typeof scope);setPage(0);setSelection([])}}
         canExport={canExport} canCreate={scope==='own' && canManageStation(session,brandSlug,'create')} canEdit={station=>canManageStation(session,station.brandSlug)}
         tabs={SUB_TABS.map(t => ({ ...t, count: counts[t.key] }))}
@@ -450,11 +443,11 @@ export function StationsTab() {
         onCsv={doExportCsv} onExcel={doExportExcel} onPdf={doExportPdf} onReset={resetFilters}
         onRapport={() => {
           if (!network || !filtered.length) { toast.error('Aucune station dans la vue filtrée.'); return }
-          const perimetre = [brandName, `état : ${SUB_TABS.find(t => t.key === subTab)?.label ?? 'Toutes'}`, effectiveGov !== 'all' ? `gouvernorat : ${govLabel}` : 'Tunisie entière', search.trim() ? `recherche « ${search.trim()} »` : ''].filter(Boolean).join(' · ')
+          const perimetre = [brandName, `état : ${SUB_TABS.find(t => t.key === subTab)?.label ?? 'Toutes'}`, effectiveGov !== 'all' ? `gouvernorat : ${govLabel}` : 'Tunisie entière', search.trim() ? `recherche « ${search.trim()} »` : '', aCompleter ? `à compléter : ${A_COMPLETER[aCompleter].libelle.toLowerCase()}` : ''].filter(Boolean).join(' · ')
           toast.promise(import('@/lib/rapport-reseau-pdf').then(({ telechargerRapportReseau }) => telechargerRapportReseau({ stations: filtered, reseau: network, ancre: { slug: session?.brandSlug ?? brandSlug, nom: ownBrandName }, perimetre, auteur: session?.name ?? 'Utilisateur' })),
             { loading: 'Rapport de réseau en cours…', success: r => `Rapport prêt · ${r.sizeKb} Ko`, error: e => e instanceof Error ? e.message : 'Rapport indisponible.' })
         }}
-        maxTraffic={maxTraffic} page={safePage} pageCount={pageCount} pageSize={PAGE_SIZE} onPage={setPage}
+        page={safePage} pageCount={pageCount} pageSize={PAGE_SIZE} onPage={setPage}
       />
 
       {/* Vue imprimable — « Exporter PDF » passe par la boîte d'impression du navigateur */}

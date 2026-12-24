@@ -22,6 +22,8 @@ Ce dossier contient l'**aide destinée aux utilisateurs** de BLACK BARIL. Il est
 
 | Page | Écrans couverts | Mise à jour |
 |---|---|---|
+| [Tableau de bord](tableau-de-bord.md) | Pilotage › Tableau de bord | 2026-12-24 |
+| [Mes stations](mes-stations.md) | Réseau et expérience client › Mes stations | 2026-12-24 |
 | [Simulateurs d'implantation](simulateurs.md) | Mobility Hubs › Implanter un hub · Opportunity Radar › Simuler une station | 2026-12-15 |
 | [Missions terrain](missions.md) | Missions terrain › Équipes terrain › Intervenants terrain · application `/terrain` · inscription publique | 2026-12-19 |
 | [Noms des lieux](noms-des-lieux.md) | Administration › Noms des lieux | 2026-12-22 |
