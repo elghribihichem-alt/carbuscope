@@ -3,6 +3,7 @@
  * Seules des distances réelles entre gares et stations relevées. Aucun flux, aucun litre, aucune ligne supposée : ils reviendront
  * avec les données des entreprises qui vendent les billets.
  */
+import { enCsv } from './csv'
 import { distance, kmEntre, mesurables, type Point, type StationCarte } from './stations-carte'
 
 /** A_CONFIRMER : le point est dans la bonne ville, à vérifier. DOUTEUSE : dessinée, jamais mesurée. */
@@ -45,11 +46,10 @@ export function stationsEnquete(ligne: LigneGare, rayonKm: number): StationCarte
   return dedans.length ? dedans : ligne.proche ? [ligne.proche.station] : []
 }
 
-const cellule = (v: string | number) => { const t = String(v), sur = /^[=+\-@\t\r]/.test(t) && typeof v === 'string' ? `'${t}` : t; return /[";\r\n]/.test(sur) ? `"${sur.replace(/"/g, '""')}"` : sur }
 export function garesCsv(lignes: LigneGare[], enseigne: string, rayonKm: number, nomLieu: (code: string) => string): string {
   const dire = (v: Voisine | null) => v ? [v.station.name, v.station.brandName, distance(v.km)] : ['', '', ''], lectures = LECTURES(enseigne)
-  return '\ufeff' + [
+  return enCsv([
     ['Gare', 'Gouvernorat', 'Délégation', 'Latitude', 'Longitude', 'Position', 'Station la plus proche', 'Enseigne', 'Distance', `Station ${enseigne} la plus proche`, 'Enseigne', 'Distance', `${enseigne} à moins de ${distance(rayonKm)}`, `Autres à moins de ${distance(rayonKm)}`, 'Lecture'],
     ...lignes.map(l => [l.gare.nom, nomLieu(l.gare.gouvernorat), nomLieu(l.gare.delegation), l.gare.point[1], l.gare.point[0], POSITIONS[l.gare.position], ...dire(l.proche), ...dire(l.mienne), l.miennes, l.autres, lectures[l.lecture].libelle]),
-  ].map(r => r.map(cellule).join(';')).join('\r\n')
+  ])
 }

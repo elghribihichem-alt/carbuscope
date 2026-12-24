@@ -70,3 +70,5 @@
 .pastille[data-secondaire]{opacity:.75;font-weight:600}
 .selectChamp{height:34px;border:1px solid var(--c-line,#d5d0c5);border-radius:5px;padding:0 6px;font-size:12px;background:#fff;color:var(--c-ink,#14181f)}
 .ficheActions{display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;border-top:1px solid var(--c-line,#d5d0c5)}
+.point{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%}
+.bloc dd span small{color:inherit;opacity:.8}

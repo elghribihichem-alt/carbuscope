@@ -60,7 +60,7 @@ function Contenu({ analyse, couches, cible, choix, onChoix, cadrage, placement, 
         if (mesure ? !couches.comptages : !couches.hypotheses) return null
         const couleur = couleurTrafic(c.vehicules), actif = choix?.id === c.id
         return <CircleMarker key={c.id + placement} center={latlng(c.point)} radius={9 + rangTranche(c.vehicules) * 2 + (actif ? 3 : 0)} {...options}
-          pathOptions={{ color: mesure ? 'var(--c-ink)' : couleur, weight: actif ? 4 : mesure ? 1.5 : 3, dashArray: mesure ? undefined : '4 3', fillColor: mesure ? couleur : 'var(--c-paper)', fillOpacity: .92 }}
+          pathOptions={{ color: mesure ? 'var(--c-ink)' : couleur, weight: actif ? 4 : mesure ? 1.5 : 3, dashArray: mesure ? undefined : '4 8', fillColor: mesure ? couleur : 'var(--c-paper)', fillOpacity: .92 }}
           eventHandlers={{ click: () => onChoix({ genre: 'comptage', id: c.id }) }}>
           <Tooltip>{c.axe} · {c.lieu}<br /><b>{nombre(c.vehicules)} véh./jour</b> · {NATURES[c.nature]} {c.annee}</Tooltip></CircleMarker>
       })}

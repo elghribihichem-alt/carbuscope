@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { Prisma } from '@prisma/client'
 import { platformDb } from '@/lib/db'
-import { locatableStation } from '@/lib/radar-territories'
+import { locatableStation } from '@/lib/geo'
 import { stationFieldKnown } from '@/lib/station-source'
 import { positionApprochee } from '@/lib/proximite-stations'
 import type { SessionUser } from '@/lib/types'

@@ -67,3 +67,6 @@ export function polygonAreaKm2(polygon: [number, number][]): number {
   }
   return Math.abs(area / 2)
 }
+
+/** Enveloppe d'affichage de la Tunisie : la passer ne certifie jamais une position. */
+export const locatableStation = (s: { lat: number; lng: number }) => Number.isFinite(s.lat) && Number.isFinite(s.lng) && s.lat >= 30 && s.lat <= 37.8 && s.lng >= 7.3 && s.lng <= 12.1

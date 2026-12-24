@@ -17,7 +17,7 @@ Pilotage › Rapports, avec trois onglets : Bibliothèque, Composer un rapport e
 | Rapport | Ce qu'il contient |
 |---|---|
 | Mon réseau | L'essentiel, présence par gouvernorat, classes, situations, stations A et D, états, fiches à compléter |
-| Concurrence | Constats, présence des enseignes, trous du réseau, délégations absentes et dominées, rang par axe, stations les plus entourées |
+| Concurrence | Constats, présence des enseignes, trous du réseau, délégations absentes et dominées, rang par axe, stations les plus entourées, stations serrées |
 | Veille documentée | Faits de veille confirmés sur la période choisie |
 
 **Couleurs** : bleu-vert pour votre réseau, terre cuite pour les autres enseignes réunies. Quand les enseignes sont séparées, chacune garde sa couleur, la même que sur les écrans.

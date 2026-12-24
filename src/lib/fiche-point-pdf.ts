@@ -2,7 +2,8 @@
  * PDF de la fiche d'un point (hub ou station), ou d'un lot : page de classement puis une fiche par point.
  * Carte vectorielle (délégations, axes, cercles 1-3-5 km, stations), sans tuiles : nette et légère.
  */
-import type { FichePoint, ObjectifPoint, QualiteDonnee } from './fiche-point-types'
+import { COTES } from './cote-route'
+import type { Evaluation, FichePoint, ObjectifPoint, QualiteDonnee } from './fiche-point-types'
 import { bulletList, checkPage, createReportPdf, finish, kpiGrid, paragraph, pdfStamp, sectionTitle, table, type ReportPdf } from './report-pdf'
 import { barreEchelle, boussole, chargerFormes, croise, dansLeCadre, eclaircir, emprise, pastille, projection, rgb, tracer, type Cadre } from './trous-reseau-pdf'
 import { initiales } from './troncons-axe-pdf'
@@ -14,15 +15,22 @@ const nouvellePage = (pdf: ReportPdf) => checkPage(pdf, 10_000)
 const n = (v: number) => v.toLocaleString('fr-FR')
 const km = (v: number) => v.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
 const QUALITE: Record<QualiteDonnee, string> = { REEL: 'réel', ESTIME: 'estimé', DEMONSTRATION: 'démonstration', INDISPONIBLE: 'indisponible' }
-const VERDICT: Record<FichePoint['verdict'], string> = { FAVORABLE: 'Favorable', A_ETUDIER: 'À étudier', DEFAVORABLE: 'Défavorable', INSUFFISANT: 'Données insuffisantes' }
+const VERDICT: Record<Evaluation['verdict'], string> = { FAVORABLE: 'Favorable', A_ETUDIER: 'À étudier', DEFAVORABLE: 'Défavorable', INSUFFISANT: 'Données insuffisantes' }
 const MILIEU: Record<FichePoint['territoire']['milieu'], string> = { AGGLOMERATION: 'Agglomération', PERIURBAIN: 'Périurbain', LIAISON: 'Liaison' }
-const LECTURE: Record<ObjectifPoint, { nom: string; reseau: string }> = { hub: { nom: 'hub de services', reseau: 'Synergie' }, station: { nom: 'nouvelle station-service', reseau: 'Cannibalisation' } }
-const METHODE: Record<ObjectifPoint, string> = {
-  hub: 'Poids : population 30, accès 20, synergie 20, concurrence des services 20, éloignement des autres hubs 10.',
-  station: 'Poids : population 25, accès 25, cannibalisation 20, pression concurrentielle 20, hub de l’enseigne 10.',
+const LECTURE: Record<ObjectifPoint, string> = { hub: 'hub de services', station: 'nouvelle station-service' }
+const METHODE: Record<ObjectifPoint, string[]> = {
+  hub: [
+    'Qualité : seules les données réelles ou estimées depuis une source réelle sont notées ; les données de démonstration et indisponibles sont affichées sans être notées.',
+    'Poids : population 30, accès 20, synergie 20, concurrence des services 20, éloignement des autres hubs 10.',
+    'Verdict : favorable à 70 ou plus, à étudier de 45 à 69, défavorable sous 45, données insuffisantes sous 40 points de poids réels.',
+  ],
+  station: [
+    'Même route : axe numéroté à 300 m ou moins du terrain ; stations du même axe à 10 km au plus. Le côté vient de la position, à vérifier sur place ; à moins de 10 m du tracé, il n’est pas donné.',
+    'Aucune note ni verdict : les mesures sont données telles quelles, l’enseigne juge.',
+  ],
 }
 
-type Formes = Awaited<ReturnType<typeof chargerFormes>>
+export type Formes = Awaited<ReturnType<typeof chargerFormes>>
 
 function cercle(lat: number, lng: number, rKm: number): [number, number][] {
   const k = Math.cos(lat * Math.PI / 180)
@@ -68,12 +76,13 @@ function carte(pdf: ReportPdf, cadre: Cadre, f: FichePoint, formes: Formes) {
   pdf.cursor.y = ly + 5
 }
 
-function fiche(pdf: ReportPdf, p: PointPdf, objectif: ObjectifPoint, formes: Formes) {
-  const f = p.fiche, L = LECTURE[objectif]
+/** Une fiche complète : repères, carte, tableaux. Reprise par le dossier d'une demande de terrain. */
+export function dessinerFiche(pdf: ReportPdf, p: PointPdf, formes: Formes) {
+  const f = p.fiche, e = f.evaluation
   sectionTitle(pdf, p.titre)
   paragraph(pdf, `${f.territoire.delegation ?? 'Hors délégation'} · ${f.territoire.gouvernorat ?? '-'} · ${MILIEU[f.territoire.milieu]} · ${f.point.lat.toFixed(6)}, ${f.point.lng.toFixed(6)}${p.releve ? ` · Relevé : ${p.releve}` : ''}`, { size: 8.5, muted: true })
   kpiGrid(pdf, [
-    { label: `Score ${L.nom}`, value: f.score == null ? '-' : `${f.score}/100`, sub: VERDICT[f.verdict] },
+    ...(e ? [{ label: 'Score hub de services', value: e.score == null ? '-' : `${e.score}/100`, sub: VERDICT[e.verdict] }] : [{ label: 'Votre station la plus proche', value: f.plusProcheEnseigne ? `${km(f.plusProcheEnseigne.distanceKm)} km` : '-', sub: f.plusProcheEnseigne?.nom ?? 'aucune' }]),
     { label: 'Population à 3 km', value: n(f.population[1].habitants), sub: 'estimée' },
     { label: 'Enseigne · concurrentes à 3 km', value: `${f.stations[1].enseigne} · ${f.stations[1].concurrentes}` },
     { label: 'Accès', value: f.axes[0] ? f.axes[0].code : 'Voirie urbaine', sub: f.axes[0] ? `${f.axes[0].relation === 'SUR_AXE' ? 'sur l’axe' : 'à proximité'} · ${n(f.axes[0].distanceM)} m` : 'aucun axe numéroté à 600 m' },
@@ -92,11 +101,18 @@ function fiche(pdf: ReportPdf, p: PointPdf, objectif: ObjectifPoint, formes: For
     ...(f.corridor ? [`Le long de ${f.corridor.axe}, à 10 km : ${f.corridor.enseigne} station(s) de l’enseigne, ${f.corridor.concurrentes} concurrente(s).`] : []),
   ]
   bulletList(pdf, reperes, { size: 8.5 })
-  checkPage(pdf, 50)
-  table(pdf, { head: ['Critère', 'Qualité', 'Note', 'Poids', 'Explication'], fontSize: 7.5, body: f.criteres.filter(c => c.poids > 0 || c.cle === 'parc').map(c => [
-    c.cle === 'reseau' ? L.reseau : c.libelle, QUALITE[c.qualite], c.note == null ? 'non noté' : `${c.note}/100`, c.poids, c.explication]),
-    colStyles: { 0: { cellWidth: 36 }, 1: { cellWidth: 20 }, 2: { halign: 'center', cellWidth: 16 }, 3: { halign: 'center', cellWidth: 12 } } })
-  paragraph(pdf, `${f.poidsAppliques} points de poids sur 100 reposent sur des données réelles ou estimées depuis une source réelle ; les critères non notés sont exclus et les poids restants rééchelonnés.`, { size: 8, muted: true })
+  if (f.route) {
+    sectionTitle(pdf, `Sur la même route : ${f.route.axe}${f.route.cote ? `, ${COTES[f.route.cote]}` : ''}`)
+    if (f.route.stations.length) table(pdf, { head: ['Station', 'Enseigne', 'Distance', 'Côté'], fontSize: 8, body: f.route.stations.slice(0, 15).map(s => [s.nom, `${s.enseigne}${s.propre ? ' (vous)' : ''}`, `${km(s.distanceKm)} km`, s.memeCote === null ? 'non établi' : s.memeCote ? 'même côté' : 'en face']) })
+    else paragraph(pdf, 'Aucune station relevée à 10 km.', { size: 8.5, muted: true })
+  }
+  if (e) {
+    checkPage(pdf, 50)
+    table(pdf, { head: ['Critère', 'Qualité', 'Note', 'Poids', 'Explication'], fontSize: 7.5, body: e.criteres.filter(c => c.poids > 0 || c.cle === 'parc').map(c => [
+      c.libelle, QUALITE[c.qualite], c.note == null ? 'non noté' : `${c.note}/100`, c.poids, c.explication]),
+      colStyles: { 0: { cellWidth: 36 }, 1: { cellWidth: 20 }, 2: { halign: 'center', cellWidth: 16 }, 3: { halign: 'center', cellWidth: 12 } } })
+    paragraph(pdf, `${e.poidsAppliques} points de poids sur 100 reposent sur des données réelles ou estimées depuis une source réelle ; les critères non notés sont exclus et les poids restants rééchelonnés.`, { size: 8, muted: true })
+  }
   const alertes = [...(p.alertes ?? []), ...f.avertissements]
   if (alertes.length) { sectionTitle(pdf, 'Points d’attention'); bulletList(pdf, alertes, { size: 8.5 }) }
 }
@@ -104,23 +120,29 @@ function fiche(pdf: ReportPdf, p: PointPdf, objectif: ObjectifPoint, formes: For
 export async function telechargerFichesPoints(o: { objectif: ObjectifPoint; points: PointPdf[]; auteur?: string; enseigne?: string; fichier?: string }) {
   const formes = await chargerFormes().catch(() => null)
   const maintenant = new Date(), horodatage = `${maintenant.toLocaleDateString('fr-FR')} à ${maintenant.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
-  const ini = initiales(o.auteur), L = LECTURE[o.objectif], lot = o.points.length > 1
+  const ini = initiales(o.auteur), hub = o.objectif === 'hub', lot = o.points.length > 1
   const pdf = createReportPdf({
     title: lot ? `Lot de ${o.points.length} emplacements candidats` : `Fiche du point · ${o.points[0].titre}`,
-    subtitle: `Simulation d’implantation · lecture « ${L.nom} »`,
+    subtitle: hub ? `Simulation d’implantation · lecture « ${LECTURE.hub} »` : `Étude de terrain · ${LECTURE.station}`,
     metaLines: [...(o.enseigne ? [`Enseigne : ${o.enseigne}`] : []), ...(o.fichier ? [`Fichier importé : ${o.fichier}`] : []), ...(o.auteur ? [`Établi par : ${o.auteur}`] : []), `Le ${horodatage}`],
     filigrane: ['BLACK BARIL', `${ini} · ${horodatage}`],
     piedDePage: `${ini} · ${horodatage} · Tracés © contributeurs OpenStreetMap (ODbL) · Population estimée (délégations 2024)`,
   })
   if (lot) {
-    sectionTitle(pdf, 'Classement')
-    table(pdf, { head: ['Rang', 'Point', 'Délégation', 'Milieu', 'Pop. 3 km', 'Ens. · conc. 3 km', 'Score', 'Verdict'], fontSize: 7.5,
-      body: o.points.map((p, i) => [i + 1, p.titre, p.fiche.territoire.delegation ?? '-', MILIEU[p.fiche.territoire.milieu], n(p.fiche.population[1].habitants), `${p.fiche.stations[1].enseigne} · ${p.fiche.stations[1].concurrentes}`, p.fiche.score ?? '-', VERDICT[p.fiche.verdict]]),
+    sectionTitle(pdf, hub ? 'Classement' : 'Les terrains du lot')
+    table(pdf, { head: [hub ? 'Rang' : 'N°', 'Point', 'Délégation', 'Milieu', 'Pop. 3 km', 'Ens. · conc. 3 km', ...(hub ? ['Score', 'Verdict'] : ['La vôtre la plus proche', 'Route'])], fontSize: 7.5,
+      body: o.points.map((p, i) => [i + 1, p.titre, p.fiche.territoire.delegation ?? '-', MILIEU[p.fiche.territoire.milieu], n(p.fiche.population[1].habitants), `${p.fiche.stations[1].enseigne} · ${p.fiche.stations[1].concurrentes}`, ...(hub ? [p.fiche.evaluation?.score ?? '-', p.fiche.evaluation ? VERDICT[p.fiche.evaluation.verdict] : '-'] : [p.fiche.plusProcheEnseigne ? `${km(p.fiche.plusProcheEnseigne.distanceKm)} km` : '-', p.fiche.axes[0]?.code ?? 'voirie urbaine'])]),
       colStyles: { 0: { halign: 'center', cellWidth: 12 }, 4: { halign: 'right' }, 5: { halign: 'center' }, 6: { halign: 'center' } } })
-    if (o.points.length > MAX_FICHES_LOT_PDF) paragraph(pdf, `Fiches détaillées : les ${MAX_FICHES_LOT_PDF} premiers du classement. L’export Excel contient tous les points.`, { size: 8, muted: true })
+    if (o.points.length > MAX_FICHES_LOT_PDF) paragraph(pdf, `Fiches détaillées : les ${MAX_FICHES_LOT_PDF} premiers${hub ? ' du classement' : ''}. L’export Excel contient tous les points.`, { size: 8, muted: true })
   }
-  o.points.slice(0, MAX_FICHES_LOT_PDF).forEach((p, i) => { if (lot || i) nouvellePage(pdf); fiche(pdf, p, o.objectif, formes) })
+  o.points.slice(0, MAX_FICHES_LOT_PDF).forEach((p, i) => { if (lot || i) nouvellePage(pdf); dessinerFiche(pdf, p, formes) })
   nouvellePage(pdf)
+  dessinerMethode(pdf, o.objectif)
+  const nom = lot ? `lot-${o.points.length}-points` : o.points[0].titre.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'point'
+  return finish(pdf, `black-baril-fiche-${o.objectif}-${nom}-${pdfStamp()}.pdf`)
+}
+
+export function dessinerMethode(pdf: ReportPdf, objectif: ObjectifPoint) {
   sectionTitle(pdf, 'Méthode')
   bulletList(pdf, [
     'Toutes les mesures partent du point : cercles de 1, 3 et 5 km à vol d’oiseau.',
@@ -129,10 +151,6 @@ export async function telechargerFichesPoints(o: { objectif: ObjectifPoint; poin
     'Stations : référentiel BLACK BARIL, positions fiables seulement, en service ou état non établi. Les positions approximatives ne sont ni comptées ni dessinées.',
     'Axes : tracés OpenStreetMap ; « sur l’axe » à 60 m ou moins, « à proximité » jusqu’à 600 m.',
     'Hubs : sites enregistrés comme « hub existant » ; les hubs de démonstration sont écartés.',
-    'Qualité : seules les données réelles ou estimées depuis une source réelle sont notées ; les données de démonstration et indisponibles sont affichées sans être notées.',
-    METHODE[o.objectif],
-    'Verdict : favorable à 70 ou plus, à étudier de 45 à 69, défavorable sous 45, données insuffisantes sous 40 points de poids réels.',
+    ...METHODE[objectif],
   ], { size: 8.5 })
-  const nom = lot ? `lot-${o.points.length}-points` : o.points[0].titre.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'point'
-  return finish(pdf, `black-baril-fiche-${o.objectif}-${nom}-${pdfStamp()}.pdf`)
 }

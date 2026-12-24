@@ -453,7 +453,6 @@ export const fr = {
   "rm.tabs.map": "Carte interactive",
   "rm.tabs.stations": "Mes stations",
   "rm.tabs.competition": "Concurrence",
-  "rm.tabs.implantation": "Implantation",
   "rm.tabs.prices": "Prix & marges",
   "rm.tabs.veille": "Veille",
   "rm.tabs.traffic": "Trafic routier",
@@ -471,10 +470,6 @@ export const fr = {
   "sb.groups.reseau": "Réseau & marché",
   "sb.groups.analyse": "Analyse & décision",
   "sb.groups.gestion": "Gestion",
-  "sb.sub.implantation.zones": "Zones blanches",
-  "sb.sub.implantation.isochrones": "Isochrones",
-  "sb.sub.implantation.comparateur": "Comparateur",
-  "sb.sub.implantation.cannibalisation": "Cannibalisation",
   "sb.lockedHint": "Onglet réservé — rôle insuffisant",
   "sb.lockedChange": "Changez de rôle dans l'en-tête (démo)",
 
@@ -554,7 +549,6 @@ export const fr = {
   "sb.sa.invoices": "Facturation",
   "sb.sa.users": "Utilisateurs",
   "sb.sa.demo": "Démographie",
-  "sb.sa.radar": "Opportunity Radar",
   "sb.sa.hubs": "Mobility Hubs",
   "sb.sa.media": "Média (référentiel)",
   "sb.sa.ai": "Agent IA",
@@ -564,14 +558,6 @@ export const fr = {
   // T54-A2 — Module 1 « Opportunity Radar » (Portail enseigne).
   // Absorbe officiellement l'ex-branche « Implantation » (fusion validée T54-A0).
   "sb.radar.title": "Opportunity Radar",
-  "sb.radar.desc": "Implanter des stations-service : zones blanches, scoring pondéré, formats de station, études de faisabilité, simulations de rentabilité et franchise — sur les données réelles du réseau tunisien.",
-  "sb.radar.zones": "Zones blanches",
-  "sb.radar.scoring": "Scoring des territoires",
-  "sb.radar.formats": "Formats de station",
-  "sb.radar.faisabilite": "Faisabilité d'une station",
-  "sb.radar.simulations": "Rentabilité d'une station",
-  "sb.radar.franchise": "Franchise",
-  "sb.radar.station": "Simuler une station",
 
   // T54-A2 — Module 2 « Mobility Hub Operations » (Portail enseigne).
   "sb.hubs.title": "Mobility Hubs",

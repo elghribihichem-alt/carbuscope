@@ -19,30 +19,16 @@ type National = {
   unclassifiedStations: { name: string; count: number }[]
   boundaries: { source: string; receivedOn: string } | null
 }
-type StatusCount = { label: string; count: number }
 type TenantStatus = {
   tenantId: string
   contractStatus: string
   stations: { count: number; unverified: number; verifiedAt: string | null }
-  radar: { count: number; savedAt: string | null }
-  candidates: StatusCount[]
-  franchise: StatusCount[]
-  mismatches: number
   activityAt: string | null
 }
 const url = "/api/super/qualite-referentiels"
 const date = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "Africa/Tunis" })
 const formatDate = (value: string | null) => value ? date.format(new Date(value)) : "Non renseignée"
 const fuelLabels: Record<string, string> = { ESSENCE: "Essence", GAZOLE: "Gazole", GPL: "GPL" }
-
-function Distribution({ title, rows }: { title: string; rows: StatusCount[] }) {
-  return <div className="space-y-1 rounded-md border p-3">
-    <h4 className="text-sm font-semibold">{title}</h4>
-    {rows.length ? <ul className="text-sm text-muted-foreground">{rows.map((row, index) =>
-      <li key={`${row.label}-${index}`} className="flex justify-between gap-2"><span>{row.label}</span><span>{row.count}</span></li>)}</ul>
-      : <p className="text-sm text-muted-foreground">Aucun dossier enregistré.</p>}
-  </div>
-}
 
 export function SaReferenceQuality() {
   const [revision, setRevision] = useState(0)
@@ -129,14 +115,11 @@ export function SaReferenceQuality() {
       {tenantId && !tenantResult && <p role="status" className="text-sm text-muted-foreground">Chargement du suivi de l’enseigne…</p>}
       {tenantResult?.error && <p role="alert" className="text-sm text-destructive">{tenantResult.error}</p>}
       {tenant?.tenantId === tenantId && <>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <KpiCard label="Stations du socle" value={tenant.stations.count} />
           <KpiCard label="Stations sans vérificateur enregistré" value={tenant.stations.unverified} />
-          <KpiCard label="Simulations Radar enregistrées" value={tenant.radar.count} />
         </div>
-        <p className="text-sm text-muted-foreground">Dernière vérification de station · {formatDate(tenant.stations.verifiedAt)} · Dernière simulation Radar · {formatDate(tenant.radar.savedAt)} · Dernière activité journalisée · {formatDate(tenant.activityAt)}</p>
-        <div className="grid gap-3 sm:grid-cols-2"><Distribution title="Candidatures de franchise" rows={tenant.candidates} /><Distribution title="Contrats de franchise" rows={tenant.franchise} /></div>
-        {tenant.mismatches > 0 && <p role="status" className="text-sm text-destructive">{tenant.mismatches} contrat(s) de franchise avec un rattachement à vérifier.</p>}
+        <p className="text-sm text-muted-foreground">Dernière vérification de station · {formatDate(tenant.stations.verifiedAt)} · Dernière activité journalisée · {formatDate(tenant.activityAt)}</p>
       </>}
     </>}
   </CardContent></Card>

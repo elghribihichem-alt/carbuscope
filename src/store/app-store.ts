@@ -23,7 +23,6 @@ export type Tab =
   | "stations"
   | "competition"
   | "traffic"
-  | "implantation"
   | "prices"
   | "veille"
   | "reports"
@@ -49,7 +48,6 @@ export const TAB_ACCESS: Record<Tab, Role[]> = {
   stations: ["ADMIN", "NETWORK", "COMMERCIAL", "EXPANSION", "VIEWER", "DG"],
   competition: ["ADMIN", "COMMERCIAL", "DG"],
   traffic: ["ADMIN", "NETWORK", "COMMERCIAL", "EXPANSION", "VIEWER", "DG"],
-  implantation: ["ADMIN", "EXPANSION", "COMMERCIAL", "DG"],
   prices: ["ADMIN", "NETWORK", "COMMERCIAL", "EXPANSION", "VIEWER", "DG"],
   veille: ["ADMIN", "NETWORK", "COMMERCIAL", "EXPANSION", "VIEWER", "DG"],
   reports: ["ADMIN", "NETWORK", "COMMERCIAL", "EXPANSION", "VIEWER", "DG"],
@@ -65,8 +63,7 @@ export const PLATFORM_MODULE_ROLES: Role[] = ["ADMIN", "DG"]
 /** T50 — rôles autorisés sur le groupe « Shadow Market » (G6). */
 export const SHADOW_MODULE_ROLES: Role[] = ["ADMIN", "COMMERCIAL", "DG"]
 
-/** T54 — rôles autorisés sur le module « Opportunity Radar » (Portail enseigne).
- * Même périmètre que l'onglet historique « implantation » qu'il absorbe. */
+/** T54 — rôles autorisés sur le module « Opportunity Radar » (Portail enseigne). */
 export const RADAR_MODULE_ROLES: Role[] = ["ADMIN", "EXPANSION", "COMMERCIAL", "DG"]
 
 /** T54 — rôles autorisés sur le module « Mobility Hub Operations » (Portail enseigne). */

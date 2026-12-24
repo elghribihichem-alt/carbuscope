@@ -18,10 +18,12 @@ import { StationDetailDialog } from '@/components/stations/station-detail-dialog
 import { StationCompareDialog, MAX_COMPARE_STATIONS } from '@/components/stations/station-compare-dialog'
 import { LocalAccess } from './local-access'
 import { ConcurrenceParAxe } from './par-axe'
+import { StationsSerrees } from './stations-serrees'
 import { analyserTrous, SITUATIONS, SEUIL_DOMINATION, type SituationDelegation } from '@/lib/trous-reseau'
 import { libelleDistance, positionExploitable } from '@/lib/proximite-stations'
 import { CLASSES, nomsDesClasses } from '@/lib/station-classification'
 import { casseNomStation } from '@/lib/libelles-station'
+import { analyserSerrees, SEUIL_DEPART_M } from '@/lib/stations-serrees'
 import { genererConstats, lecturePresence, mediane } from '@/lib/constats-concurrence'
 import { codeGouvStation, dansDistrict, nomDelegStation, nomGouvStation } from '@/lib/territoire/station'
 import styles from './competition.module.css'
@@ -45,6 +47,7 @@ function CompetitionWorkspace() {
   const [reference, setReference] = useState<CompetitionReference | null>(null), [revision, setRevision] = useState(0)
   const [error, setError] = useState(''), [loading, setLoading] = useState(true), [exporting, setExporting] = useState(false)
   const [filters, setFilters] = useState<CompetitionFilters>(defaultCompetitionFilters), [tab, setTab] = useState('overview')
+  const [voisinage, setVoisinage] = useState<'stations' | 'serrees'>('stations')
   const [sort, setSort] = useState('count-desc'), [page, setPage] = useState(0), [expanded, setExpanded] = useState<string | null>(null)
   const [selectedIds, setSelectedIds] = useState<string[]>([]), [compareOpen, setCompareOpen] = useState(false)
   const [detailId, setDetailId] = useState<string | null>(null), [focusCode, setFocusCode] = useState<string | null>(null)
@@ -100,7 +103,10 @@ function CompetitionWorkspace() {
   }
   const lignesTrous = useMemo(() => situation === 'all' ? trous.lignes : trous.lignes.filter(l => l.situation === situation), [trous, situation])
   const analysis = useMemo(() => analyzeCompetition(filtered, anchor, filters.radius), [filtered, anchor, filters.radius])
-  const constats = useMemo(() => genererConstats(analysis, trous, anchor, brandName(anchor), filters.rivals, filters.radius), [analysis, trous, anchor, filters.rivals, filters.radius])
+  // Un groupe peut passer d'une délégation à l'autre : il se cherche sans la limite de territoire, puis se lit dans le territoire choisi.
+  const sansTerritoire = useMemo(() => reference ? selectCompetitionStations(reference.stations, { ...filters, district: 'all', governorate: 'all', delegation: 'all' }, reference.ownBrand, reference.districts) : [], [reference, filters])
+  const serrees = useMemo(() => analyserSerrees(sansTerritoire, SEUIL_DEPART_M, new Set(filtered.map(s => s.id))), [sansTerritoire, filtered])
+  const constats = useMemo(() => genererConstats(analysis, trous, anchor, brandName(anchor), filters.rivals, filters.radius, serrees), [analysis, trous, anchor, filters.rivals, filters.radius, serrees])
   const nomsClasses = useMemo(() => nomsDesClasses(reference?.stations), [reference])
   const mapStations = useMemo(() => filtered.filter(competitionLocated), [filtered])
   const selected = useMemo(() => reference?.stations.filter(s => selectedIds.includes(s.id)) ?? [], [reference, selectedIds])
@@ -168,13 +174,18 @@ function CompetitionWorkspace() {
             <Metric label="Délégations absentes" value={trous.ancreARelever ? '—' : n(trous.totaux.ABSENTE)} hint={trous.ancreARelever ? 'Positions de l’enseigne à relever' : `${n(trous.totaux.DOMINEE)} dominées · ${n(trous.totaux.SEULE)} où l’enseigne est seule`} />
           </div> })()}
           <article className={`${styles.panel} ${styles.constats}`}><p className={styles.eyebrow}>CE QU’IL FAUT RETENIR</p><h2>Constats du périmètre</h2><p className={styles.help}>Calculés à partir des filtres en cours. Chaque constat renvoie à la vue qui le détaille.</p>
-            <ul>{constats.map((c, i) => <li key={i} data-ton={c.ton}><span aria-hidden className={styles.constatMarque} /><div><strong>{c.titre}</strong><p>{c.texte}</p></div>{c.vue && <Button variant="ghost" size="sm" onClick={() => setTab(c.vue!)}>Détail<ChevronRight aria-hidden /></Button>}</li>)}</ul>
+            <ul>{constats.map((c, i) => <li key={i} data-ton={c.ton}><span aria-hidden className={styles.constatMarque} /><div><strong>{c.titre}</strong><p>{c.texte}</p></div>{c.vue && <Button variant="ghost" size="sm" onClick={() => { if (c.vue === 'serrees') setVoisinage('serrees'); setTab(c.vue === 'serrees' ? 'nearby' : c.vue!) }}>Détail<ChevronRight aria-hidden /></Button>}</li>)}</ul>
           </article>
           <div className={styles.overview}><article className={styles.panel}><p className={styles.eyebrow}>PRÉSENCE DES ENSEIGNES</p><h2>Répartition du réseau recensé</h2><p className={styles.help}>Part du nombre de stations dans le résultat filtré. Aucune part des ventes n’est déduite.</p><div className={styles.brandChart}>{analysis.brands.filter(b => b.slug === anchor || filters.rivals.includes(b.slug as CompetitionFilters['rivals'][number])).map(b => <div className={styles.brandRow} key={b.slug} data-own={b.slug === own}><BrandLogo slug={b.slug} name={b.name} decorative /><div><strong>{b.name}{b.slug === own && <small>Mon enseigne</small>}{b.slug === anchor && <small>Référence</small>}</strong><div className={styles.track}><i style={{ width: `${b.share ?? 0}%`, background: brandMapColor(b.slug) }} /></div><span>{n(b.active)} actives déclarées · {n(b.count - b.statusKnown)} états inconnus</span></div><b>{n(b.count)}<small>{n(b.share, 1)} %</small></b></div>)}</div></article>
             <article className={styles.panel}><p className={styles.eyebrow}>LECTURE TERRITORIALE</p><h2>Présence par gouvernorat</h2><p className={styles.help}>Cliquez sur un territoire pour examiner ses stations de référence et leur voisinage.</p><div className={styles.scroll}><table className={styles.table}><thead><tr><th>Gouvernorat</th><th>{brandName(anchor)}</th><th>Autres retenues</th><th>Part {brandName(anchor)}</th></tr></thead><tbody>{analysis.territories.map(g => { const part = g.mine + g.rivals ? g.mine * 100 / (g.mine + g.rivals) : 0; return <tr key={g.code ?? g.name}><td><button disabled={!g.code} onClick={() => { if (g.code) update({ governorate: g.code, delegation: 'all' }); setTab('nearby') }}>{g.name}</button></td><td className={styles.nombre}>{n(g.mine)}</td><td className={styles.nombre}>{n(g.rivals)}</td><td><span className={styles.part}><i style={{ width: `${part}%`, background: brandMapColor(anchor) }} /></span><small className={styles.partValeur}>{n(part)} %</small></td></tr> })}</tbody></table>{!analysis.total && <Empty />}</div></article></div>
           <p className={styles.help}>{n(analysis.unknownStatus)} états inconnus. Un résultat faible peut refléter un recensement incomplet ; il ne démontre pas une zone blanche ou une opportunité commerciale.</p>
         </div>}
-        {tab === 'nearby' && <div className={styles.body}>
+        {tab === 'nearby' && <div className={styles.lectures} role="group" aria-label="Lecture de la proximité">
+          <Button size="sm" variant={voisinage === 'stations' ? 'default' : 'outline'} aria-pressed={voisinage === 'stations'} onClick={() => setVoisinage('stations')}>Autour de chaque station</Button>
+          <Button size="sm" variant={voisinage === 'serrees' ? 'default' : 'outline'} aria-pressed={voisinage === 'serrees'} onClick={() => setVoisinage('serrees')}>Stations serrées</Button></div>}
+        {tab === 'nearby' && voisinage === 'serrees' && <div className={styles.body}><StationsSerrees stations={filtered} toutes={sansTerritoire} ancre={anchor} ancreNom={brandName(anchor)} exporter={can('competition', 'export')} ouvrir={openDetail}
+          territoire={[filters.district, filters.governorate, filters.delegation].filter(v => v !== 'all').join('|')} /></div>}
+        {tab === 'nearby' && voisinage === 'stations' && <div className={styles.body}>
           <div className={styles.tableTools}><div><h2>Voisinage de {brandName(anchor)}</h2><p className={styles.help}>Le plus proche est recherché parmi les enseignes et stations filtrées ; il peut être hors du rayon.</p></div><label>Trier<select aria-label="Tri de proximité" value={sort} onChange={e => { setSort(e.target.value); setPage(0) }}><option value="count-desc">Nombre de voisins décroissant</option><option value="distance">Distance croissante</option><option value="name">Nom de station</option></select></label></div>
           <div className={styles.scroll}><table className={styles.table}><thead><tr><th aria-label="Sélection" /><th aria-label="Développer" /><th><button onClick={() => { setSort('name'); setPage(0) }}>Station de référence</button></th><th>Gouvernorat / délégation</th><th>Plus proche dans la sélection</th><th><button onClick={() => { setSort('distance'); setPage(0) }}>Distance directe</button></th><th><button onClick={() => { setSort('count-desc'); setPage(0) }}>Voisins ≤ {n(filters.radius, 1)} km</button></th></tr></thead><tbody>{rows.map(row => <Fragment key={row.station.id}><tr data-expanded={expanded === row.station.id}>
             <td><input className={styles.check} type="checkbox" aria-label={`Sélectionner ${row.station.name}`} checked={selectedIds.includes(row.station.id)} onChange={() => toggle(row.station)} /></td>
@@ -191,7 +202,7 @@ function CompetitionWorkspace() {
         </div>}
         {tab === 'map' && <div className={styles.map}><NetworkMap stations={mapStations} ownBrandSlug={own} focusCode={focusCode} selected={selected} onToggleSelection={toggle} onSelectMany={stations => { setSelectedIds(ids => [...new Set([...ids, ...stations.map(s => s.id)])].slice(0, MAX_COMPARE_STATIONS)); toast.info(`Sélection limitée à ${MAX_COMPARE_STATIONS} stations pour le comparateur.`) }} onDetail={openDetail} analysisRadiusKm={filters.radius} onAnalysisRadiusChange={radius => update({ radius })} /></div>}
         {tab === 'trous' && <div className={styles.body}>
-          <div className={styles.tableTools}><div><h2>Trous du réseau · {brandName(anchor)}</h2><p className={styles.help}>Chaque délégation où une station est recensée, classée selon la présence de {brandName(anchor)} face aux enseignes comparées. Les filtres ci-dessus s’appliquent. Une délégation sans aucune station relève des Zones blanches d’Opportunity Radar.</p></div>
+          <div className={styles.tableTools}><div><h2>Trous du réseau · {brandName(anchor)}</h2><p className={styles.help}>Chaque délégation où une station est recensée, classée selon la présence de {brandName(anchor)} face aux enseignes comparées. Les filtres ci-dessus s’appliquent. Une délégation sans aucune station se trouve dans Opportunity Radar › Zones sans station.</p></div>
             {can('competition', 'export') && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="sm" disabled={rapportEnCours || !trous.lignes.length}><FileText aria-hidden />{rapportEnCours ? 'Rapport en cours…' : 'Rapport PDF'}<ChevronDown aria-hidden /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => void rapportTrous('detaille')}>Rapport détaillé · une fiche cartographiée par délégation absente ou dominée</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void rapportTrous('leger')}>Rapport léger · synthèse, carte nationale et tableaux</DropdownMenuItem>

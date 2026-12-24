@@ -186,3 +186,5 @@
 .lienImprimer:focus-visible{outline:2px solid #0f7d8c;outline-offset:2px;border-radius:2px}
 .lienImprimer :global(svg.lucide){width:13px;height:13px}
 .rapportAxes{max-height:92vh;overflow-y:auto}
+.lectures{display:flex;flex-wrap:wrap;gap:8px;padding-top:6px}
+.serreesCarte{position:relative;isolation:isolate;height:420px;margin-top:14px;border:1px solid var(--c-line);border-radius:8px;overflow:hidden}.serreesCarte :global(.leaflet-container){height:100%;width:100%}

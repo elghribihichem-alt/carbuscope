@@ -27,7 +27,7 @@ Du référentiel BLACK BARIL et de vos propres modifications. La carte signale l
 ## Limites connues
 
 - Ce sont des nombres de stations, jamais des parts de vente.
-- Une délégation sans aucune station n'apparaît pas dans les trous du réseau : voir Opportunity Radar › Zones blanches.
+- Une délégation sans aucune station n'apparaît pas dans les trous du réseau : voir Opportunity Radar › Zones sans station.
 - La période choisie ne concerne que la veille.
 
 ## Questions fréquentes

@@ -2,13 +2,10 @@ import { NextResponse } from "next/server"
 import { platformDb } from "@/lib/db"
 import { withPlatformSession } from "@/lib/tenant/route-errors"
 import { cleGouvernorat, NOM_GOUVERNORAT_DEFAUT } from "@/lib/territoire/gouvernorats"
-import { CANDIDATE_STATUS_LABELS, CONTRACT_STATUS_LABELS } from "@/app/api/franchise/_lib"
 
 export const dynamic = "force-dynamic"
 const options = { headers: { "Cache-Control": "private, no-store" } }
 const key = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim()
-const countBy = (rows: { status: string; _count: { _all: number } }[], labels: Readonly<Record<string, string>>) =>
-  rows.map(row => ({ count: row._count._all, label: labels[row.status] ?? "Statut inconnu" }))
 
 export const GET = withPlatformSession(async (request: Request) => {
   const query = new URL(request.url).searchParams
@@ -25,22 +22,16 @@ export const GET = withPlatformSession(async (request: Request) => {
     if (!tenant || !contract) return NextResponse.json({ error: "Enseigne introuvable." }, { ...options, status: 404 })
 
     const stations = { brandId: tenantId }
-    const [network, verification, unverified, radar, candidates, franchise, mismatches, audit] = await Promise.all([
+    const [network, verification, unverified, audit] = await Promise.all([
       platformDb.station.count({ where: stations }),
       platformDb.station.aggregate({ where: { ...stations, verifiedBy: { not: "" } }, _max: { lastVerified: true } }),
       platformDb.station.count({ where: { ...stations, verifiedBy: "" } }),
-      platformDb.savedCalculation.aggregate({ where: { tenantId, type: "radar-simulation" }, _count: { _all: true }, _max: { createdAt: true } }),
-      platformDb.franchiseCandidate.groupBy({ by: ["status"], where: { tenantId, brandSlug: tenant.slug }, _count: { _all: true } }),
-      platformDb.franchiseContract.groupBy({ by: ["status"], where: { tenantId, brandSlug: tenant.slug, candidate: { tenantId, brandSlug: tenant.slug } }, _count: { _all: true } }),
-      platformDb.franchiseContract.count({ where: { tenantId, NOT: { candidate: { tenantId, brandSlug: tenant.slug } } } }),
       platformDb.tenantDataAudit.aggregate({ where: { tenantId }, _max: { createdAt: true } }),
     ])
     return NextResponse.json({
       tenantId, contractStatus: contract.status,
       stations: { count: network, unverified, verifiedAt: verification._max.lastVerified },
-      radar: { count: radar._count._all, savedAt: radar._max.createdAt },
-      candidates: countBy(candidates, CANDIDATE_STATUS_LABELS), franchise: countBy(franchise, CONTRACT_STATUS_LABELS),
-      mismatches, activityAt: audit._max.createdAt,
+      activityAt: audit._max.createdAt,
     }, options)
   }
 

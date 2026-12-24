@@ -24,7 +24,7 @@ type Tenant = {
 }
 type Row = { id: MatrixModule; label: string }
 const rows: Row[] = MATRIX_MODULES.map(([id, label]) => ({ id, label }))
-const adminTab: Partial<Record<MatrixModule, string>> = { radar: "radar", hubs: "hubs", media: "media", demography: "demo", traffic: "traffic", stations: "stations", shadow: "shadow", missions: "missions", reports: "report-programming" }
+const adminTab: Partial<Record<MatrixModule, string>> = { hubs: "hubs", media: "media", demography: "demo", traffic: "traffic", stations: "stations", shadow: "shadow", missions: "missions", reports: "report-programming" }
 
 function AccessBadge({ row, tenant }: { row: Row; tenant: Tenant }) {
   if (row.id === "matrix") return <Badge variant="secondary">Garantie pour l’administrateur désigné</Badge>

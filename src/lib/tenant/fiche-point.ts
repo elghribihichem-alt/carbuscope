@@ -3,10 +3,8 @@
  *
  * Un seul moteur, deux lectures :
  *   - hub     : une station de l'enseigne proche = SYNERGIE ; un autre hub de l'enseigne proche = cannibalisation.
- *   - station : une station de l'enseigne proche = CANNIBALISATION ; les stations concurrentes = pression.
- * Chaque mesure porte sa qualité (réelle, estimée, démonstration, indisponible). Seules les mesures réelles ou
- * estimées depuis une source réelle sont notées ; les autres sont affichées et exclues du score, dont les poids
- * restants sont rééchelonnés. Jamais de note sur une donnée inventée.
+ *   - station : les mesures seules, sans note ni verdict (décision du 24/12/2026), avec les stations de la même route et leur côté.
+ * Jamais de note sur une donnée inventée.
  */
 import { nomsEnseigne } from '@/lib/territoire/referentiel'
 import { gouvernoratDeDelegation } from '@/lib/territoire/perimetre'
@@ -19,13 +17,12 @@ import { stationFieldKnown } from '@/lib/station-source'
 import { positionPrecise } from '@/lib/proximite-stations'
 import { lignesAxe } from '@/lib/road-axes'
 import { loadCompetitionReference } from './competition-reference'
-import { CERCLES_KM, type CritereFiche, type FichePoint, type ObjectifPoint, type QualiteDonnee } from '@/lib/fiche-point-types'
+import { coteDe, memeCote, placeSurRoute } from '@/lib/cote-route'
+import { CERCLES_KM, type CritereFiche, type Evaluation, type FichePoint, type ObjectifPoint, type QualiteDonnee, type RouteDuPoint } from '@/lib/fiche-point-types'
 
-/** Poids par défaut (réglables par le super-administrateur dans une étape suivante). */
-export const POIDS: Record<ObjectifPoint, Record<CritereFiche['cle'], number>> = {
-  hub: { population: 30, acces: 20, reseau: 20, concurrence: 20, hubs: 10, parc: 0 },
-  station: { population: 25, acces: 25, reseau: 20, concurrence: 20, hubs: 10, parc: 0 },
-}
+/** Poids d'un hub, par défaut (réglables dans une étape suivante). */
+const POIDS_HUB: Record<CritereFiche['cle'], number> = { population: 30, acces: 20, reseau: 20, concurrence: 20, hubs: 10, parc: 0 }
+const RAYON_ROUTE_KM = 10
 const DENSE = 1500, PERIURBAIN = 300
 
 function km(aLat: number, aLng: number, bLat: number, bLng: number) {
@@ -47,6 +44,49 @@ async function axes() {
   const rows = await platformDb.roadAxis.findMany({ select: { code: true, famille: true, segments: true } })
   cacheAxes = { at: Date.now(), axes: rows.map(r => ({ code: r.code, famille: r.famille, lignes: lignesAxe(r.segments) })) }
   return cacheAxes.axes
+}
+
+// Par code : « Ezzouhour » existe à Tunis et à Kasserine, le nom seul pouvait donner le parc de l'autre.
+async function parcDelegation(code: string | undefined): Promise<{ vehicules: number | null; qualite: QualiteDonnee }> {
+  const rows = code ? await platformDb.demographicDelegation.findMany({ where: { delegationCode: code }, select: { vehiclesLight: true, vehiclesUtility: true, vehiclesHeavy: true, vehiclesBuses: true, vehiclesMotorcycles: true, demonstration: true } }).catch(() => []) : []
+  const vehicules = rows.flatMap(r => [r.vehiclesLight, r.vehiclesUtility, r.vehiclesHeavy, r.vehiclesBuses, r.vehiclesMotorcycles]).reduce<number | null>((t, v) => v == null ? t : (t ?? 0) + v, null)
+  return { vehicules, qualite: vehicules == null ? 'INDISPONIBLE' : rows.some(r => r.demonstration) ? 'DEMONSTRATION' : 'REEL' }
+}
+
+/** Note d'un hub : seules les mesures réelles ou estimées depuis une source réelle comptent, les poids restants sont rééchelonnés. */
+function evaluerHub({ pop3, proches, enseigne3, hubs, parc, habitants }: {
+  pop3: number; proches: FichePoint['axes']; enseigne3: number; hubs: { h: { code: string; name: string }; d: number }[]; parc: { vehicules: number | null; qualite: QualiteDonnee }; habitants: number | null
+}): Evaluation {
+  const accesNote = !proches.length ? 25 : (() => { const a = proches[0], f = a.famille ?? ''
+    const classe = f === 'A' ? 70 : f === 'RN' || f === 'X' ? 100 : f === 'RR' ? 80 : 60   // autoroute : peu accessible pour un hub urbain
+    return Math.round(classe * (a.relation === 'SUR_AXE' ? 1 : a.distanceM <= 300 ? 0.8 : 0.6)) })()
+  const criteres: CritereFiche[] = [
+    { cle: 'population', libelle: 'Population à 3 km', note: Math.min(100, Math.round(pop3 / 800)), poids: POIDS_HUB.population, qualite: 'ESTIME',
+      explication: `${pop3.toLocaleString('fr-FR')} habitants estimés à 3 km (population 2024 des délégations, répartie à la surface). 100 dès 80 000.` },
+    { cle: 'acces', libelle: 'Accès routier', note: accesNote, poids: POIDS_HUB.acces, qualite: 'REEL',
+      explication: proches.length ? `${proches[0].code} à ${proches[0].distanceM} m (${proches[0].relation === 'SUR_AXE' ? 'sur l’axe' : 'à proximité'}).` : 'Aucun axe numéroté à 600 m : voirie urbaine.' },
+    { cle: 'reseau', libelle: 'Synergie avec le réseau', note: [20, 60, 80, 100][Math.min(3, enseigne3)], poids: POIDS_HUB.reseau, qualite: 'REEL', explication: `${enseigne3} station(s) de l’enseigne à 3 km : elles orientent leurs clients vers le hub.` },
+    { cle: 'concurrence', libelle: 'Concurrence des services (garages)', note: null, poids: POIDS_HUB.concurrence, qualite: 'INDISPONIBLE', explication: 'Garages et centres auto non relevés dans ce secteur : critère exclu du score (modèle garages-services-auto.xlsx).' },
+    { cle: 'hubs', libelle: 'Éloignement des autres hubs', note: !hubs.length ? 100 : hubs[0].d < 3 ? 0 : hubs[0].d < 10 ? 50 : 100, poids: POIDS_HUB.hubs, qualite: 'REEL',
+      explication: hubs.length ? `Hub le plus proche : ${hubs[0].h.name}, à ${hubs[0].d.toFixed(1).replace('.', ',')} km.` : 'Aucun autre hub enregistré dans votre espace.' },
+    { cle: 'parc', libelle: 'Parc automobile', note: parc.qualite === 'REEL' && parc.vehicules != null && habitants ? Math.min(100, Math.round(parc.vehicules / habitants * 250)) : null, poids: POIDS_HUB.parc, qualite: parc.qualite,
+      explication: parc.qualite === 'REEL' ? `${parc.vehicules!.toLocaleString('fr-FR')} véhicules dans la délégation.` : parc.qualite === 'DEMONSTRATION' ? 'Parc de démonstration : affiché, jamais noté.' : 'Parc de la délégation non disponible.' },
+  ]
+  const notes = criteres.filter(c => c.note != null && c.poids > 0), poidsAppliques = notes.reduce((t, c) => t + c.poids, 0)
+  const score = poidsAppliques ? Math.round(notes.reduce((t, c) => t + c.note! * c.poids, 0) / poidsAppliques) : null
+  return { criteres, score, poidsAppliques, verdict: score == null || poidsAppliques < 40 ? 'INSUFFISANT' : score >= 70 ? 'FAVORABLE' : score >= 45 ? 'A_ETUDIER' : 'DEFAVORABLE' }
+}
+
+/** Route numérotée du terrain et stations posées dessus, avec leur côté. */
+function routeDuPoint(p: [number, number], axe: FichePoint['axes'][number] | undefined, tracesAxes: { code: string; lignes: [number, number][][] }[], dist: { s: StationDTO; d: number }[], ancre: string): RouteDuPoint | null {
+  if (!axe || axe.distanceM > 300) return null
+  const lignes = tracesAxes.filter(a => a.code === axe.code).flatMap(a => a.lignes), ici = placeSurRoute(p, lignes)
+  if (!ici) return null
+  return { axe: axe.code, distanceM: axe.distanceM, cote: coteDe(ici),
+    stations: dist.filter(({ s, d }) => d <= RAYON_ROUTE_KM && (s.roadLinks ?? []).some(l => l.code === axe.code && l.relation !== 'NEARBY')).map(({ s, d }) => {
+      const point: [number, number] = [s.lng, s.lat], place = placeSurRoute(point, lignes)
+      return { nom: s.name, enseigne: s.brandName, couleur: s.brandColor, propre: s.brandSlug === ancre, distanceKm: Math.round(d * 100) / 100, memeCote: place && place.metres <= 300 ? memeCote(p, ici, point, place) : null }
+    }) }
 }
 
 type Zone = { code: string; nom: string; gouv: string | null; pop: number | null; aire: number; inter1: number; inter3: number; inter5: number; contient: boolean }
@@ -114,7 +154,7 @@ export async function fichePoint(actor: SessionUser, lat: number, lng: number, o
   // ---- Corridor (hors agglomération, sur un axe) : stations à 10 km, rattachées au même axe ----
   let corridor: FichePoint['corridor'] = null
   const axePrincipal = proches.find(a => a.relation === 'SUR_AXE' || a.distanceM <= 300)
-  if (milieu === 'LIAISON' && axePrincipal) {
+  if (objectif === 'hub' && milieu === 'LIAISON' && axePrincipal) {
     const surAxe = (s: StationDTO) => (s.roadLinks ?? []).some(l => l.code === axePrincipal.code && l.relation !== 'NEARBY')
     const c = dist.filter(x => x.d <= 10 && surAxe(x.s))
     corridor = { axe: axePrincipal.code, enseigne: c.filter(x => x.s.brandSlug === ancre).length, concurrentes: c.filter(x => x.s.brandSlug !== ancre).length }
@@ -126,43 +166,11 @@ export async function fichePoint(actor: SessionUser, lat: number, lng: number, o
   const hubsDemo = hubsSites.filter(x => x.dataMode === 'DEMO').length
   if (hubsDemo) avertissements.push(`${hubsDemo} hub(s) de démonstration ignoré(s) dans le calcul d’éloignement.`)
   const hubsDist = hubsSites.filter(x => x.dataMode !== 'DEMO').map(x => ({ h: { code: x.code, name: x.name }, d: km(lat, lng, x.lat as number, x.lng as number) })).sort((a, b) => a.d - b.d)
-  // ---- Parc automobile de la délégation (noté seulement s'il n'est pas de démonstration) ----
-  // Par code : « Ezzouhour » existe à Tunis et à Kasserine, le nom seul pouvait donner le parc de l'autre.
-  const parcRows = ici ? await platformDb.demographicDelegation.findMany({ where: { delegationCode: ici.code }, select: { vehiclesLight: true, vehiclesUtility: true, vehiclesHeavy: true, vehiclesBuses: true, vehiclesMotorcycles: true, demonstration: true } }).catch(() => []) : []
-  const vehicules = parcRows.flatMap(p => [p.vehiclesLight, p.vehiclesUtility, p.vehiclesHeavy, p.vehiclesBuses, p.vehiclesMotorcycles]).reduce<number | null>((t, v) => v == null ? t : (t ?? 0) + v, null)
-  const parcQualite = vehicules == null ? 'INDISPONIBLE' : parcRows.some(p => p.demonstration) ? 'DEMONSTRATION' : 'REEL'
-
-  // ---- Critères ----
-  const w = POIDS[objectif], c3 = stations[1], pop3 = population[1].habitants
-  const accesNote = !proches.length ? 25 : (() => { const a = proches[0], f = a.famille ?? ''
-    const classe = f === 'A' ? (objectif === 'hub' ? 70 : 100) : f === 'RN' || f === 'X' ? 100 : f === 'RR' ? 80 : 60   // autoroute : peu accessible pour un hub urbain
-    return Math.round(classe * (a.relation === 'SUR_AXE' ? 1 : a.distanceM <= 300 ? 0.8 : 0.6)) })()
-  const criteres: CritereFiche[] = [
-    { cle: 'population', libelle: 'Population à 3 km', note: Math.min(100, Math.round(pop3 / 800)), poids: w.population, qualite: 'ESTIME',
-      explication: `${pop3.toLocaleString('fr-FR')} habitants estimés à 3 km (population 2024 des délégations, répartie à la surface). 100 dès 80 000.` },
-    { cle: 'acces', libelle: 'Accès routier', note: accesNote, poids: w.acces, qualite: 'REEL',
-      explication: proches.length ? `${proches[0].code} à ${proches[0].distanceM} m (${proches[0].relation === 'SUR_AXE' ? 'sur l’axe' : 'à proximité'}).` : 'Aucun axe numéroté à 600 m : voirie urbaine.' },
-    objectif === 'hub'
-      ? { cle: 'reseau', libelle: 'Synergie avec le réseau', note: [20, 60, 80, 100][Math.min(3, c3.enseigne)], poids: w.reseau, qualite: 'REEL', explication: `${c3.enseigne} station(s) de l’enseigne à 3 km : elles orientent leurs clients vers le hub.` }
-      : { cle: 'reseau', libelle: 'Cannibalisation du réseau', note: c3.enseigne === 0 ? 100 : c3.enseigne === 1 ? 50 : 10, poids: w.reseau, qualite: 'REEL', explication: `${c3.enseigne} station(s) de l’enseigne à 3 km${pe ? ` ; la plus proche à ${pe.d.toFixed(1).replace('.', ',')} km` : ''}.` },
-    objectif === 'hub'
-      ? { cle: 'concurrence', libelle: 'Concurrence des services (garages)', note: null, poids: w.concurrence, qualite: 'INDISPONIBLE', explication: 'Garages et centres auto non relevés dans ce secteur : critère exclu du score (modèle garages-services-auto.xlsx).' }
-      : { cle: 'concurrence', libelle: 'Pression concurrentielle', note: (() => { const parMille = pop3 ? c3.concurrentes / (pop3 / 10000) : c3.concurrentes; return Math.max(0, Math.min(100, Math.round(100 - parMille * 20))) })(), poids: w.concurrence, qualite: 'ESTIME',
-          explication: `${c3.concurrentes} station(s) concurrente(s) à 3 km, soit ${pop3 ? (c3.concurrentes / (pop3 / 10000)).toFixed(1).replace('.', ',') : '—'} pour 10 000 habitants.` },
-    ...(objectif === 'hub' ? [{ cle: 'hubs' as const, libelle: 'Éloignement des autres hubs', note: !hubsDist.length ? 100 : hubsDist[0].d < 3 ? 0 : hubsDist[0].d < 10 ? 50 : 100, poids: w.hubs, qualite: 'REEL' as const,
-      explication: hubsDist.length ? `Hub le plus proche : ${hubsDist[0].h.name}, à ${hubsDist[0].d.toFixed(1).replace('.', ',')} km.` : 'Aucun autre hub enregistré dans votre espace.' }] : [{ cle: 'hubs' as const, libelle: 'Hub de services de l’enseigne', poids: w.hubs,
-      // Un hub proche attire une clientèle d'entretien qui passe aussi à la pompe. Sans aucun hub réel enregistré, le critère est exclu.
-      note: !hubsDist.length ? null : hubsDist[0].d <= 3 ? 100 : hubsDist[0].d <= 10 ? 60 : 30, qualite: (hubsDist.length ? 'REEL' : 'INDISPONIBLE') as QualiteDonnee,
-      explication: hubsDist.length ? `Hub le plus proche : ${hubsDist[0].h.name}, à ${hubsDist[0].d.toFixed(1).replace('.', ',')} km (100 à 3 km ou moins, 60 jusqu’à 10 km, 30 au-delà).` : 'Aucun hub réel enregistré dans votre espace : critère exclu du score.' }]),
-    { cle: 'parc', libelle: 'Parc automobile', note: parcQualite === 'REEL' && vehicules != null && ici?.pop ? Math.min(100, Math.round(vehicules / ici.pop * 250)) : null, poids: w.parc, qualite: parcQualite,
-      explication: parcQualite === 'REEL' ? `${vehicules!.toLocaleString('fr-FR')} véhicules dans la délégation.` : parcQualite === 'DEMONSTRATION' ? 'Parc de démonstration : affiché, jamais noté.' : 'Parc de la délégation non disponible.' },
-  ]
-  const notes = criteres.filter(c => c.note != null && c.poids > 0)
-  const poidsAppliques = notes.reduce((t, c) => t + c.poids, 0)
-  const score = poidsAppliques ? Math.round(notes.reduce((t, c) => t + c.note! * c.poids, 0) / poidsAppliques) : null
-  if (poidsAppliques < 60) avertissements.push(`Seuls ${poidsAppliques} points de poids sur 100 reposent sur des données réelles : score indicatif.`)
+  // ---- Parc automobile de la délégation, pour un hub (noté seulement s'il n'est pas de démonstration) ----
+  const parc = objectif === 'hub' ? await parcDelegation(ici?.code) : null
+  const evaluation = parc && evaluerHub({ pop3: population[1].habitants, proches, enseigne3: stations[1].enseigne, hubs: hubsDist, parc, habitants: ici?.pop ?? null })
+  if (evaluation && evaluation.poidsAppliques < 60) avertissements.push(`Seuls ${evaluation.poidsAppliques} points de poids sur 100 reposent sur des données réelles : score indicatif.`)
   if (ref.restricted) avertissements.push(`Votre périmètre est restreint (${ref.scopeLabel}) : des stations hors périmètre ne sont pas comptées.`)
-  const verdict: FichePoint['verdict'] = score == null || poidsAppliques < 40 ? 'INSUFFISANT' : score >= 70 ? 'FAVORABLE' : score >= 45 ? 'A_ETUDIER' : 'DEFAVORABLE'
   return {
     objectif, point: { lat, lng },
     territoire: { gouvernorat: ici?.gouv ?? null, delegation: ici?.nom ?? null, delegationCode: ici?.code ?? null, densite: densite ? Math.round(densite) : null, milieu, milieuSource: 'Densité de la délégation (population 2024) et stations voisines, en attendant la couche des cités' },
@@ -172,7 +180,7 @@ export async function fichePoint(actor: SessionUser, lat: number, lng: number, o
     plusProcheConcurrente: pc ? { code: pc.s.code, nom: pc.s.name, enseigne: pc.s.brandName, distanceKm: Math.round(pc.d * 100) / 100 } : null,
     corridor,
     hubs: { total: hubsDist.length, plusProche: hubsDist[0] ? { code: hubsDist[0].h.code, nom: hubsDist[0].h.name, distanceKm: Math.round(hubsDist[0].d * 10) / 10 } : null },
-    parc: { vehicules, qualite: parcQualite },
-    criteres, score, poidsAppliques, verdict, avertissements, calculeLe: new Date().toISOString(),
+    route: objectif === 'station' ? routeDuPoint(p, proches[0], await axes(), dist, ancre) : null,
+    evaluation, avertissements, calculeLe: new Date().toISOString(),
   }
 }

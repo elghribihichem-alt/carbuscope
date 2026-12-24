@@ -1,9 +1,8 @@
 /**
  * Règle unique : une station compte-t-elle dans le réseau en service ?
  *
- * Utilisée par les DEUX moteurs du Radar (src/lib/radar-scoring.ts derrière
- * /api/radar/zones, et src/app/api/radar/_lib.ts derrière /api/radar/scoring).
- * Avant, chacun avait sa condition et ils divergeaient : le même gouvernorat
+ * Utilisée par tous les écrans qui comptent ou mesurent des stations.
+ * Avant, chaque moteur avait sa condition et ils divergeaient : le même gouvernorat
  * obtenait deux dénombrements selon l'onglet. Une règle écrite deux fois finit
  * toujours par diverger ; elle n'est écrite qu'ici.
  *

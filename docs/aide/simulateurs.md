@@ -1,26 +1,16 @@
-# Simulateurs d'implantation : hub de services et station-service
+# Simulateur de hub de services
 
-*Mise à jour : 15 décembre 2026*
+*Mise à jour : 24 décembre 2026*
 
-## À quoi ils servent
+## À quoi il sert
 
-Les deux simulateurs évaluent **un emplacement précis**, ou **une liste d'emplacements relevés sur le terrain**, avant d'engager une étude. Pour chaque point, ils mesurent tout depuis ce point : population, accès, stations de l'enseigne, stations concurrentes et hubs. Ils en tirent une fiche et un score expliqué critère par critère.
+Évaluer **un emplacement précis**, ou **une liste d'emplacements relevés sur le terrain**, avant d'engager l'étude d'un centre de services (pneumatiques, vidange, diagnostic). Tout se mesure depuis le point : population, accès, stations de l'enseigne et autres hubs. Il en sort une fiche et un score expliqué critère par critère.
 
-Les deux simulateurs partagent le même moteur de mesure. Ils ne lisent pas les mêmes choses de la même façon, parce qu'un hub et une station ne vivent pas des mêmes clients.
+Pour une nouvelle **station**, voir [Opportunity Radar](radar.md) › Étudier un terrain : les mêmes mesures, sans note.
 
-| | Implanter un hub | Simuler une station |
-|---|---|---|
-| **Où** | Mobility Hubs › Implanter un hub › Évaluer un point | Opportunity Radar › Simuler une station |
-| **Question posée** | Un centre de services (pneumatiques, vidange, diagnostic) est-il justifié ici ? | Une nouvelle station est-elle justifiée ici ? |
-| **Stations de l'enseigne proches** | **Synergie** : elles orientent leurs clients vers le hub | **Cannibalisation** : elles partageraient la même clientèle |
-| **Stations concurrentes** | Comptées et affichées | **Pression concurrentielle**, rapportée à la population |
-| **Hubs réels de l'enseigne** | **Éloignement** : deux hubs trop proches se partagent la clientèle | **Attraction** : un hub proche amène des clients à la pompe |
-| **Garages et centres auto** | Concurrence des services (dès qu'ils sont relevés) | — |
-| **Point seul, lot importé, comparaison, export Excel, PDF** | Oui | Oui |
-| **Créer un dossier de hub depuis un point** | Oui | — |
-| **Droit nécessaire** | Module Mobility Hubs | Module Opportunity Radar |
+## Où le trouver
 
-Un même emplacement peut obtenir deux réponses opposées. **Exemple** : au bord de la RN1 à Bir El Bey, deux stations de l'enseigne à moins de 3 km font un bon hub (synergie) et une station risquée (cannibalisation). C'est voulu.
+Mobility Hubs › Implanter un hub › Évaluer un point. Il faut le droit Mobility Hubs.
 
 ## Comment s'en servir
 
@@ -49,7 +39,7 @@ Un même emplacement peut obtenir deux réponses opposées. **Exemple** : au bor
 - **PDF du lot**, dans les outils du tableau. Il commence par une page de classement, puis donne une fiche par point, pour les 25 premiers du classement. L'export Excel, lui, contient tous les points.
 - Chaque page porte un filigrane avec les initiales de l'auteur, la date et l'heure.
 
-### Créer un dossier de hub (Mobility Hubs seulement)
+### Créer un dossier de hub
 
 Sous la fiche d'un point, « Créer un dossier de hub » ouvre un court formulaire : nom, gouvernorat, adresse ou repère, source, date d'observation. Il est pré-rempli à partir du point et du relevé importé. À la validation :
 
@@ -102,16 +92,6 @@ Chaque critère reçoit une note de 0 à 100, puis un poids. Les critères **dé
 | Concurrence des services | 20 | Garages relevés. Indisponible aujourd'hui, donc exclu |
 | Éloignement des autres hubs | 10 | Moins de 3 km : 0 ; de 3 à 10 km : 50 ; plus de 10 km ou aucun hub : 100 |
 
-### Station-service
-
-| Critère | Poids | Règle |
-|---|---|---|
-| Population à 3 km | 25 | Même règle que pour le hub |
-| Accès routier | 25 | Même départ par axe, sauf l'autoroute qui part de 100. Même réduction selon la distance |
-| Cannibalisation du réseau | 20 | Stations de l'enseigne à 3 km : aucune 100, une 50, deux ou plus 10 |
-| Pression concurrentielle | 20 | Concurrentes à 3 km pour 10 000 habitants : 100 moins 20 points par station |
-| Hub de services de l'enseigne | 10 | Hub à 3 km ou moins : 100 ; jusqu'à 10 km : 60 ; au-delà : 30. Sans aucun hub réel enregistré : exclu |
-
 ### Verdict
 
 | Verdict | Condition |
@@ -132,9 +112,6 @@ Ces poids sont ceux par défaut. Ils deviendront réglables par l'administrateur
 - **Périmètre restreint.** Si votre compte est limité à certains gouvernorats, les stations hors de votre périmètre ne sont pas comptées ; la fiche le signale.
 
 ## Questions fréquentes
-
-**Pourquoi le même point a-t-il deux scores différents ?**
-Parce que le hub et la station ne lisent pas les stations de l'enseigne de la même façon : synergie pour le hub, cannibalisation pour la station.
 
 **Pourquoi un critère est-il marqué « non noté » ?**
 Sa donnée est de démonstration ou indisponible. On l'affiche pour information, mais il ne pèse pas dans le score.

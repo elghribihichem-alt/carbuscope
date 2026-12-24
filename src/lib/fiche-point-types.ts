@@ -1,4 +1,6 @@
 /** Fiche d'un point — types partagés client / serveur (sans dépendance serveur). */
+import type { Cote } from './cote-route'
+
 export type ObjectifPoint = 'hub' | 'station'
 export type QualiteDonnee = 'REEL' | 'ESTIME' | 'DEMONSTRATION' | 'INDISPONIBLE'
 export const CERCLES_KM = [1, 3, 5] as const
@@ -11,6 +13,23 @@ export type CritereFiche = {
   poids: number
   qualite: QualiteDonnee
   explication: string
+}
+
+/**
+ * Note et verdict : lecture « hub » seulement. Pour une station, décision du 24/12/2026 : aucune note tant que la population par cité
+ * manque (Kélibia ressortait « défavorable »). La fiche donne les mesures, l'enseigne juge.
+ */
+export type Evaluation = {
+  criteres: CritereFiche[]
+  score: number | null
+  /** Poids réellement appliqués (critères non réels exclus, autres rééchelonnés). */
+  poidsAppliques: number
+  verdict: 'FAVORABLE' | 'A_ETUDIER' | 'DEFAVORABLE' | 'INSUFFISANT'
+}
+/** Stations sur la même route, à 10 km au plus à vol d'oiseau. */
+export type RouteDuPoint = {
+  axe: string; distanceM: number; cote: Cote | null
+  stations: { nom: string; enseigne: string; couleur: string; propre: boolean; distanceKm: number; memeCote: boolean | null }[]
 }
 
 export type FichePoint = {
@@ -28,14 +47,13 @@ export type FichePoint = {
   plusProcheEnseigne: { code: string; nom: string; distanceKm: number } | null
   plusProcheConcurrente: { code: string; nom: string; enseigne: string; distanceKm: number } | null
   /** Hors agglomération : stations à 10 km le long de l'axe principal. */
+  /** Lecture « hub ». */
   corridor: { axe: string; enseigne: number; concurrentes: number } | null
   hubs: { total: number; plusProche: { code: string; nom: string; distanceKm: number } | null }
-  parc: { vehicules: number | null; qualite: QualiteDonnee }
-  criteres: CritereFiche[]
-  score: number | null
-  /** Poids réellement appliqués (critères non réels exclus, autres rééchelonnés). */
-  poidsAppliques: number
-  verdict: 'FAVORABLE' | 'A_ETUDIER' | 'DEFAVORABLE' | 'INSUFFISANT'
+  /** Lecture « station », quand un axe numéroté passe à 300 m ou moins. */
+  route: RouteDuPoint | null
+  /** Lecture « hub » ; null pour une station. */
+  evaluation: Evaluation | null
   avertissements: string[]
   calculeLe: string
 }

@@ -6,10 +6,11 @@
  * on compare des nombres de stations et des distances. Quand la donnée ne permet pas de conclure, le constat le dit.
  */
 import type { CompetitionResult } from './competition'
+import { direLieu, type AnalyseSerrees } from './stations-serrees'
 import type { AnalyseTrous } from './trous-reseau'
 
 export type TonConstat = 'alerte' | 'atout' | 'info'
-export type Constat = { ton: TonConstat; titre: string; texte: string; vue?: 'trous' | 'nearby' }
+export type Constat = { ton: TonConstat; titre: string; texte: string; vue?: 'trous' | 'nearby' | 'serrees' }
 
 const nombre = (v: number, d = 0) => v.toLocaleString('fr-FR', { maximumFractionDigits: d })
 const distance = (km: number) => km < 1 ? `${nombre(Math.round(km * 100) * 10)} m` : `${nombre(km, 1)} km`
@@ -29,7 +30,7 @@ export function lecturePresence(a: CompetitionResult, ancre: string, retenues: s
   return { rang: index + 1, enseignes: classees.length, part: index >= 0 ? classees[index].share : null, leader }
 }
 
-export function genererConstats(a: CompetitionResult, trous: AnalyseTrous, ancre: string, ancreNom: string, retenues: string[], rayonKm: number): Constat[] {
+export function genererConstats(a: CompetitionResult, trous: AnalyseTrous, ancre: string, ancreNom: string, retenues: string[], rayonKm: number, serrees?: AnalyseSerrees): Constat[] {
   const constats: Constat[] = []
   if (!a.mine) return [{ ton: 'info', titre: 'Aucune station de référence', texte: `${ancreNom} n’a aucune station dans ce périmètre. Élargissez les filtres ou consultez les Trous du réseau.`, vue: 'trous' }]
 
@@ -57,6 +58,11 @@ export function genererConstats(a: CompetitionResult, trous: AnalyseTrous, ancre
     constats.push({ ton: tresProches > situees.length / 3 ? 'alerte' : 'info', titre: `Concurrent le plus proche : ${distance(med)} en médiane`, vue: 'nearby',
       texte: `${nombre(tresProches)} station${tresProches > 1 ? 's' : ''} ${ancreNom} sur ${nombre(situees.length)} ont un concurrent à moins de 1 km ; ${nombre(isolees)} n’en ont aucun à ${nombre(rayonKm, 1)} km.` })
   }
+
+  // Stations serrées, toutes enseignes : l'organisation du marché, pas seulement la place de l'enseigne
+  const [premier] = serrees?.groupes ?? []
+  if (serrees && premier) constats.push({ ton: 'info', vue: 'serrees', titre: `${nombre(serrees.serrees)} stations sur ${nombre(serrees.mesurees)} serrées`,
+    texte: `Toutes enseignes confondues, ${nombre(serrees.serrees * 100 / serrees.mesurees)} % des stations à position sûre ont une voisine à moins de ${nombre(serrees.seuilM)} m : ${nombre(serrees.groupes.length)} groupes, dont ${nombre(serrees.troisEnseignes)} avec trois enseignes ou plus. Le plus grand : ${premier.stations.length} stations en ${distance(premier.etendueKm)}, ${direLieu(premier)}.` })
 
   // 4. Gouvernorats
   const terr = a.territories.filter(t => t.name !== 'Non renseigné' && t.mine + t.rivals >= 10)

@@ -7,6 +7,7 @@ import { ModuleHeader } from '@/components/shell/module-page'
 import styles from '@/components/shell/carte-fiche.module.css'
 import { useLieux } from '@/components/territoire/lieux'
 import { Button } from '@/components/ui/button'
+import { telechargerCsv } from '@/lib/csv'
 import { analyserGares, compterLectures, garesCsv, LECTURES, POSITIONS, RAYON_DEPART_KM, RAYON_FICHE_KM, RAYONS_KM, stationsEnquete, type EspaceGares, type Lecture, type LigneGare } from '@/lib/gares-louages'
 import { BASEMAPS, type BasemapId } from '@/lib/map-basemaps'
 import { canPrepareLouageSurvey, type LouageMissionIntent } from '@/lib/missions-v2/louage-handoff'
@@ -62,10 +63,7 @@ function Gares({ espace }: { espace: EspaceGares }) {
     const store = useAppStore.getState()
     store.setLouageMissionIntent(intent); store.setNav('espace', 'portail'); store.setNav('portail', 'terrain')
   }
-  function exporter() {
-    const url = URL.createObjectURL(new Blob([garesCsv(lignes, espace.enseigne, rayon, code => nom(code) || code)], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a')
-    a.href = url; a.download = 'black-baril-gares-de-louages.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
+  const exporter = () => telechargerCsv(garesCsv(lignes, espace.enseigne, rayon, code => nom(code) || code), 'black-baril-gares-de-louages.csv')
 
   return <div className={`bb-module-page ${styles.page}`}>
     <ModuleHeader title="Gares de louages" icon={Bus} description="Quelles stations sont près des louages, et où votre enseigne manque."

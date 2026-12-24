@@ -14,6 +14,7 @@ import { lireSituation, SITUATION_CODES, SITUATIONS, situationConfirmee } from '
 import { CLASSES, nomsDesClasses, type Classe } from './station-classification'
 import { A_COMPLETER, compterManques, MANQUES } from './station-completude'
 import { codeGouvStation, nomDelegStation, nomGouvStation } from './territoire/station'
+import { analyserSerrees, direEnseignes, direLieu, SEUIL_DEPART_M } from './stations-serrees'
 import { analyserTrous, SITUATIONS as SITUATIONS_TROUS, type SituationDelegation } from './trous-reseau'
 import { STATUS_LABELS, type StationDTO } from './types'
 
@@ -80,12 +81,13 @@ export function contenuConcurrence(stations: StationDTO[], reseauEntier: Station
     return { title, columns: ['Gouvernorat', 'Délégation', nom, 'Concurrents', 'Enseignes présentes', `${nom} la plus proche`], rows: lignes.map(l => [l.gouvernorat, l.delegation, l.reference, l.concurrents, l.parEnseigne.map(e => `${e.nom} ${e.nombre}`).join(', '), l.plusProche ? `${l.plusProche.nom}, à ${km(l.plusProche.distanceKm).toLocaleString('fr-FR')} km` : 'Non calculable']) }
   }
   const axes = borner(`Rang de ${nom} par axe routier`, analyserAxes(retenues.filter(s => !lieuNonFiable(s)), marque).filter(l => l.total > 0))
+  const serrees = analyserSerrees(selectCompetitionStations(reseauEntier, filtres, marque, []), SEUIL_DEPART_M, new Set(retenues.map(s => s.id))), groupes = borner(`Stations serrées, voisine à moins de ${SEUIL_DEPART_M} m`, serrees.groupes)
   const proches = borner(`Stations ${nom} les plus entourées`, analyse.proximity.filter(p => p.nearest).sort((a, b) => b.count! - a.count! || a.distanceKm! - b.distanceKm!))
   return {
     territoires,
     repartition: { title: 'Stations par enseigne', rows: analyse.brands.filter(b => b.count > 0).map(b => ({ label: b.name, count: b.count, couleur: couleurEnseigne(b.slug) })) },
     sections: [
-      { title: 'Ce qu’il faut retenir', columns: ['Constat', 'Lecture'], rows: genererConstats(analyse, trous, marque, nom, filtres.rivals, filtres.radius).map(c => [c.titre, c.texte]) },
+      { title: 'Ce qu’il faut retenir', columns: ['Constat', 'Lecture'], rows: genererConstats(analyse, trous, marque, nom, filtres.rivals, filtres.radius, serrees).map(c => [c.titre, c.texte]) },
       { title: 'Présence des enseignes', columns: ['Enseigne', 'Stations', 'Part (%)'], rows: analyse.brands.filter(b => b.count > 0).map(b => [b.name, b.count, Math.round((b.share ?? 0) * 10) / 10]) },
       tableauPresence(territoires, nom),
       ...(trous.ancreARelever ? [{ title: 'Trous du réseau', columns: ['Lecture'], rows: [[`Les positions de ${nom} sont à relever : ses trous du réseau ne peuvent pas encore être lus.`]] }] : [
@@ -93,7 +95,9 @@ export function contenuConcurrence(stations: StationDTO[], reseauEntier: Station
         delegations('ABSENTE', `Délégations sans ${nom}`), delegations('DOMINEE', 'Délégations dominées par la concurrence')]),
       { title: axes.titre, columns: ['Axe', 'Situation', 'Rang', 'Stations sur l’axe', nom, 'Premier concurrent', 'Écart'], rows: axes.lignes.map(l => [l.code, SITUATIONS_AXE[l.situation].libelle, l.rang ? `${l.rang} sur ${l.enseignes}` : '—', l.total, l.reference, l.premier ? `${enseigne(l.premier.slug)} ${l.premier.n}` : '—', l.ecart]) },
       { title: proches.titre, columns: ['Station', 'Gouvernorat', 'Concurrent le plus proche', 'Distance (km)', `Concurrents à moins de ${filtres.radius} km`], rows: proches.lignes.map(p => [p.station.name, nomGouvStation(p.station), `${p.nearest!.brandName} · ${p.nearest!.name}`, Math.round(p.distanceKm! * 100) / 100, p.count!]) },
+      { title: groupes.titre, columns: ['Lieu', 'Stations', 'Enseignes', 'D’un bout à l’autre (m)', 'Route commune'], rows: groupes.lignes.map(g => [direLieu(g), g.stations.length, direEnseignes(g), Math.round(g.etendueKm * 100) * 10, g.axe ?? '—']) },
+      { title: 'Part des stations serrées par enseigne', columns: ['Enseigne', 'Stations serrées', 'Stations à position sûre', 'Part (%)'], rows: serrees.parEnseigne.map(e => [e.nom, e.serrees, e.total, pct(e.serrees, e.total)]) },
     ],
-    notes: ['Les stations fermées ou en projet ne comptent pas ; un état inconnu est compté comme présent.', 'Distances à vol d’oiseau. Une position à relever n’entre dans aucune distance.', ...noteStaroil(trous.horsCalcul)],
+    notes: ['Les stations fermées ou en projet ne comptent pas ; un état inconnu est compté comme présent.', 'Distances à vol d’oiseau. Une position à relever n’entre dans aucune distance.', 'Stations serrées : des distances, pas des infractions. Ni les dates d’ouverture ni le règlement de chaque commune ne sont connus.', ...noteStaroil(trous.horsCalcul)],
   }
 }

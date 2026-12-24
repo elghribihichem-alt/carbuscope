@@ -10,28 +10,12 @@ require.extensions['.ts'] = (module, file) => module._compile(ts.transpileModule
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, file)
 
-const { radarDraftKey, readChecklist, readFranchiseProgress } = require('../src/lib/radar/draft-storage.ts')
 const { createTenantClient } = require('../src/lib/tenant/prisma-scope.ts')
 let checks = 0
 function check(value, message) { assert.ok(value, message); checks++ }
 
 
 async function run() {
-
-  const actor = { id: 'user-a', tenantId: 'tenant-a', role: 'ADMIN' }
-  const key = radarDraftKey(actor, 'agil', 'feasibility', 'Tunis')
-  check(key !== radarDraftKey({ ...actor, tenantId: 'tenant-b' }, 'agil', 'feasibility', 'Tunis'), 'Tenant drafts separated')
-  check(key !== radarDraftKey({ ...actor, id: 'user-b' }, 'agil', 'feasibility', 'Tunis'), 'User drafts separated')
-  check(key !== radarDraftKey(actor, 'agil', 'feasibility', 'Sfax'), 'Governorate drafts separated')
-  check(key !== radarDraftKey(actor, 'agil', 'franchise-kit'), 'Draft purposes separated')
-  check(key === radarDraftKey(actor, 'shell', 'feasibility', 'Tunis'), 'UI brand cannot override signed tenant')
-  check(radarDraftKey(null, 'agil', 'franchise-kit') === null, 'Anonymous drafts disabled')
-  check(radarDraftKey({ ...actor, tenantId: null }, 'agil', 'franchise-kit') === null, 'Missing tenant disabled')
-  const admin = { ...actor, tenantId: null, role: 'SUPER_ADMIN' }
-  check(radarDraftKey(admin, 'agil', 'franchise-kit') !== radarDraftKey(admin, 'shell', 'franchise-kit'), 'Platform administrator contexts separated')
-  check(Object.keys(readChecklist({ a: { statut: 'CONFORME', note: 'Vu' }, b: { statut: 'INVALID', note: '' }, c: null })).join() === 'a', 'Malformed checklist entries discarded')
-  check(Object.keys(readFranchiseProgress({ a: true, b: 'true', c: false })).join() === 'a,c', 'Only boolean kit entries accepted')
-  check(Object.keys(readChecklist([])).length === 0 && Object.keys(readFranchiseProgress(null)).length === 0, 'Invalid stored containers safely reset')
 
   const settings = { ...process.env }
   for (const file of ['.env', '.env.local']) if (fs.existsSync(file)) Object.assign(settings, parseEnv(fs.readFileSync(file, 'utf8')))

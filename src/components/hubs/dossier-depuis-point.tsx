@@ -7,10 +7,10 @@ import { useNomLieu } from '@/components/territoire/lieux'
 import { codeGouvernorat } from '@/lib/territoire/gouvernorats'
 import { gouvernoratDeDelegation } from '@/lib/territoire/perimetre'
 import { GOVERNORATES, HUB_CORE_SERVICES, siteSchema, tunisToday, type SiteInput } from '@/lib/hubs-workspace'
-import type { FichePoint } from '@/lib/fiche-point-types'
+import type { Evaluation, FichePoint } from '@/lib/fiche-point-types'
 import styles from './point.module.css'
 
-const VERDICT: Record<FichePoint['verdict'], string> = { FAVORABLE: 'favorable', A_ETUDIER: 'à étudier', DEFAVORABLE: 'défavorable', INSUFFISANT: 'données insuffisantes' }
+const VERDICT: Record<Evaluation['verdict'], string> = { FAVORABLE: 'favorable', A_ETUDIER: 'à étudier', DEFAVORABLE: 'défavorable', INSUFFISANT: 'données insuffisantes' }
 
 /**
  * « Créer un dossier de hub » depuis un point évalué : enregistre le point comme site « Création de hub » de l'enseigne
@@ -20,7 +20,7 @@ export function DossierDepuisPoint({ fiche, nom, releve, onCreer }: {
   fiche: FichePoint; nom?: string; releve?: { source: string; date: string }
   onCreer: (values: SiteInput) => Promise<void>
 }) {
-  const lieu = useNomLieu()
+  const lieu = useNomLieu(), note = fiche.evaluation
   const gouv = useMemo(() => GOVERNORATES.find(g => codeGouvernorat(g) === (gouvernoratDeDelegation(fiche.territoire.delegationCode) ?? codeGouvernorat(fiche.territoire.gouvernorat))) ?? '', [fiche])
   const dateReleve = releve?.date && /^\d{4}-\d{2}-\d{2}$/.test(releve.date) && releve.date <= tunisToday() ? releve.date : tunisToday()
   const [ouvert, setOuvert] = useState(false), [busy, setBusy] = useState(false), [erreur, setErreur] = useState('')
@@ -38,7 +38,7 @@ export function DossierDepuisPoint({ fiche, nom, releve, onCreer }: {
       name: v.name, kind: 'NEW_BUILD', status: 'IDENTIFIED', governorate: v.governorate, delegation: gouvernoratDeDelegation(fiche.territoire.delegationCode) === codeGouvernorat(v.governorate) ? fiche.territoire.delegationCode ?? '' : '',
       address: v.address, lat: fiche.point.lat, lng: fiche.point.lng, services: [...HUB_CORE_SERVICES], surfaceM2: null, bays: null,
       sourceKind: v.sourceKind, source: v.source, observedOn: v.observedOn,
-      notes: `Simulateur : score hub ${fiche.score ?? '-'}/100 (${VERDICT[fiche.verdict]}), ${fiche.poidsAppliques} points de poids réels, calculé le ${new Date(fiche.calculeLe).toLocaleDateString('fr-FR')}.`,
+      notes: `Simulateur : score hub ${note?.score ?? '-'}/100 (${VERDICT[note?.verdict ?? 'INSUFFISANT']}), ${note?.poidsAppliques ?? 0} points de poids réels, calculé le ${new Date(fiche.calculeLe).toLocaleDateString('fr-FR')}.`,
     })
     if (!parsed.success) { setErreur(parsed.error.issues.map(i => i.message).join(' · ')); return }
     setBusy(true)
@@ -59,7 +59,7 @@ export function DossierDepuisPoint({ fiche, nom, releve, onCreer }: {
             <label className={styles.champ}>Date d’observation<input type="date" value={v.observedOn} max={tunisToday()} onChange={e => ch('observedOn', e.target.value)} required /></label>
           </div>
           <label className={styles.champ}>Source<input value={v.source} onChange={e => ch('source', e.target.value)} maxLength={300} required /></label>
-          <p className={styles.note}>Position : {fiche.point.lat.toFixed(6)}, {fiche.point.lng.toFixed(6)} · {fiche.territoire.delegation ?? 'hors délégation'} · score hub {fiche.score ?? '-'}/100, repris dans les notes du site.</p>
+          <p className={styles.note}>Position : {fiche.point.lat.toFixed(6)}, {fiche.point.lng.toFixed(6)} · {fiche.territoire.delegation ?? 'hors délégation'} · score hub {note?.score ?? '-'}/100, repris dans les notes du site.</p>
           {erreur && <p role="alert" className={styles.erreur}>{erreur}</p>}
           <DialogFooter><Button type="button" variant="ghost" onClick={() => setOuvert(false)} disabled={busy}>Annuler</Button>
             <Button type="submit" disabled={busy}>{busy ? <Loader2 className="animate-spin" aria-hidden /> : <FolderPlus aria-hidden />}Créer le site et le dossier</Button></DialogFooter>

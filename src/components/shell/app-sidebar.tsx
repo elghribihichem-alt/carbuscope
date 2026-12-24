@@ -90,7 +90,6 @@ export const NAV_DEFAULTS: Record<string, string> = {
   "shadow-settings": "access",
   superadmin: "overview",
   backoffice: "moderation",
-  implantation: "zones",
   // T54 — sous-navigation des 2 nouveaux modules du Portail enseigne.
   radar: "zones",
   hubs: "carte",
@@ -242,7 +241,6 @@ function useMenu(mode: Mode): MenuModel {
             saItem("missions", ClipboardList, t("sb.sa.missions")),
             saItem("report-programming", CalendarDays, t("sb.sa.reportProgramming")),
             saItem("demo", BarChart3, t("sb.sa.demo")),
-            saItem("radar", Radar, t("sb.sa.radar")),
             saItem("hubs", Wrench, t("sb.sa.hubs")),
             saItem("media", Megaphone, t("sb.sa.media")),
             saItem("ai", Bot, t("sb.sa.ai")),

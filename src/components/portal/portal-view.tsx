@@ -113,7 +113,7 @@ export function PortalView() {
         {/* T54-A2 — modules « Opportunity Radar » et « Mobility Hub Operations »
             (groupes dédiés de la sidebar ; sous-navigation via nav.radar / nav.hubs). */}
         <TabsContent value="radar" className="mt-0 space-y-4">
-          <RadarModule brandSlug={brandSlug} />
+          <RadarModule />
         </TabsContent>
         <TabsContent value="hubs" className="mt-0 space-y-4">
           <HubModule />

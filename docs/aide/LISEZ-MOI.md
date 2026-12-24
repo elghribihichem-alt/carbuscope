@@ -25,10 +25,10 @@ Ce dossier contient l'**aide destinée aux utilisateurs** de BLACK BARIL. Il est
 | [Tableau de bord](tableau-de-bord.md) | Pilotage › Tableau de bord | 2026-12-24 |
 | [Rapports](rapports.md) | Pilotage › Rapports | 2026-12-24 |
 | [Mes stations](mes-stations.md) | Réseau et expérience client › Mes stations | 2026-12-24 |
-| [Simulateurs d'implantation](simulateurs.md) | Mobility Hubs › Implanter un hub · Opportunity Radar › Simuler une station | 2026-12-15 |
+| [Simulateur de hub](simulateurs.md) | Mobility Hubs › Implanter un hub | 2026-12-24 |
 | [Missions terrain](missions.md) | Missions terrain › Équipes terrain › Intervenants terrain · application `/terrain` · inscription publique | 2026-12-19 |
 | [Noms des lieux](noms-des-lieux.md) | Administration › Noms des lieux | 2026-12-22 |
-| [Opportunity Radar : zones et scoring](radar.md) | Opportunity Radar › Zones blanches · Scoring des territoires | 2026-12-22 |
+| [Opportunity Radar](radar.md) | Territoires et développement › Opportunity Radar | 2026-12-24 |
 | [Situation des stations](situations.md) | Console › Réseau de stations › Situations · Mes stations | 2026-12-24 |
 | [Concurrence](concurrence.md) | Réseau et expérience client › Concurrence | 2026-12-24 |
 | [Trafic routier](trafic-routier.md) | Réseau et expérience client › Trafic routier · Console › Trafic routier | 2026-12-24 |

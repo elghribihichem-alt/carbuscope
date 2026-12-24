@@ -1,6 +1,7 @@
 'use client'
 /** Lot de points candidats (veille terrain) : lecture d'un classeur, modèle vierge, export des résultats. */
-import type { FichePoint } from './fiche-point-types'
+import { COTES } from './cote-route'
+import type { Evaluation, FichePoint } from './fiche-point-types'
 
 export const MAX_LOT = 100
 export type Candidat = {
@@ -82,27 +83,27 @@ export async function telechargerModeleLot() {
   XLSX.writeFile(wb, 'modele-lot-points-candidats.xlsx')
 }
 
-const VERDICT: Record<FichePoint['verdict'], string> = { FAVORABLE: 'Favorable', A_ETUDIER: 'À étudier', DEFAVORABLE: 'Défavorable', INSUFFISANT: 'Données insuffisantes' }
+const VERDICT: Record<Evaluation['verdict'], string> = { FAVORABLE: 'Favorable', A_ETUDIER: 'À étudier', DEFAVORABLE: 'Défavorable', INSUFFISANT: 'Données insuffisantes' }
 export async function exporterLot(candidats: Candidat[], objectif: 'hub' | 'station') {
   const XLSX = await import('xlsx')
-  const note = (f: FichePoint | undefined, cle: string) => f?.criteres.find(c => c.cle === cle)?.note ?? ''
+  const note = (f: FichePoint | undefined, cle: string) => f?.evaluation?.criteres.find(c => c.cle === cle)?.note ?? ''
   const lignes = candidats.map(c => {
-    const h = c[objectif]
+    const h = c[objectif], e = h?.evaluation
     return {
       'N°': c.id, Nom: c.nom, Latitude: c.lat, Longitude: c.lng, Source: c.source, 'Date du relevé': c.date, Remarque: c.remarque,
       Gouvernorat: h?.territoire.gouvernorat ?? '', Délégation: h?.territoire.delegation ?? '', Milieu: h?.territoire.milieu ?? '',
       'Population 3 km (estimée)': h?.population[1].habitants ?? '', 'Axe le plus proche': h?.axes[0] ? `${h.axes[0].code} · ${h.axes[0].distanceM} m` : 'aucun à 600 m',
       'Enseigne à 3 km': h?.stations[1].enseigne ?? '', 'Concurrentes à 3 km': h?.stations[1].concurrentes ?? '',
       'Concurrente la plus proche': h?.plusProcheConcurrente ? `${h.plusProcheConcurrente.enseigne} ${h.plusProcheConcurrente.nom} · ${h.plusProcheConcurrente.distanceKm} km` : '',
-      Score: h?.score ?? '', Verdict: h ? VERDICT[h.verdict] : '',
-      'Note population': note(h, 'population'), 'Note accès': note(h, 'acces'), [objectif === 'hub' ? 'Note synergie' : 'Note cannibalisation']: note(h, 'reseau'),
-      ...(objectif === 'hub' ? { 'Note éloignement hubs': note(h, 'hubs') } : { 'Note pression concurrente': note(h, 'concurrence'), 'Note hub de l’enseigne': note(h, 'hubs') }),
-      'Poids sur données réelles': h?.poidsAppliques ?? '', Alertes: [...c.alertes, ...(h?.avertissements ?? [])].join(' · '),
+      'Enseigne la plus proche': h?.plusProcheEnseigne ? `${h.plusProcheEnseigne.nom} · ${h.plusProcheEnseigne.distanceKm} km` : '',
+      ...(objectif === 'hub' ? { Score: e?.score ?? '', Verdict: e ? VERDICT[e.verdict] : '', 'Note population': note(h, 'population'), 'Note accès': note(h, 'acces'), 'Note synergie': note(h, 'reseau'), 'Note éloignement hubs': note(h, 'hubs'), 'Poids sur données réelles': e?.poidsAppliques ?? '' }
+        : { 'Même route': h?.route ? `${h.route.axe}${h.route.cote ? ` · ${COTES[h.route.cote]}` : ''}` : '', 'Stations sur la même route (10 km)': h?.route?.stations.length ?? '' }),
+      Alertes: [...c.alertes, ...(h?.avertissements ?? [])].join(' · '),
     }
   })
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(lignes), 'Résultats')
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Méthode'], ['Population : population 2024 des délégations répartie à la surface (estimation, en attendant la couche des cités).'], ['Stations : positions fiables seulement, en service ou état non établi.'], ['Garages : non relevés, exclus du score. Parc automobile : démonstration, jamais noté.'], [objectif === 'hub' ? 'Score hub : population 30, accès 20, synergie 20, concurrence services 20, éloignement hubs 10 ; critères non réels exclus, poids restants rééchelonnés.' : 'Score station : population 25, accès 25, cannibalisation 20, pression concurrente 20, hub de l’enseigne 10 ; critères non réels exclus, poids restants rééchelonnés.'], [`Calculé le ${new Date().toLocaleString('fr-FR')}`]]), 'Méthode')
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Méthode'], ['Population : population 2024 des délégations répartie à la surface (estimation, en attendant la couche des cités).'], ['Stations : positions fiables seulement, en service ou état non établi.'], ...(objectif === 'hub' ? [['Garages : non relevés, exclus du score. Parc automobile : démonstration, jamais noté.'], ['Score hub : population 30, accès 20, synergie 20, concurrence services 20, éloignement hubs 10 ; critères non réels exclus, poids restants rééchelonnés.']] : [['Aucune note : les mesures sont données telles quelles, l’enseigne juge.'], ['Même route : axe numéroté à 300 m ou moins ; stations du même axe à 10 km au plus à vol d’oiseau.']]), [`Calculé le ${new Date().toLocaleString('fr-FR')}`]]), 'Méthode')
   const d = new Date(), p = (n: number) => String(n).padStart(2, '0')
   XLSX.writeFile(wb, `lot-points-${objectif === 'hub' ? 'hubs' : 'stations'}-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}h${p(d.getMinutes())}.xlsx`)
 }

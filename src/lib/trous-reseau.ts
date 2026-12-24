@@ -13,7 +13,7 @@
  *
  * Ce que l'écran ne prétend pas : une délégation sans aucune station n'apparaît
  * pas ici (elle n'est connue que du référentiel administratif) ; c'est l'objet
- * des Zones blanches d'Opportunity Radar. Les comptes sont des nombres de
+ * de l'onglet Zones sans station d'Opportunity Radar. Les comptes sont des nombres de
  * stations, jamais des volumes de vente.
  *
  * Les stations sont celles déjà filtrées par l'écran Concurrence (territoire,

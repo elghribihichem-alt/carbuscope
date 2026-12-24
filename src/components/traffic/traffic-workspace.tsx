@@ -9,6 +9,7 @@ import { useLieux } from '@/components/territoire/lieux'
 import { Button } from '@/components/ui/button'
 import { analyserTrafic, axesConnus, couleurTrafic, NATURES, nombre, RAYON_COMPTAGE_KM, traficDeStation, TRANCHES,
   type Comptage, type EspaceTrafic, type FiltresTrafic, type LigneComptage, type Point, type StationTrafic } from '@/lib/comptages-routiers'
+import { distance } from '@/lib/stations-carte'
 import { BASEMAPS, type BasemapId } from '@/lib/map-basemaps'
 import { ComptageEditor, saisieDepuis, saisieVide, type Saisie } from './comptage-editor'
 import type { Choix, Couches } from './traffic-map'
@@ -152,7 +153,7 @@ function FicheComptage({ ligne: { comptage: c, stations, parStation }, enseigne,
       <p>{gouvernorat}{c.source && ` · ${c.source}`}</p>{c.note && <p className={styles.aide}>{c.note}</p>}
       {c.url && <a href={c.url} target="_blank" rel="noreferrer">Consulter la source <ArrowUpRight size={13} aria-hidden /></a>}
       <h3>Stations reliées</h3>
-      {stations.length ? <ul className={styles.liste}>{stations.map(({ station: s, km }) => <li key={s.id}><button type="button" onClick={() => voirStation(s)}><i style={{ background: s.brandColor }} /><span>{s.name}<small>{s.brandName}</small></span><b>{nombre(km, 1)} km</b></button></li>)}</ul>
+      {stations.length ? <ul className={styles.liste}>{stations.map(({ station: s, km }) => <li key={s.id}><button type="button" onClick={() => voirStation(s)}><i style={{ background: s.brandColor }} /><span>{s.name}<small>{s.brandName}</small></span><b>{distance(km)}</b></button></li>)}</ul>
         : <p className={styles.aide}>Aucune station en service sur {c.axe} à moins de {RAYON_COMPTAGE_KM} km.</p>}
       {(modifier || supprimer) && <div className={styles.actions}>{modifier && <Button size="sm" variant="outline" onClick={modifier}><Pencil aria-hidden />Modifier</Button>}{supprimer && <Button size="sm" variant="outline" onClick={supprimer}><Trash2 aria-hidden />Supprimer</Button>}</div>}
     </div></>
@@ -164,7 +165,7 @@ function FicheStation({ station: s, espace, gouvernorat, fermer, simuler }: { st
     <div className={styles.corps}><h3>Trafic par axe</h3>
       {s.aRelever ? <p className={styles.aide}>Position à relever : aucun comptage ne peut lui être relié.</p>
         : !trafic.length ? <p className={styles.aide}>Axe à renseigner dans la fiche de la station.</p>
-          : trafic.map(({ axe, valeurs }) => <div key={axe} className={styles.axe}><b>{axe}</b>{valeurs.length ? valeurs.map(({ comptage: c, km }) => <p key={c.id}>{nombre(c.vehicules)} véh./jour · {NATURES[c.nature]} {c.annee}, à {nombre(km, 1)} km</p>)
+          : trafic.map(({ axe, valeurs }) => <div key={axe} className={styles.axe}><b>{axe}</b>{valeurs.length ? valeurs.map(({ comptage: c, km }) => <p key={c.id}>{nombre(c.vehicules)} véh./jour · {NATURES[c.nature]} {c.annee}, à {distance(km)}</p>)
             : <p className={styles.aide}>Aucun comptage à moins de {RAYON_COMPTAGE_KM} km.</p>}</div>)}
       {simuler && <Button size="sm" variant="outline" onClick={simuler}><FlaskConical aria-hidden />Simuler un trafic ici</Button>}
     </div></>
