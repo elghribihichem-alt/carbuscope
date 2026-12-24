@@ -1,9 +1,11 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
 // CarbuScope — T54-B2 — GET /api/radar/indicators : indicateurs dérivés des
 // 24 gouvernorats (pouvoir d'achat + foncier, badge « est. »).
 // PATCH (Super Administration UNIQUEMENT) : { gouvernorat, kind:
 // "purchasing"|"land", …champs } — mise à jour ligne par ligne, estimated
 // reste true (les valeurs restent des estimations travaillées), updatedAt /
 // updatedBy tracés, audit journalisé (pattern des routes /api/super/*).
+import { withPlatformSession } from "@/lib/tenant/route-errors"
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { logAudit } from "@/lib/sa-server"
@@ -35,7 +37,7 @@ type LandDTO = {
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null)
 
-export async function GET() {
+async function matrixHandleGET() {
   const [purchasing, land] = await Promise.all([
     db.purchasingPower.findMany({ orderBy: { gouvernorat: "asc" } }),
     db.landIndicator.findMany({ orderBy: { gouvernorat: "asc" } }),
@@ -75,7 +77,7 @@ const num = (v: unknown): number | null => {
   return null
 }
 
-export async function PATCH(req: NextRequest) {
+async function matrixHandlePATCH(req: NextRequest) {
   const sa = await requireSuperAdmin()
   if (!sa.ok) {
     return NextResponse.json({ error: sa.error }, { status: sa.status })
@@ -107,13 +109,13 @@ export async function PATCH(req: NextRequest) {
         { status: 400 },
       )
     }
-    if (gdp !== null && gdp <= 0) {
+    if (body.gdpPerCapita !== undefined && body.gdpPerCapita !== null && (gdp === null || gdp <= 0)) {
       return NextResponse.json(
         { error: "PIB/habitant positif attendu (DT/an)." },
         { status: 400 },
       )
     }
-    if (income !== null && income <= 0) {
+    if (body.avgIncome !== undefined && body.avgIncome !== null && (income === null || income <= 0)) {
       return NextResponse.json(
         { error: "Revenu moyen positif attendu (DT/mois)." },
         { status: 400 },
@@ -171,7 +173,7 @@ export async function PATCH(req: NextRequest) {
         { status: 400 },
       )
     }
-    if (price !== null && price <= 0) {
+    if (body.pricePerM2 !== undefined && body.pricePerM2 !== null && (price === null || price <= 0)) {
       return NextResponse.json(
         { error: "Prix du m² positif attendu (DT/m²)." },
         { status: 400 },
@@ -210,3 +212,7 @@ export async function PATCH(req: NextRequest) {
     { status: 400 },
   )
 }
+
+export const GET=withMatrix(matrixHandleGET)
+
+export const PATCH=withPlatformSession(matrixHandlePATCH)

@@ -6,6 +6,7 @@
 // renseignées), top 5 des délégations par parc et répartition en camembert
 // Recharts (palette thémée useChartPalette — aucun bleu).
 
+import { BandeauDemonstration } from "@/components/demonstration/bandeau-demonstration"
 import { useMemo } from "react"
 import { Car, Info, PieChart as PieIcon, TrendingUp } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -41,6 +42,7 @@ export function DemographieParcDashboard({ delegations }: { delegations: Demogra
 
   return (
     <Card>
+      <div className="px-6 pt-4"><BandeauDemonstration jeux={['parc', 'cites']} /></div>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Car className="h-4 w-4 text-emerald-600" aria-hidden /> Parc automobile — vue nationale

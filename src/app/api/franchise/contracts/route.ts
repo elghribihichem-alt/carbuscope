@@ -1,3 +1,7 @@
+import {allows} from '@/lib/tenant/matrix-policy'
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
+import { withPlatformWritePolicy } from '@/lib/tenant/platform-write-route'
 // CarbuScope — T54-B3b — /api/franchise/contracts : contrats de franchise de
 // l'enseigne (saisie interne V1). Route STRICTEMENT ADDITIVE (schéma T54-A1
 // gelé) :
@@ -20,6 +24,7 @@ import {
   CONTRACT_STATUS_LABELS,
   FRANCHISE_WRITE_ROLES,
   nextContractReference,
+  lieuCandidat,
   resolveBrandSession,
 } from "../_lib"
 
@@ -36,14 +41,14 @@ type ContractRow = {
   durationYears: number
   signedAt: Date | null
   createdAt: Date
-  candidate: { id: string; fullName: string; gouvernorat: string; status: string }
+  candidate: { id: string; tenantId: string | null; fullName: string; gouvernorat: string; governorateCode: string | null; status: string }
 }
 
-const serialize = (c: ContractRow) => ({
+const serialize = async (c: ContractRow) => ({
   id: c.id,
   candidateId: c.candidateId,
   candidateName: c.candidate?.fullName ?? "",
-  candidateGouvernorat: c.candidate?.gouvernorat ?? "",
+  candidateGouvernorat: c.candidate ? (await lieuCandidat(c.candidate)).gouvernorat : "",
   candidateStatus: c.candidate?.status ?? "",
   brandSlug: c.brandSlug,
   reference: c.reference,
@@ -57,7 +62,7 @@ const serialize = (c: ContractRow) => ({
 
 /* ----------------------------- GET : liste ----------------------------- */
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const session = await resolveBrandSession(req.nextUrl.searchParams.get("brand"))
   if (!session.ok) {
     return NextResponse.json({ error: session.error }, { status: session.status })
@@ -67,25 +72,25 @@ export async function GET(req: NextRequest) {
     where: { brandSlug: session.brand },
     orderBy: [{ createdAt: "desc" }],
     include: {
-      candidate: { select: { id: true, fullName: true, gouvernorat: true, status: true } },
+      candidate: { select: { id: true, tenantId: true, fullName: true, gouvernorat: true, governorateCode: true, status: true } },
     },
   })
   return NextResponse.json({
     brand: session.brand,
-    contracts: rows.map(serialize),
+    contracts: await Promise.all(rows.map(serialize)),
   })
 }
 
 /* ----------------------------- POST : création ----------------------------- */
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null
   const brandParam = typeof body?.brandSlug === "string" ? body.brandSlug : null
   const session = await resolveBrandSession(brandParam)
   if (!session.ok) {
     return NextResponse.json({ error: session.error }, { status: session.status })
   }
-  if (!FRANCHISE_WRITE_ROLES.has(session.role)) {
+  if (!session.canWrite) {
     return NextResponse.json(
       { error: "Action réservée aux profils de développement réseau (admin, expansion, commercial, DG)." },
       { status: 403 },
@@ -153,7 +158,7 @@ export async function POST(req: NextRequest) {
       durationYears: durationRaw,
     },
     include: {
-      candidate: { select: { id: true, fullName: true, gouvernorat: true, status: true } },
+      candidate: { select: { id: true, tenantId: true, fullName: true, gouvernorat: true, governorateCode: true, status: true } },
     },
   })
 
@@ -166,12 +171,12 @@ export async function POST(req: NextRequest) {
     details: `droit d'entrée ${Math.round(entryFeeRaw).toLocaleString("fr-FR")} DT · royalties ${(Math.round(royaltyPctRaw * 10) / 10).toLocaleString("fr-FR")} % · ${durationRaw} ans`,
   })
 
-  return NextResponse.json({ contract: serialize(created) }, { status: 201 })
+  return NextResponse.json({ contract: await serialize(created) }, { status: 201 })
 }
 
 /* ----------------------------- PATCH : statut ----------------------------- */
 
-export async function PATCH(req: NextRequest) {
+async function handlePATCH(req: NextRequest) {
   const sessionUser = await getSessionUser()
   if (!sessionUser) {
     return NextResponse.json(
@@ -179,7 +184,7 @@ export async function PATCH(req: NextRequest) {
       { status: 401 },
     )
   }
-  if (!FRANCHISE_WRITE_ROLES.has(sessionUser.role)) {
+  if (!(sessionUser.matrix?allows(sessionUser.matrix,'radar','update'):FRANCHISE_WRITE_ROLES.has(sessionUser.role))) {
     return NextResponse.json(
       { error: "Action réservée aux profils de développement réseau (admin, expansion, commercial, DG)." },
       { status: 403 },
@@ -230,7 +235,7 @@ export async function PATCH(req: NextRequest) {
     where: { id },
     data: { status, signedAt },
     include: {
-      candidate: { select: { id: true, fullName: true, gouvernorat: true, status: true } },
+      candidate: { select: { id: true, tenantId: true, fullName: true, gouvernorat: true, governorateCode: true, status: true } },
     },
   })
 
@@ -243,5 +248,11 @@ export async function PATCH(req: NextRequest) {
     details: `${CONTRACT_STATUS_LABELS[existing.status] ?? existing.status} → ${CONTRACT_STATUS_LABELS[status] ?? status}${status === "SIGNED" ? " · signature horodatée" : ""}`,
   })
 
-  return NextResponse.json({ contract: serialize(updated) })
+  return NextResponse.json({ contract: await serialize(updated) })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))
+
+export const POST=withMatrix(withTenantErrors(withPlatformWritePolicy(handlePOST)))
+
+export const PATCH=withMatrix(withTenantErrors(withPlatformWritePolicy(handlePATCH)))

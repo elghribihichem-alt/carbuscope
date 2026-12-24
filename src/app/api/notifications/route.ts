@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import type { NotificationDTO } from "@/lib/types"
@@ -29,7 +31,7 @@ function serialize(n: NotificationRow): NotificationDTO {
   }
 }
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const brand = req.nextUrl.searchParams.get("brand")?.trim().toLowerCase() ?? ""
   if (!brand) {
     return NextResponse.json({ error: "Paramètre « brand » requis." }, { status: 400 })
@@ -52,7 +54,7 @@ export async function GET(req: NextRequest) {
   )
 }
 
-export async function PATCH(req: NextRequest) {
+async function handlePATCH(req: NextRequest) {
   let payload: { action?: string; brand?: string; id?: string }
   try {
     payload = await req.json()
@@ -86,3 +88,7 @@ export async function PATCH(req: NextRequest) {
     { status: 400 },
   )
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))
+
+export const PATCH=withMatrix(withTenantErrors(handlePATCH))

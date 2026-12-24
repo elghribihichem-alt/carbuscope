@@ -11,7 +11,7 @@
 
 import { useEffect } from "react"
 import { useAppStore, migrateMode, TAB_ACCESS, type Mode, type Tab } from "@/store/app-store"
-import { DEMO_ACCOUNTS_MAP } from "@/lib/demo-accounts"
+import { allows } from "@/lib/tenant/matrix-policy"
 
 const VALID_MODES: string[] = ["portail", "mobile", "superadmin"]
 const VALID_ESPACES: string[] = ["observatoire", "portail", "shadow", "backoffice", "agents"]
@@ -24,11 +24,12 @@ const LEGACY_ESPACES: Record<string, string> = {
   agents: "agents",
 }
 const VALID_TABS: string[] = [
-  "dashboard", "map", "stations", "competition", "calculators",
+  "dashboard", "map", "stations", "competition", "traffic", "calculators",
   "implantation", "prices", "veille", "reports", "demographie", "settings",
 ]
 
 interface DeepLinkState {
+  portail?: string
   mode?: Mode
   espace?: string
   tab?: Tab
@@ -42,6 +43,8 @@ function parseHash(): DeepLinkState {
   if (!raw.startsWith("#")) return {}
   const params = new URLSearchParams(raw.slice(1))
   const state: DeepLinkState = {}
+  const portalTab=params.get('portail')
+  if(portalTab&&['dashboard','stations','reviews','intelligence','terrain','api','radar','hubs','media','matrix','history','louages'].includes(portalTab))state.portail=portalTab
   const modeParam = params.get("mode") ?? undefined
   const espaceParam = params.get("espace") ?? undefined
   const tabParam = params.get("tab") ?? undefined
@@ -64,9 +67,10 @@ function parseHash(): DeepLinkState {
 }
 
 /** Hash canonique de l'état courant (déterministe — comparé avant écriture). */
-function buildHash(mode: Mode, espace: string, tab: Tab, station: string | null): string {
+function buildHash(mode: Mode, espace: string, tab: Tab, station: string | null,portalTab='dashboard'): string {
   const parts = [`mode=${mode}`]
   if (mode === "portail") parts.push(`espace=${espace}`)
+  if(mode==='portail'&&espace==='portail')parts.push(`portail=${encodeURIComponent(portalTab)}`)
   parts.push(`tab=${tab}`)
   if (station) parts.push(`station=${encodeURIComponent(station)}`)
   return `#${parts.join("&")}`
@@ -79,17 +83,22 @@ export function useDeepLinks() {
     const s = useAppStore.getState()
     const hash = parseHash()
     if (hash.mode) {
-      // Même garde que page.tsx : l'espace Super Admin est réservé au compte racine.
-      const isSuperAdmin = s.userId ? DEMO_ACCOUNTS_MAP[s.userId]?.isSuperAdmin === true : false
-      if (hash.mode !== "superadmin" || isSuperAdmin) s.setMode(hash.mode)
+      // La session du serveur fait foi : un espace que le compte n'a pas est ignoré. Avant la connexion (session
+      // absente), la console n'est pas demandée ; la connexion ouvre ensuite l'espace d'accueil du compte.
+      if (s.session ? s.session.spaces.includes(hash.mode) : hash.mode !== "superadmin") s.setMode(hash.mode)
     }
     if (hash.espace) s.setNav("espace", hash.espace)
-    // setTab n'applique pas TAB_ACCESS lui-même → vérification explicite ici.
-    if (hash.tab && TAB_ACCESS[hash.tab].includes(s.role)) s.setTab(hash.tab)
+    if(hash.portail)s.setNav('portail',hash.portail)
+    // Paramètres applique les mêmes droits Matrice que le menu Administration.
+    if (hash.tab === "settings") {
+      if (s.session?.role === "SUPER_ADMIN" || allows(s.session?.matrix, "settings")) s.setTab("settings")
+    } else if (hash.tab && TAB_ACCESS[hash.tab].includes(s.role)) {
+      s.setTab(hash.tab)
+    }
     if (hash.station) s.setFocusStation(hash.station)
 
     const after = useAppStore.getState()
-    history.replaceState(null, "", buildHash(after.mode, after.nav.espace ?? "observatoire", after.tab, after.focusStationCode))
+    history.replaceState(null, "", buildHash(after.mode, after.nav.espace ?? "observatoire", after.tab, after.focusStationCode,after.nav.portail))
     // Restauration unique au mount : lis l'état via getState, aucune dépendance.
   }, [])
 
@@ -97,11 +106,11 @@ export function useDeepLinks() {
   //    de page, aucune entrée history superflue à chaque changement d'onglet).
   useEffect(() => {
     const write = (s: { mode: Mode; tab: Tab; focusStationCode: string | null; nav: Record<string, string> }) => {
-      const next = buildHash(s.mode, s.nav.espace ?? "observatoire", s.tab, s.focusStationCode)
+      const next = buildHash(s.mode, s.nav.espace ?? "observatoire", s.tab, s.focusStationCode,s.nav.portail)
       if (window.location.hash !== next) history.replaceState(null, "", next)
     }
     return useAppStore.subscribe((s, prev) => {
-      if (s.mode !== prev.mode || s.tab !== prev.tab || s.focusStationCode !== prev.focusStationCode || s.nav.espace !== prev.nav.espace) {
+      if (s.mode !== prev.mode || s.tab !== prev.tab || s.focusStationCode !== prev.focusStationCode || s.nav.espace !== prev.nav.espace||s.nav.portail!==prev.nav.portail) {
         write(s)
       }
     })

@@ -1,3 +1,4 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
 // CarbuScope — T54-B2 — GET /api/radar/scoring : classement pondéré des 24
 // gouvernorats (5 critères 0-100, poids lus dans OpportunityConfig) + moteur
 // brut « engine » (le client recalcule les simulations what-if avec le même
@@ -6,10 +7,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { loadConfig, loadScoringInputs } from "../_lib"
 import { scoreGouvernorats, scoreDelegations } from "@/lib/radar/scoring"
+import { auditScoring } from '@/lib/radar/scoring-audit'
 
 export const dynamic = "force-dynamic"
 
-export async function GET(req: NextRequest) {
+async function matrixHandleGET(req: NextRequest) {
   const gouvernorat = req.nextUrl.searchParams.get("gouvernorat")?.trim() || null
 
   const [config, inputs] = await Promise.all([loadConfig(), loadScoringInputs()])
@@ -20,6 +22,8 @@ export async function GET(req: NextRequest) {
     threshold: config.thresholds,
     gouvernorats,
     engine: inputs,
+    assessment: auditScoring(inputs, config.weights),
+    methodology: { status: 'REVIEW', version: 'qualification-v1', updatedAt: config.updatedAt, note: 'Simulation indicative. Pondérations enregistrées conservées ; sources et méthode métier à valider.' },
     generatedAt: new Date().toISOString(),
   }
 
@@ -29,3 +33,5 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json(body)
 }
+
+export const GET=withMatrix(matrixHandleGET)

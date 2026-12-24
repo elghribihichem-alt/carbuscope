@@ -1,14 +1,5 @@
 'use client'
 
-// Super Administration — Vue d'ensemble : KPIs SaaS, renouvellements,
-// factures récentes et flux d'audit.
-// T52-R1 — enrichissement prudent : bannière d'alertes proactives en tête
-// (sa-overview-alertes), carte « Échéances & renouvellements » étendue aux
-// factures en retard (jours de retard + pastilles de risque), courbe MRR
-// 6 mois (sa-overview-mrr) et carte « Santé de la plateforme »
-// (sa-overview-sante). Les 6 KPIs, les cartes factures/audit et les boutons
-// de navigation interne restent strictement inchangés.
-
 import { useEffect, useState } from "react"
 import { Banknote, FileSignature, Receipt, AlertTriangle, UsersRound, Fuel, ArrowRight } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -26,6 +17,7 @@ import { SaOverviewSante } from "./sa-overview-sante"
 type SaasOverviewExt = SaasOverviewDTO & {
   overdueInvoices?: SaasInvoiceDTO[]
   mrrHistory?: { mois: string; mrr: number }[]
+  billing?: { month: string; billed: number; collected: number; billedCount: number; collectedCount: number; undatedPayments: number }
 }
 
 /** Pastille de risque d'une facture en retard (rouge au-delà de 30 j). */
@@ -63,7 +55,9 @@ export function SaOverview({ onNavigate }: { onNavigate?: (tab: string) => void 
     )
   }
 
-  const { kpis } = data
+  const { kpis, billing } = data
+  const period = billing && new Intl.DateTimeFormat("fr-TN", { month: "long", year: "numeric", timeZone: "Africa/Tunis" })
+    .format(new Date(billing.month + "-01T12:00:00Z"))
   const overdue = data.overdueInvoices ?? []
 
   return (
@@ -74,12 +68,18 @@ export function SaOverview({ onNavigate }: { onNavigate?: (tab: string) => void 
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <KpiCard
-          label="MRR"
+          label="MRR contractuel"
           value={fmtDT(kpis.mrr)}
           icon={Banknote}
           tone="success"
           sub={`ARR annualisé ${fmtDT(kpis.arr)}`}
         />
+        {billing && <>
+          <KpiCard label="Facturé ce mois-ci" value={fmtDT(billing.billed)} icon={Receipt} tone="info"
+            sub={`${billing.billedCount} facture(s) émise(s) · ${period}`} />
+          <KpiCard label="Encaissé ce mois-ci" value={fmtDT(billing.collected)} icon={Banknote} tone="success"
+            sub={`${billing.collectedCount} règlement(s) daté(s) · ${period}`} />
+        </>}
         <KpiCard
           label="Contrats actifs"
           value={kpis.activeContracts}
@@ -88,7 +88,7 @@ export function SaOverview({ onNavigate }: { onNavigate?: (tab: string) => void 
           sub={`${kpis.trials} essai en cours · ${kpis.suspended} suspendu`}
         />
         <KpiCard
-          label="Encaissement en attente"
+          label="Encours impayé"
           value={fmtDT(kpis.unpaidTotal)}
           icon={Receipt}
           tone={kpis.invoicesOverdue > 0 ? "danger" : "warning"}
@@ -114,6 +114,12 @@ export function SaOverview({ onNavigate }: { onNavigate?: (tab: string) => void 
           sub="Contrats actifs uniquement"
         />
       </div>
+
+      {!!billing?.undatedPayments && (
+        <p className="text-xs text-muted-foreground">
+          {billing.undatedPayments} facture(s) payée(s) sans date de règlement, hors total du mois.
+        </p>
+      )}
 
       {/* Grille responsive — grid-cols-1 explicite (minmax(0,1fr)) : sans base,
           la piste « auto » de la grille laissait déborder les cartes en 390 px. */}
@@ -167,7 +173,7 @@ export function SaOverview({ onNavigate }: { onNavigate?: (tab: string) => void 
                 const r = Math.abs(daysUntil(inv.dueAt))
                 return (
                   <div key={inv.id} className="flex items-center gap-3 rounded-lg border px-3 py-2">
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: r >= 30 ? "#dc2626" : "#d97706" }} aria-hidden />
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: r >= 30 ? "var(--bb-danger)" : "var(--bb-warning)" }} aria-hidden />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-mono text-xs font-semibold leading-tight">{inv.number}</p>
                       <p className="truncate text-xs text-muted-foreground">{inv.brandName} · échue le {fmtDate(inv.dueAt)}</p>
@@ -225,7 +231,7 @@ export function SaOverview({ onNavigate }: { onNavigate?: (tab: string) => void 
       {/* Tendance MRR + santé de la plateforme (T52-R1) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SaOverviewMrr history={data.mrrHistory ?? []} />
-        <SaOverviewSante />
+        <SaOverviewSante onOpen={() => nav("supervision")} />
       </div>
 
       {/* Flux d'audit */}

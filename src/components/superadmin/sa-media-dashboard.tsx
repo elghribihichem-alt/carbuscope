@@ -117,7 +117,7 @@ const DICT = {
 }
 
 // Couleurs graphiques (émeraude / ambre / terracotta / zinc — pas de bleu).
-const TECH_COLORS = ["#059669", "#d97706", "#b0563b", "#5f6f64", "#a1a1aa", "#3f6212"]
+const TECH_COLORS = ["var(--c-brown)", "var(--chart-8)", "var(--chart-6)", "var(--chart-7)", "var(--c-ink-ghost)", "var(--c-brown-deep)"]
 
 export function SaMediaDashboard() {
   const { t } = useSaMediaT(DICT)

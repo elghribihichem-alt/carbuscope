@@ -1,16 +1,5 @@
 'use client'
 
-// Super Administration — Vue d'ensemble : carte « Santé de la plateforme »
-// (T52-R1). Version compacte et vivante de l'ancien module sa-supervision.tsx
-// (code mort, miné pour ce composant) : relevé réel au chargement via
-// GET /api/super/supervision (réécrite en T52-R1 sur les modèles vivants) —
-// base de données (taille, lignes, latence), sonde des routes API, fraîcheur
-// des données métier et charge de modération. Les jobs planifiés du module
-// d'origine reposaient sur le modèle fantôme « JobPlateforme » (inexistant) :
-// aucune donnée réelle n'est disponible — besoin signalé à l'orchestrateur,
-// aucune donnée fabriquée ici.
-// Identité : emerald = sain, amber = à surveiller, red = dégradé — jamais de bleu.
-
 import { useCallback, useEffect, useState } from "react"
 import { Activity, Database, Gauge, HeartPulse, Inbox, RefreshCw, Timer } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -25,7 +14,7 @@ import { cn } from "@/lib/utils"
 interface SanteResponse {
   releveAt: string
   base: { fichier: string; tailleKo: number; nbTables: number; totalLignes: number; latenceMs: number }
-  api: { endpoints: { chemin: string; statut: string; latenceMs: number }[]; ok: number; total: number }
+  api: { configured: boolean; endpoints: { chemin: string; statut: string; latenceMs: number }[]; ok: number; total: number }
   fraicheur: {
     dernierPrixCarburantAt: string | null
     derniereContributionAt: string | null
@@ -84,7 +73,7 @@ function Ligne({ label, valeur, etat, title }: { label: string; valeur: string; 
 
 // ---------------------------------------------------------------- composant
 
-export function SaOverviewSante() {
+export function SaOverviewSante({ detailed = false, onOpen }: { detailed?: boolean; onOpen?: () => void }) {
   const [data, setData] = useState<SanteResponse | null>(null)
   const [echec, setEchec] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
@@ -106,7 +95,7 @@ export function SaOverviewSante() {
         if (e instanceof Error && e.name === "AbortError") return
         setEchec(true)
       })
-      .finally(() => setEnCours(false))
+      .finally(() => { if (!ac.signal.aborted) setEnCours(false) })
     return () => ac.abort()
   }, [reloadKey])
 
@@ -146,7 +135,7 @@ export function SaOverviewSante() {
 
   // ---- états dérivés (mêmes seuils pédagogiques que l'ancien module ④)
   const latenceEtat: Etat = base.latenceMs < 100 ? "ok" : base.latenceMs < 400 ? "watch" : "ko"
-  const apiEtat: Etat = api.ok === api.total ? "ok" : api.ok > 0 ? "watch" : "ko"
+  const apiEtat: Etat = !api.configured ? "watch" : api.ok === api.total ? "ok" : api.endpoints.some(e => e.statut !== "ERREUR") ? "watch" : "ko"
   const pireLatence = Math.max(...api.endpoints.map(e => e.latenceMs), 0)
   const joursPrix = joursDepuis(fraicheur.dernierPrixCarburantAt)
   const prixEtat: Etat = joursPrix === null ? "ko" : joursPrix <= 100 ? "ok" : joursPrix <= 190 ? "watch" : "ko"
@@ -157,11 +146,9 @@ export function SaOverviewSante() {
   const modEtat: Etat = charge.signalementsEnAttente === 0 ? "ok" : charge.signalementsEnAttente < 10 ? "watch" : "ko"
   const alertesEtat: Etat = charge.alertesCritiques === 0 ? "ok" : charge.alertesCritiques < 6 ? "watch" : "ko"
 
-  const global: Etat = [latenceEtat, apiEtat, prixEtat, contribEtat, auditEtat, modEtat, alertesEtat].includes("ko")
+  const global: Etat = [latenceEtat, apiEtat].includes("ko")
     ? "ko"
-    : [latenceEtat, apiEtat, prixEtat, contribEtat, auditEtat, modEtat, alertesEtat].includes("watch")
-      ? "watch"
-      : "ok"
+    : [latenceEtat, apiEtat].includes("watch") ? "watch" : "ok"
 
   const statutGlobal = global === "ok"
     ? { label: "Saine", className: PASTILLE.ok }
@@ -184,8 +171,9 @@ export function SaOverviewSante() {
             Santé de la plateforme
           </span>
           <span className="flex items-center gap-2">
+            {onOpen && <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={onOpen}>Supervision</Button>}
             <Badge variant="outline" className={cn("text-[10px]", statutGlobal.className)}>
-              {statutGlobal.label}
+              {!api.configured ? "Sondes API indisponibles" : statutGlobal.label}
             </Badge>
             <Button
               variant="ghost" size="sm"
@@ -215,8 +203,11 @@ export function SaOverviewSante() {
             <Activity className="h-3.5 w-3.5" aria-hidden /> Endpoints API
           </p>
           <ul className="space-y-1.5">
-            <Ligne label="Sonde au chargement" valeur={`${api.ok}/${api.total} en bonne santé`} etat={apiEtat} />
-            <Ligne label="Latence la plus haute" valeur={fmtDuree(pireLatence)} etat={pireLatence <= 400 ? "ok" : pireLatence <= 1000 ? "watch" : "ko"} />
+            <Ligne label="Sonde au chargement" valeur={api.configured ? `${api.ok}/${api.total} dans le seuil` : "Non configurée"} etat={apiEtat} />
+            {api.configured && <Ligne label="Latence la plus haute" valeur={fmtDuree(pireLatence)} etat={pireLatence <= 800 ? "ok" : "watch"} />}
+            {detailed && api.endpoints.map(path => <Ligne key={path.chemin} label={path.chemin}
+              valeur={path.statut === "ERREUR" ? "Échec" : fmtDuree(path.latenceMs)}
+              etat={path.statut === "ERREUR" ? "ko" : path.statut === "LENT" ? "watch" : "ok"} />)}
           </ul>
         </section>
         <section aria-label="Fraîcheur des données" className="space-y-2">
@@ -264,7 +255,7 @@ export function SaOverviewSante() {
         </section>
         <p className="col-span-full flex items-center gap-1.5 text-[11px] leading-snug text-muted-foreground sm:col-span-2">
           <Inbox className="h-3 w-3 shrink-0" aria-hidden />
-          Relevé en direct à chaque consultation — {fmtInt(base.totalLignes)} lignes mesurées sur {fmtInt(base.nbTables)} tables vivantes.
+          Relevé du {new Date(data.releveAt).toLocaleString("fr-FR", { timeZone: "Africa/Tunis" })} · Tunis.
         </p>
       </CardContent>
     </Card>

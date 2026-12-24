@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // GET /api/media/permissions — matrice enseigne × face (SA UNIQUEMENT).
 // Interface guidée SANS code brut : règles de visibilité par face + liste des
 // enseignes + groupes. L'édition passe par PATCH /permissions/[faceId].
@@ -9,7 +11,7 @@ import { db } from "@/lib/db"
 
 export const dynamic = "force-dynamic"
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
   const { ctx } = guard
@@ -50,3 +52,5 @@ export async function GET(req: NextRequest) {
   }
   return NextResponse.json(dto, { headers: { "Cache-Control": "no-store" } })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))

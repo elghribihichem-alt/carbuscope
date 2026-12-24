@@ -1,0 +1,181 @@
+/* ===========================================================================
+   BLACK BARIL — Couleurs. UN SEUL THÈME, UN SEUL BLOC.
+   ---------------------------------------------------------------------------
+   Ce fichier est l'unique endroit où une couleur est définie. Il n'existe
+   ni mode sombre, ni classe de thème, ni sélecteur : rien ne peut basculer,
+   donc rien ne peut se réveiller par erreur. Décision du 12/12/2026.
+
+   Historique, pour ne pas refaire les mêmes erreurs : le projet empilait cinq
+   thèmes (riviera, corporate, clair, light « Café », dark « Espresso ») et
+   trois vocabulaires de jetons. Les variables se redéfinissaient en boucle,
+   d'anciens thèmes se réactivaient quand une classe portait leur nom.
+   Archives : local-recovery/themes-20261211/.
+
+   RÈGLES
+   - Les composants n'écrivent jamais une couleur : ils utilisent un jeton.
+   - On ne redéfinit pas un --c-* ailleurs qu'ici, même localement.
+   - Les cinq couleurs d'enseigne (--enseigne-*, --chart-1 à 5) sont fixes pour
+     tous les tenants : une couleur suit l'entité, jamais le spectateur.
+   - Importé EN DERNIER dans layout.tsx.
+   =========================================================================== */
+
+:root {
+  --bb-ground: #f4f2ed;
+  --bb-surface: #ffffff;
+  --bb-raised: #ebe8e1;
+  --bb-line: #d5d0c5;
+  --bb-line-strong: #8d8a82;
+  --bb-ink: #14181f;
+  --bb-ink-muted: #545d68;
+  --bb-ink-faint: #6b7480;
+  --bb-brand: #0f7d8c;
+  --bb-brand-text: #0b6572;
+  /* Accent d'interface = cyan BLACK BARIL. L'ancien #4b3bd4 était l'indigo d'Agil : une couleur d'enseigne
+     n'a rien à faire dans le chrome (bouton « Se connecter », mentions de l'écran d'accès). */
+  --bb-accent: #0f7d8c;
+  --bb-signal: #c42a52;
+  --bb-success: #1d7a52;
+  --bb-warning: #8a5a08;
+  --bb-danger: #b3261e;
+
+  --enseigne-agil: #4b3bd4;
+  --enseigne-shell: #8a5a08;
+  --enseigne-total: #c42a52;
+  --enseigne-ola: #2a62c0;
+  --enseigne-staroil: #1d7a52;
+
+  --nature-declaratif: #2a62c0;
+  --nature-estimation: #8a5a08;
+  --nature-valeur-type: #545d68;
+  --nature-modelise: #c42a52;
+  --nature-verifie: #1d7a52;
+
+  --densite-1: #ddeff1;
+  --densite-2: #abd8de;
+  --densite-3: #6bb6c2;
+  --densite-4: #2f8d9c;
+  --densite-5: #0f7d8c;
+
+  --c-espresso: #000000;
+  --c-ink-deep: #080b10;
+  --c-ink-strong: #0f131a;
+  --c-ink: #14181f;
+  --c-ink-soft: #343c46;
+  --c-ink-muted: #545d68;
+  --c-ink-subtle: #626b76;
+  --c-ink-faint: #6b7480;
+  --c-ink-ghost: #8d96a1;
+  --c-placeholder: #a8b0b9;
+
+  --c-page: #f4f2ed;
+  --c-paper: #ffffff;
+  --c-card: #ffffff;
+  --c-surface: #ffffff;
+  --c-cream: #faf8f4;
+  --c-tint: #efece5;
+  --c-tint-2: #e6e2d9;
+  --c-tint-3: #dcd7cc;
+  --c-amber-tint: #fdf3df;
+  --c-amber-tint-2: #f8e8c7;
+
+  --c-line: #d5d0c5;
+  /* En-têtes de tableaux : bandeau sombre, lisible sur fond clair (contraste ≈ 13:1). */
+  --c-table-entete: #1f2a37;
+  --c-table-entete-texte: #f4f2ed;
+  --c-table-entete-filet: #33404f;
+  --c-line-2: #c6c0b3;
+  --c-line-3: #c2bcae;
+  --c-line-soft: #e8e4dc;
+  --c-line-faint: #f0ede7;
+  --c-amber-line: #e3cb95;
+  --c-amber-line-soft: #eedfb8;
+  --c-scroll: #bfb9ad;
+
+  --c-brown: #0f7d8c;
+  --c-brown-hover: #0b6572;
+  --c-brown-ink: #0b6572;
+  --c-brown-deep: #084f59;
+  --c-coffee: #0b6572;
+  --c-coffee-hover: #084f59;
+  --c-amber: #8a5a08;
+  --c-amber-deep: #6e4806;
+  --c-terra: #c42a52;
+  --c-terra-ink: #a62044;
+  --c-green: #1d7a52;
+  --c-green-hover: #166141;
+  --c-green-ink: #166141;
+  --c-green-strong: #0f4e34;
+  --c-taupe: #6b7480;
+
+  --c-tip-bg: #14181f;
+  --c-tip-text: #f4f2ed;
+  --c-landing-glow-1: rgba(75, 59, 212, 0.1);
+  --c-landing-glow-2: rgba(15, 125, 140, 0.08);
+
+  --chart-1: #4b3bd4;
+  --chart-2: #8a5a08;
+  --chart-3: #c42a52;
+  --chart-4: #2a62c0;
+  --chart-5: #1d7a52;
+  --chart-6: #7442ad;
+  --chart-7: #626b76;
+  --chart-8: #b35a1f;
+  --chart-axis: #545d68;
+  --chart-grid: #e8e4dc;
+  --chart-axisline: #c2bcae;
+  --chart-tooltip-bg: #ffffff;
+  --chart-tooltip-border: #c6c0b3;
+  --chart-cursor: rgba(75, 59, 212, 0.07);
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #14181f;
+  --sidebar-primary: #0f7d8c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #efece5;
+  --sidebar-accent-foreground: #14181f;
+  --sidebar-border: #d5d0c5;
+  --sidebar-ring: #0f7d8c;
+
+  --background: #f4f2ed;
+  --foreground: #14181f;
+  --card: #ffffff;
+  --card-foreground: #14181f;
+  --popover: #ffffff;
+  --popover-foreground: #14181f;
+  --primary: #0f7d8c;
+  --primary-foreground: #ffffff;
+  --secondary: #efece5;
+  --secondary-foreground: #14181f;
+  --muted: #efece5;
+  --muted-foreground: #545d68;
+  --accent: #e6e3f6;
+  --accent-foreground: #14181f;
+  --destructive: #b3261e;
+  --border: #d5d0c5;
+  --input: #c6c0b3;
+  --ring: #0f7d8c;
+}
+
+
+/* ===========================================================================
+   Crochet de palette par enseigne. À remplir quand le travail sera clôturé.
+   Un thème de tenant ne touche QUE le chrome : marque, accent, barre latérale.
+   Il ne touche jamais --enseigne-*, --chart-1 à 5, ni --nature-*.
+   Exemple, à ne pas activer tel quel :
+
+   [data-tenant='agil'] {
+     --bb-brand: #7b6cf6;
+     --c-brown: var(--bb-brand);
+     --primary: var(--bb-brand);
+     --sidebar-primary: var(--bb-brand-text);
+     --ring: var(--bb-brand);
+   }
+   =========================================================================== */
+
+/* — Correctif de lisibilité mesuré : --c-ink-faint donne 4,6:1 sur le fond
+     mais tombe à 4,4:1 sur une carte surélevée, sous le seuil WCAG AA. Les
+     petites étiquettes posées sur une carte prennent --c-ink-muted. — */
+.bb-card small,
+.bb-card .bb-legende {
+  color: var(--c-ink-muted);
+}

@@ -5,6 +5,7 @@
 // ratio véhicules/station, paliers par quartiles, score d'opportunité,
 // barres horizontales par palier et panneau de détail par gouvernorat.
 
+import { BandeauDemonstration } from "@/components/demonstration/bandeau-demonstration"
 import { useMemo, useState } from "react"
 import { Bar, BarChart, CartesianGrid, Cell, Tooltip, XAxis, YAxis } from "recharts"
 import { Car, MapPinPlus, Scale, Sparkles, TriangleAlert } from "lucide-react"
@@ -275,6 +276,7 @@ export function ZonesBlanches({ result }: { result: GovStatsResult }) {
 
   return (
     <div className="space-y-4">
+      <BandeauDemonstration jeux={['parc']} />
       {/* KPI de tête + meilleures opportunités */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard

@@ -40,6 +40,7 @@ export const AUDIT_KIND_META: Record<string, { label: string; className: string 
   IMPERSONATION: { label: "Prise de main", className: "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300" },
   SYSTEME: { label: "Système", className: "bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300" },
   AGENT_IA: { label: "Agent IA", className: "bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-400" },
+  MODERATION: { label: "Modération", className: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300" },
   DEMOGRAPHIE: { label: "Démographie", className: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300" },
 }
 
@@ -90,9 +91,16 @@ export interface SaasInvoiceDTO {
   amount: number
   status: string
   paidAt: string | null
-  // Relances d'échéance (T30)
+  // Compteurs historiques dont l’envoi ne peut pas être vérifié
   reminderCount: number
   lastReminderAt: string | null
+  reminder?: {
+    state: "PREPARED" | "SENT" | "FAILED" | "CLOSED"
+    recipient: string
+    preparedAt: string
+    changedAt: string
+    version: number
+  } | null
 }
 
 export interface SaasUserDTO {
@@ -305,6 +313,6 @@ export interface DemographicAccessDTO {
 /** Niveaux de visibilité du module (libellés FR du volet Paramétrage). */
 export const DEMOGRAPHIC_LEVELS: { value: DemographicAccessLevel; label: string; hint: string }[] = [
   { value: "GOUVERNORATS", label: "Gouvernorats", hint: "Vue des 24 gouvernorats (lecture des délégations masquée)" },
-  { value: "DELEGATIONS", label: "Gouvernorats + délégations", hint: "Vue complète : gouvernorats et 277 délégations" },
+  { value: "DELEGATIONS", label: "Gouvernorats + délégations", hint: "Vue complète : gouvernorats et délégations" },
   { value: "CITES", label: "Gouvernorats + délégations + cités", hint: "Vue complète : gouvernorats, délégations et cités (3ᵉ niveau)" },
 ]

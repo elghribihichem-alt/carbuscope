@@ -1,3 +1,4 @@
+import {withPlatformSession} from '@/lib/tenant/route-errors'
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { logAudit, serializePlan } from "@/lib/saas-server"
@@ -27,7 +28,7 @@ async function planStats(): Promise<Map<string, { contractsCount: number; contra
 
 // GET /api/super/plans — catalogue des plans tarifaires (trié par sortOrder)
 // avec stats dérivées : nombre de contrats par plan et MRR par plan (ACTIF).
-export async function GET() {
+async function platformGET() {
   const [plans, stats] = await Promise.all([
     db.saasPlan.findMany({ orderBy: { sortOrder: "asc" } }),
     planStats(),
@@ -42,7 +43,7 @@ export async function GET() {
 // PATCH /api/super/plans — édition d'un plan du catalogue
 // (body {id, monthlyFee?, seatsIncluded?, stationQuota?, features?}),
 // journalisée en audit SYSTEME avec les seuls champs réellement modifiés.
-export async function PATCH(req: NextRequest) {
+async function platformPATCH(req: NextRequest) {
   const body = await req.json().catch(() => null)
   if (!body || typeof body !== "object" || typeof body.id !== "string") {
     return NextResponse.json({ error: "Identifiant du plan requis" }, { status: 400 })
@@ -124,3 +125,7 @@ export async function PATCH(req: NextRequest) {
     plan: serializePlan(updated, stats.get(updated.code) ?? { contractsCount: 0, contractsActive: 0, mrr: 0 }),
   })
 }
+
+export const GET=withPlatformSession(platformGET)
+
+export const PATCH=withPlatformSession(platformPATCH)

@@ -1,3 +1,4 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic"
 // apparaître (ou non) l'onglet « Démographie » de l'utilisateur connecté
 // selon le paramétrage de visibilité défini par la Super Administration.
 
-export async function GET(req: NextRequest) {
+async function matrixHandleGET(req: NextRequest) {
   const email = req.nextUrl.searchParams.get("email")?.trim() ?? ""
   if (!email) {
     return NextResponse.json({ error: "Paramètre « email » requis" }, { status: 400 })
@@ -24,3 +25,5 @@ export async function GET(req: NextRequest) {
     },
   })
 }
+
+export const GET=withMatrix(matrixHandleGET)

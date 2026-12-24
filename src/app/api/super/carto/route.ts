@@ -1,3 +1,4 @@
+import {withPlatformSession} from '@/lib/tenant/route-errors'
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { logAudit } from "@/lib/saas-server"
@@ -48,7 +49,7 @@ function round4(v: number): number {
 
 // GET /api/super/carto — zone de couverture (valeurs par défaut si jamais
 // enregistrée : isDefault true, updatedAt null).
-export async function GET() {
+async function platformGET() {
   const row = await db.cartoBoundary.findUnique({ where: { id: BOUNDARY_ID } })
   if (!row) {
     return NextResponse.json({
@@ -70,7 +71,7 @@ export async function GET() {
 
 // POST /api/super/carto — enregistre la zone (upsert de la ligne unique),
 // validations FR strictes puis audit SYSTEME. Répond { boundary }.
-export async function POST(req: NextRequest) {
+async function platformPOST(req: NextRequest) {
   const body = await req.json().catch(() => null)
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Corps de requête invalide" }, { status: 400 })
@@ -150,3 +151,7 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ boundary: toDTO(row) })
 }
+
+export const GET=withPlatformSession(platformGET)
+
+export const POST=withPlatformSession(platformPOST)

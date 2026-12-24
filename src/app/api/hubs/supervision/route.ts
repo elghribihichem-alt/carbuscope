@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // CarbuScope — T54-Cb — GET /api/hubs/supervision : volet Super Admin
 // « Mobility Hub » de la console SA. Route STRICTEMENT ADDITIVE, lecture
 // seule (V1 : la SA n'édite pas les hubs — aucun PUT/PATCH ici, documenté).
@@ -26,7 +28,7 @@ const STAGES = ["PASSAGE", "VISITE", "SERVICE", "FIDELISE"] as const
 /** Arrondi 1 décimale (pourcentages servis bruts, formatés côté UI). */
 const r1 = (v: number) => Math.round(v * 10) / 10
 
-export async function GET(_req: NextRequest) {
+async function handleGET(_req: NextRequest) {
   const session = await getSessionUser()
   if (!session) {
     return NextResponse.json(
@@ -167,3 +169,5 @@ export async function GET(_req: NextRequest) {
     generatedAt: new Date().toISOString(),
   })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))

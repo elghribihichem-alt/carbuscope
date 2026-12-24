@@ -1,0 +1,34 @@
+# Aide BLACK BARIL — conventions
+
+Ce dossier contient l'**aide destinée aux utilisateurs** de BLACK BARIL. Il est distinct des autres fichiers de `docs/`, qui sont des notes de conception pour l'équipe.
+
+## Règles d'écriture
+
+- **Une page par module ou par outil**, nommée par son sujet : `simulateurs.md`, `concurrence-par-axe.md`…
+- **Elle s'adresse à l'utilisateur d'une enseigne**, pas au développeur. On ne nomme ni fichier, ni route, ni table.
+- **Chaque page suit le même plan :**
+  1. À quoi sert l'écran ;
+  2. Où le trouver (menu › onglet) ;
+  3. Comment s'en servir ;
+  4. D'où viennent les chiffres (source, date, qualité) ;
+  5. Comment le score est calculé ;
+  6. Limites connues ;
+  7. Questions fréquentes.
+- **La qualité des données est toujours dite.** Le statut s'écrit en toutes lettres : réel, estimé, démonstration ou indisponible.
+- **Une page est mise à jour dans la même session** que l'écran qu'elle décrit. Une aide en retard sur l'écran est fausse.
+- Elle est écrite en français. Les versions anglaise et arabe viendront à partir de ce texte.
+
+## Pages
+
+| Page | Écrans couverts | Mise à jour |
+|---|---|---|
+| [Simulateurs d'implantation](simulateurs.md) | Mobility Hubs › Implanter un hub · Opportunity Radar › Simuler une station | 2026-12-15 |
+| [Missions terrain](missions.md) | Missions terrain › Équipes terrain › Intervenants terrain · application `/terrain` · inscription publique | 2026-12-19 |
+| [Noms des lieux](noms-des-lieux.md) | Administration › Noms des lieux | 2026-12-22 |
+| [Opportunity Radar : zones et scoring](radar.md) | Opportunity Radar › Zones blanches · Scoring des territoires | 2026-12-22 |
+| [Stations écartées](stations-ecartees.md) | Console › Réseau de stations › Stations écartées | 2026-12-23 |
+| [Périmètres géographiques](perimetres.md) | Administration › Matrice › Profils et droits · Utilisateurs | 2026-12-19 |
+
+Les captures d'écran seront prises une fois les écrans finalisés. Elles iront dans `docs/aide/captures/`, nommées `<page>-<numéro>.png`, et seront appelées depuis la page.
+
+Plus tard, ces pages seront lisibles dans l'application : un bouton « ? » sur chaque écran ouvrira sa page d'aide.

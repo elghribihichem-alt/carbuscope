@@ -7,6 +7,7 @@ import {
   type AiTaskDTO, type DemographicAccessDTO, type DemographicCiteDTO, type DemographicDelegationDTO, type DemographicGouvernoratDTO, type SaasAuditDTO, type SaasContractDTO, type SaasInvoiceDTO, type SaasPlanDTO, type SaasUserDTO,
 } from "@/lib/saas"
 import { DEMO_ACCOUNTS } from "@/lib/demo-accounts"
+import { couleurEnseigne } from "@/lib/enseigne-couleurs"
 
 type ContractFull = Prisma.SaasContractGetPayload<{
   include: { invoices: true }
@@ -25,7 +26,7 @@ export function serializeContract(
     id: c.id,
     brandSlug: c.brandSlug,
     brandName: c.brandName,
-    color: c.color,
+    color: couleurEnseigne(c.brandSlug, c.color),
     plan: c.plan,
     status: c.status,
     startedAt: c.startedAt.toISOString(),
@@ -57,7 +58,7 @@ export function serializeInvoice(inv: InvoiceFull): SaasInvoiceDTO {
     contractId: inv.contractId,
     brandName: inv.contract.brandName,
     brandSlug: inv.contract.brandSlug,
-    color: inv.contract.color,
+    color: couleurEnseigne(inv.contract.brandSlug, inv.contract.color),
     issuedAt: inv.issuedAt.toISOString(),
     dueAt: inv.dueAt.toISOString(),
     amount: inv.amount,

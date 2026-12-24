@@ -1,5 +1,7 @@
+import {withPlatformSession} from '@/lib/tenant/route-errors'
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
+import { couleurEnseigne } from "@/lib/enseigne-couleurs"
 import { logAudit } from "@/lib/saas-server"
 import type { AiBrandSettingDTO } from "@/lib/saas"
 
@@ -12,7 +14,7 @@ export const dynamic = "force-dynamic"
 
 // GET /api/super/ai-agent-settings — enseignes clientes avec personnel et
 // états d'activation de l'agent IA (défaut false).
-export async function GET() {
+async function platformGET() {
   const [contracts, brandSettings, userSettings] = await Promise.all([
     db.saasContract.findMany({ orderBy: { brandName: "asc" } }),
     db.aiAgentBrandSetting.findMany(),
@@ -33,7 +35,7 @@ export async function GET() {
   const brands: AiBrandSettingDTO[] = contracts.map(c => ({
     brandSlug: c.brandSlug,
     brandName: c.brandName,
-    color: c.color,
+    color: couleurEnseigne(c.brandSlug, c.color),
     plan: c.plan,
     contractStatus: c.status,
     enabled: brandEnabled.get(c.brandSlug) ?? false,
@@ -52,7 +54,7 @@ export async function GET() {
 
 // POST /api/super/ai-agent-settings — bascule d'activation :
 // { scope: "brand" | "user", key, enabled, actor? } (upsert + audit AGENT_IA).
-export async function POST(req: NextRequest) {
+async function platformPOST(req: NextRequest) {
   const body = await req.json().catch(() => null)
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Corps de requête invalide" }, { status: 400 })
@@ -118,3 +120,7 @@ export async function POST(req: NextRequest) {
   })
   return NextResponse.json({ ok: true })
 }
+
+export const GET=withPlatformSession(platformGET)
+
+export const POST=withPlatformSession(platformPOST)

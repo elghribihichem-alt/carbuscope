@@ -2,7 +2,7 @@
 
 // T48-b — Super Administration · Sauvegardes de la base : historique DataViews
 // + KPIs (nombre, taille cumulée, dernier statut) + bouton « Sauvegarder
-// maintenant » (copie PHYSIQUE réelle de db/custom.db — taille et durée
+// maintenant » (archive PostgreSQL vérifiée — taille et durée
 // mesurées côté serveur) avec état de chargement et toast.
 // API : /api/super/sauvegardes (GET, POST).
 
@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button"
 import { DataViews, type DataViewColumn } from "@/components/ui/data-views"
 import { KpiCard } from "@/components/shell/kpi-card"
 import { useAppStore } from "@/store/app-store"
-import { hasPerm } from "@/lib/saas-perms"
 import { fmtDate, timeAgo } from "./sa-shared"
 import {
   AlertTriangle, CheckCircle2, Database, HardDriveDownload, Loader2, RefreshCw, ShieldCheck, XCircle,
@@ -28,7 +27,8 @@ interface SauvegardeDTO {
   label: string
   kind: string // MANUELLE | AUTOMATIQUE
   scope: string // COMPLETE | DONNEES | CONFIG
-  sizeMb: number
+  sizeMb?: number
+  available: boolean | null
   status: string // EN_COURS | TERMINEE | ECHEC
   durationMs: number
   by: string
@@ -42,7 +42,6 @@ interface SauvegardesResponse {
 
 // ---------------------------------------------------------------- métadonnées
 
-const MODULE = "sa.sauvegardes"
 
 const STATUT_META: Record<string, { label: string; className: string }> = {
   TERMINEE: { label: "Terminée", className: "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400" },
@@ -70,7 +69,7 @@ const fmtDuree = (ms: number): string => (ms >= 1000 ? `${(ms / 1000).toFixed(1)
 
 export function SaSauvegardes() {
   const session = useAppStore(s => s.session)
-  const readonly = !(session?.role === "SUPER_ADMIN" || hasPerm(session?.permissions, MODULE, 2))
+  const readonly = session?.platformCanWrite !== true
 
   const [data, setData] = useState<SauvegardesResponse | null>(null)
   const [loading, setLoading] = useState(false)
@@ -104,7 +103,7 @@ export function SaSauvegardes() {
       })
       const j = (await r.json().catch(() => ({}))) as { sauvegarde?: SauvegardeDTO; fichier?: string; error?: string }
       if (!r.ok || !j.sauvegarde) throw new Error(j.error ?? `Erreur HTTP ${r.status}`)
-      toast.success(`Sauvegarde terminée : ${fmtMo(j.sauvegarde.sizeMb)} copiés en ${fmtDuree(j.sauvegarde.durationMs)}`)
+      toast.success(`Sauvegarde terminée : ${fmtMo(j.sauvegarde.sizeMb ?? 0)} copiés en ${fmtDuree(j.sauvegarde.durationMs)}`)
       void load()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Échec de la sauvegarde manuelle")
@@ -147,8 +146,8 @@ export function SaSauvegardes() {
     },
     {
       key: "sizeMb", header: "Taille", align: "right",
-      render: s => <span className="whitespace-nowrap font-mono text-sm tabular-nums">{fmtMo(s.sizeMb)}</span>,
-      sortValue: s => s.sizeMb,
+      render: s => <span className="whitespace-nowrap font-mono text-sm tabular-nums">{s.sizeMb === undefined ? "—" : fmtMo(s.sizeMb)}</span>,
+      sortValue: s => s.sizeMb ?? 0,
     },
     {
       key: "durationMs", header: "Durée", align: "right", hideInCards: true,
@@ -164,7 +163,7 @@ export function SaSauvegardes() {
             {s.status === "TERMINEE" && <CheckCircle2 className="mr-1 h-3 w-3" aria-hidden />}
             {s.status === "ECHEC" && <XCircle className="mr-1 h-3 w-3" aria-hidden />}
             {s.status === "EN_COURS" && <Loader2 className="mr-1 h-3 w-3 animate-spin" aria-hidden />}
-            {meta.label}
+            {s.available === false ? "Archive indisponible" : meta.label}
           </Badge>
         )
       },
@@ -187,7 +186,7 @@ export function SaSauvegardes() {
               className="ml-auto h-7 gap-1.5"
               onClick={() => { void sauvegarderMaintenant() }}
               disabled={sauvegardant || readonly}
-              title={readonly ? "Lecture seule sur ce module" : "Copie physique de db/custom.db"}
+              title={readonly ? "Lecture seule sur ce module" : "Sauvegarde complète PostgreSQL"}
             >
               {sauvegardant ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <HardDriveDownload className="h-3.5 w-3.5" aria-hidden />}
               {sauvegardant ? "Sauvegarde en cours…" : "Sauvegarder maintenant"}
@@ -198,8 +197,7 @@ export function SaSauvegardes() {
             </Button>
           </CardTitle>
           <CardDescription>
-            Historique des copies de la base SQLite — automatiques (quotidiennes 02:30) et manuelles. Chaque
-            sauvegarde manuelle copie physiquement le fichier <span className="font-mono text-xs">db/custom.db</span>.
+            Suivi des 100 dernières exécutions. Une archive terminée est lisible par PostgreSQL et possède une empreinte SHA-256. L’essai de restauration est suivi dans les tâches.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -225,18 +223,18 @@ export function SaSauvegardes() {
                   sub={dernier ? `dernière : ${timeAgo(dernier.createdAt)}` : "aucune pour l’instant"}
                 />
                 <KpiCard
-                  label="Taille cumulée"
+                  label="Archives accessibles"
                   value={fmtMo(stats.tailleTotaleMb)}
                   icon={HardDriveDownload}
                   tone="default"
-                  sub="toutes copies confondues"
+                  sub="Taille des fichiers associés aux exécutions affichées"
                 />
                 <KpiCard
                   label="Dernier statut"
                   value={<Badge variant="outline" className={cn("text-[11px]", dernierMeta?.className)}>{stats.dernierStatut}</Badge>}
                   icon={stats.dernierStatut === "ECHEC" ? AlertTriangle : CheckCircle2}
                   tone={stats.dernierStatut === "ECHEC" ? "danger" : stats.dernierStatut === "TERMINEE" ? "success" : "default"}
-                  sub={dernier ? fmtMo(dernier.sizeMb) : undefined}
+                  sub={dernier?.sizeMb === undefined ? undefined : fmtMo(dernier.sizeMb)}
                 />
               </div>
               <DataViews
@@ -258,7 +256,7 @@ export function SaSauvegardes() {
               />
               {readonly && (
                 <p className="text-xs text-muted-foreground">
-                  Votre rôle est en lecture seule : le déclenchement des sauvegardes est réservé au niveau écriture.
+                  Une session autorisée en écriture est requise pour lancer une sauvegarde.
                 </p>
               )}
             </>

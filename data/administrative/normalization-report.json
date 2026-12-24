@@ -1,0 +1,105 @@
+{
+  "source": "tunisia-delegations.geojson",
+  "receivedOn": "2026-11-13",
+  "note": "Copies normalisées. Les géométries sont conservées. Les codes sont des identifiants source, sans certification de leur caractère officiel.",
+  "governorates": 24,
+  "delegations": 279,
+  "changes": [
+    {
+      "code": "TN-41",
+      "field": "District",
+      "before": "Centre Est",
+      "after": "Centre Ouest"
+    },
+    {
+      "code": "TN-42",
+      "field": "District",
+      "before": "Centre Est",
+      "after": "Centre Ouest"
+    },
+    {
+      "code": "TN-43",
+      "field": "District",
+      "before": "Centre Est",
+      "after": "Centre Ouest"
+    },
+    {
+      "code": "TN-51",
+      "field": "District",
+      "before": "Centre Ouest",
+      "after": "Centre Est"
+    },
+    {
+      "code": "TN-52",
+      "field": "District",
+      "before": "Centre Ouest",
+      "after": "Centre Est"
+    },
+    {
+      "code": "TN-53",
+      "field": "District",
+      "before": "Centre Ouest",
+      "after": "Centre Est"
+    },
+    {
+      "code": "TN-61",
+      "field": "District",
+      "before": "Centre Ouest",
+      "after": "Centre Est"
+    },
+    {
+      "code": "DIS-01-TN-11-DE-21",
+      "field": "Délégation FR",
+      "before": "Al Marsa",
+      "after": "La Marsa"
+    },
+    {
+      "name": "Medenine Sud",
+      "field": "Code Délégation",
+      "before": "DIS-05-TN-82-DE-0",
+      "after": "DIS-05-TN-82-DE-02"
+    },
+    {
+      "name": "Kébili Sud",
+      "field": "Code Délégation",
+      "before": "DIS-06-TN-72-DE-01",
+      "after": "DIS-06-TN-73-DE-01"
+    },
+    {
+      "name": "Kébili Nord",
+      "field": "Code Délégation",
+      "before": "DIS-06-TN-72-DE-02",
+      "after": "DIS-06-TN-73-DE-02"
+    },
+    {
+      "name": "Souk El Ahad",
+      "field": "Code Délégation",
+      "before": "DIS-06-TN-72-DE-03",
+      "after": "DIS-06-TN-73-DE-03"
+    },
+    {
+      "name": "Douz Nord",
+      "field": "Code Délégation",
+      "before": "DIS-06-TN-72-DE-04",
+      "after": "DIS-06-TN-73-DE-04"
+    },
+    {
+      "name": "Douz Sud",
+      "field": "Code Délégation",
+      "before": "DIS-06-TN-72-DE-05",
+      "after": "DIS-06-TN-73-DE-05"
+    },
+    {
+      "name": "El Faouar",
+      "field": "Code Délégation",
+      "before": "DIS-06-TN-72-DE-06",
+      "after": "DIS-06-TN-73-DE-06"
+    },
+    {
+      "name": "Rjim Maatoug",
+      "field": "Code Délégation",
+      "before": "DIS-06-TN-72-DE-07",
+      "after": "DIS-06-TN-73-DE-07"
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // PATCH /api/media/permissions/[faceId] — édition GUIDÉE des règles de
 // visibilité d'une face (SA) : mode PUBLIQUE / GRANULAIRE / EXCLUSIVE,
 // enseignes autorisées, interdictions (prioritaires), groupes, zones,
@@ -14,7 +16,7 @@ export const dynamic = "force-dynamic"
 const asStringArray = (v: unknown): string[] | undefined =>
   Array.isArray(v) && v.every(x => typeof x === "string") ? (v as string[]).slice(0, 30) : undefined
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ faceId: string }> }) {
+async function handlePATCH(req: NextRequest, { params }: { params: Promise<{ faceId: string }> }) {
   const { faceId } = await params
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
@@ -80,7 +82,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ fa
 }
 
 // POST — groupes d'enseignes : { groupName, brandSlugs } crée ou met à jour.
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
   const { ctx } = guard
@@ -102,3 +104,7 @@ export async function POST(req: NextRequest) {
   })
   return NextResponse.json({ ok: true })
 }
+
+export const PATCH=withMatrix(withTenantErrors(handlePATCH))
+
+export const POST=withMatrix(withTenantErrors(handlePOST))

@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { relayNotifications } from "@/lib/notif-relay"
@@ -36,7 +38,7 @@ function serialize(r: PriceRow): FuelPriceDTO {
   }
 }
 
-export async function GET() {
+async function handleGET() {
   const rows = (await db.fuelPrice.findMany({
     orderBy: [{ fuelType: "asc" }, { effectiveAt: "asc" }],
   })) as PriceRow[]
@@ -46,6 +48,7 @@ export async function GET() {
   const seen = new Map<string, PriceRow[]>()
 
   for (const r of rows) {
+    if (r.effectiveAt.getTime() > now) continue
     const arr = seen.get(r.fuelType) ?? []
     arr.push(r)
     seen.set(r.fuelType, arr)
@@ -104,7 +107,7 @@ const dateFr = (d: Date): string =>
 
 const signed = (n: number): string => (n > 0 ? `+${n}` : `${n}`)
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   let body: {
     fuelType?: string
     priceMillimes?: number
@@ -212,3 +215,7 @@ export async function POST(req: NextRequest) {
     { status: 201, headers: { "Cache-Control": "no-store" } }
   )
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))
+
+export const POST=withMatrix(withTenantErrors(handlePOST))

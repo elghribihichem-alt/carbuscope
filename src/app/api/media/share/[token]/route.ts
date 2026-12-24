@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // GET /api/media/share/[token] — LECTURE SEULE du rapport par lien signé
 // (30 jours, sans session). format=pdf (défaut) sert le PDF hébergé ;
 // format=json retourne le rapport (intégration).
@@ -6,11 +8,11 @@ import { NextRequest, NextResponse } from "next/server"
 import { json404, json403 } from "../../_lib"
 import { serializeSimulation } from "@/lib/media/engine"
 import { buildSimulationPdf } from "@/lib/media/report-pdf"
-import { db } from "@/lib/db"
+import { platformDb as db } from "@/lib/db"
 
 export const dynamic = "force-dynamic"
 
-export async function GET(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
+async function handleGET(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
   if (!/^[a-f0-9]{16,80}$/.test(token)) return json404("Lien invalide.")
 
@@ -42,3 +44,5 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     },
   })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))

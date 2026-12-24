@@ -1,16 +1,24 @@
 'use client'
+import {ModuleHeader} from '@/components/shell/module-page'
 
 // Super Administration (T33) — espace racine de pilotage SaaS de CarbuScope :
 // contrats des enseignes clientes, facturation, comptes utilisateurs, audit.
 // Accès réservé au compte super-administrateur (flag isSuperAdmin du compte démo).
 
 import { Tabs, TabsContent } from "@/components/ui/tabs"
-import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Crown, ShieldAlert } from "lucide-react"
+import { BarChart3, Bot, FileSignature, Fuel, Layers, LayoutDashboard, MapPinned, Megaphone, Radar, Receipt, ScrollText, Activity, UsersRound, Wrench, type LucideIcon } from "lucide-react"
+import { useI18n, type DictKey } from "@/lib/i18n"
 import { useAppStore } from "@/store/app-store"
-import { DEMO_ACCOUNTS_MAP } from "@/lib/demo-accounts"
 import { SaOverview } from "./sa-overview"
+import { SaSupervision } from "./sa-supervision"
+import { SaModules } from "./sa-modules"
+import { SaCitizen } from "./sa-citizen"
+import { SaTraffic } from "./sa-traffic"
+import { SaReportMonitoring } from "./sa-report-monitoring"
+import { SaMissions } from "./sa-missions"
+import { SaShadowPublications } from "./sa-shadow-publications"
+import { SaStations } from "./sa-stations"
 import { SaContracts } from "./sa-contracts"
 import { SaPlans } from "./sa-plans"
 import { SaInvoices } from "./sa-invoices"
@@ -23,50 +31,39 @@ import { SaRadar } from "./sa-radar"
 import { SaHubs } from "./sa-hubs"
 import { SaMedia } from "./sa-media"
 
+/**
+ * En-tête de chaque écran de la console : même titre que dans le menu. Les écrans absents de cette table
+ * (modules, citoyens, trafic, Shadow Market, missions, rapports programmés) portent leur propre en-tête.
+ */
+const ENTETES: Record<string, { icon: LucideIcon; titre: DictKey; description: string }> = {
+  overview: { icon: LayoutDashboard, titre: "sb.sa.overview", description: "Contrats, facturation, échéances et activité de la plateforme." },
+  contracts: { icon: FileSignature, titre: "sb.sa.contracts", description: "Enseignes clientes, offres souscrites, quotas et renouvellements." },
+  plans: { icon: Layers, titre: "sb.sa.plans", description: "Offres vendues aux enseignes et leurs limites." },
+  invoices: { icon: Receipt, titre: "sb.sa.invoices", description: "Factures, règlements et relances." },
+  users: { icon: UsersRound, titre: "sb.sa.users", description: "Comptes de toutes les enseignes et de la plateforme." },
+  supervision: { icon: Activity, titre: "sb.sa.supervision", description: "Santé de la plateforme, sauvegardes et qualité des référentiels." },
+  audit: { icon: ScrollText, titre: "sb.sa.audit", description: "Toutes les actions sensibles, avec leur auteur et leur date." },
+  stations: { icon: Fuel, titre: "sb.sa.stationNetwork", description: "Référentiel commun des stations et corrections proposées par les enseignes." },
+  demo: { icon: BarChart3, titre: "sb.sa.demo", description: "Population, urbanisation et parc automobile, par gouvernorat, délégation et cité." },
+  radar: { icon: Radar, titre: "sb.sa.radar", description: "Poids du scoring, seuils et indicateurs territoriaux." },
+  hubs: { icon: Wrench, titre: "sb.sa.hubs", description: "Suivi des centres de services et des études d’implantation." },
+  media: { icon: Megaphone, titre: "sb.sa.media", description: "Panneaux, propriétaires, permissions et audience." },
+  ai: { icon: Bot, titre: "sb.sa.ai", description: "Tâches de l’agent et activation par enseigne." },
+  carto: { icon: MapPinned, titre: "sb.sa.carto", description: "Zone de couverture des cartes de la plateforme." },
+}
+
 export function SuperAdminView() {
-  const userId = useAppStore(s => s.userId)
-  const account = userId ? DEMO_ACCOUNTS_MAP[userId] : null
+  const { t } = useI18n()
+  const account = useAppStore(s => s.session)
   // T46 — sous-navigation pilotée par la sidebar (store) : nav.superadmin ?? "overview"
   const setNav = useAppStore(s => s.setNav)
   const tab = useAppStore(s => s.nav.superadmin) ?? "overview"
   const setTab = (v: string) => setNav("superadmin", v)
+  const entete = ENTETES[tab]
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
-      {/* Bandeau racine */}
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-400">
-              <Crown className="h-5.5 w-5.5" aria-hidden />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg font-bold leading-tight">Super Administration — CarbuScope</h1>
-                <Badge
-                  variant="outline"
-                  className="border-teal-300 bg-teal-50 text-teal-700 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-400"
-                >
-                  Accès racine
-                </Badge>
-              </div>
-              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                Pilotage SaaS de la plateforme : contrats et abonnements des enseignes, facturation,
-                comptes utilisateurs et journal d&apos;audit des actions sensibles.
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-3 rounded-lg border bg-muted/40 px-4 py-3">
-              <ShieldAlert className="h-4 w-4 text-teal-700 dark:text-teal-400" aria-hidden />
-              <div className="text-sm">
-                <p className="font-semibold leading-none">{account?.name ?? "Super-admin"}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{account?.email ?? "—"}</p>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+    <div className="bb-module-page bb-platform-page space-y-4">
+      {entete && <ModuleHeader title={t(entete.titre)} category="Administration de la plateforme" icon={entete.icon} description={entete.description} actions={<><Badge variant="outline">Accès racine</Badge><span className="text-xs text-muted-foreground">{account?.name ?? 'Super-admin'}</span></>}/>}
 
       {/* Sections (9 — Démographie ajoutée en T35 après Utilisateurs, demande
           utilisateur Phase 4) — T46 : la sous-navigation est portée par la
@@ -74,6 +71,30 @@ export function SuperAdminView() {
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
         <TabsContent value="overview" className="mt-0 space-y-4">
           <SaOverview onNavigate={setTab} />
+        </TabsContent>
+        <TabsContent value="modules" className="mt-0 space-y-4">
+          <SaModules />
+        </TabsContent>
+        <TabsContent value="stations" className="mt-0 space-y-4">
+          <SaStations />
+        </TabsContent>
+        <TabsContent value="report-programming" className="mt-0 space-y-4">
+          <SaReportMonitoring />
+        </TabsContent>
+        <TabsContent value="missions" className="mt-0 space-y-4">
+          <SaMissions />
+        </TabsContent>
+        <TabsContent value="shadow" className="mt-0 space-y-4">
+          <SaShadowPublications />
+        </TabsContent>
+        <TabsContent value="traffic" className="mt-0 space-y-4">
+          <SaTraffic />
+        </TabsContent>
+        <TabsContent value="citizen" className="mt-0 space-y-4">
+          <SaCitizen />
+        </TabsContent>
+        <TabsContent value="supervision" className="mt-0 space-y-4">
+          <SaSupervision />
         </TabsContent>
         <TabsContent value="contracts" className="mt-0 space-y-4">
           <SaContracts />

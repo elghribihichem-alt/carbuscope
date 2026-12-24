@@ -25,6 +25,7 @@ import { DEMO_ACCOUNTS_MAP } from "@/lib/demo-accounts"
 import { fmtDT, PLAN_LABELS, CONTRACT_STATUS_META, type SaasContractDTO, type SaasPlanDTO, type SaasUserDTO } from "@/lib/saas"
 import { fmtDate, daysUntil } from "./sa-shared"
 import { SaConfirmDialog } from "./sa-confirm-dialog"
+import { SaOnboarding } from "./sa-onboarding"
 
 type Row = SaasContractDTO & { activeUsers: number }
 
@@ -680,6 +681,7 @@ export function SaContracts() {
   // T52-R2 : acteur d'audit = e-mail de la session V7 (repli ancien flux démo
   //  userId, puis « system ») — cohérent avec la journalisation sa-users.
   const session = useAppStore(s => s.session)
+  const platformCanWrite = session?.platformCanWrite ?? session?.platformMfa
   const actor = session?.email ?? (userId ? DEMO_ACCOUNTS_MAP[userId]?.email ?? "system" : "system")
   const [contracts, setContracts] = useState<SaasContractDTO[] | null>(null)
   const [users, setUsers] = useState<SaasUserDTO[] | null>(null)
@@ -688,6 +690,7 @@ export function SaContracts() {
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<Row | null>(null)
   const [creating, setCreating] = useState(false)
+  const [onboarding, setOnboarding] = useState(false)
   // Filtres & recherche (T52-R2)
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("TOUTES")
@@ -751,18 +754,18 @@ export function SaContracts() {
       const r = await fetch(`/api/super/contracts/${c.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status, actor }),
+        body: JSON.stringify({ status, expectedStatus: c.status }),
       })
-      if (!r.ok) throw new Error(await r.text())
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? 'Échec de la mise à jour du contrat.')
       const labels: Record<string, string> = { ACTIF: "réactivé", SUSPENDU: "suspendu", RESILIE: "résilié", ESSAI: "passé en essai" }
       toast.success(`Contrat ${c.brandName} ${labels[status] ?? status}`, {
         description: status === "SUSPENDU"
-          ? "Les comptes utilisateurs de l'enseigne ont été suspendus."
-          : "Les comptes utilisateurs ont été mis à jour.",
+          ? "L’accès à l’enseigne est suspendu et les sessions sont révoquées."
+          : "Les membres déjà autorisés peuvent se reconnecter.",
       })
       await reload()
-    } catch {
-      toast.error("Échec de la mise à jour du contrat.")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Échec de la mise à jour du contrat.")
     } finally {
       setBusyId(null)
     }
@@ -1079,6 +1082,7 @@ export function SaContracts() {
         }
         toolbarExtra={
           <div className="flex flex-wrap items-center gap-1.5">
+            <Button size="sm" disabled={!platformCanWrite} onClick={() => setOnboarding(true)}>Créer une enseigne</Button>
             <Button
               variant="outline"
               size="sm"
@@ -1106,6 +1110,8 @@ export function SaContracts() {
         }
       />
 
+      {!platformCanWrite && <p className="text-sm text-muted-foreground">Pour modifier la plateforme, activez la 2FA depuis votre compte puis reconnectez-vous.</p>}
+      <SaOnboarding open={onboarding} onClose={() => setOnboarding(false)} onCreated={reload} contracts={contracts ?? []}/>
       <ContractEditDialog
         contract={editing}
         actor={actor}
@@ -1155,13 +1161,13 @@ export function SaContracts() {
             </div>
             {statusAction.status === "SUSPENDU" ? (
               <ul className="mt-2 space-y-1 border-t pt-2 text-xs text-muted-foreground">
-                <li>• Les {statusAction.row.activeUsers} compte(s) utilisateur(s) actif(s) de l&apos;enseigne seront suspendus — accès à la plateforme refusé.</li>
+                <li>• L’accès à l’enseigne sera suspendu et les sessions ouvertes seront révoquées.</li>
                 <li>• Les factures émises sont conservées ; l&apos;encours impayé reste exigible ({fmtDT(statusAction.row.unpaidTotal)}).</li>
               </ul>
             ) : (
               <ul className="mt-2 space-y-1 border-t pt-2 text-xs text-muted-foreground">
-                <li>• Les comptes utilisateurs de l&apos;enseigne seront réactivés (accès restauré).</li>
-                <li>• La facturation mensuelle reprend au tarif contractuel.</li>
+                <li>• Les membres autorisés pourront se reconnecter avec leur compte.</li>
+                <li>• Le contrat repasse au statut actif.</li>
               </ul>
             )}
           </div>

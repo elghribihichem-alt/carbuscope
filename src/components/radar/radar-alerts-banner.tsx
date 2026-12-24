@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/shell/loading"
+import { useNomLieu } from "@/components/territoire/lieux"
 import { cn } from "@/lib/utils"
 import { useI18n } from "@/lib/i18n"
 
@@ -70,6 +71,7 @@ export function RadarAlertsBanner({
   onAcknowledge: (id: string, acknowledged: boolean) => Promise<boolean>
 }) {
   const { t } = useI18n()
+  const lieu = useNomLieu()
   const [open, setOpen] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
 
@@ -126,8 +128,8 @@ export function RadarAlertsBanner({
               Alertes du Radar — {unackCount} active{unackCount > 1 ? "s" : ""}
             </SheetTitle>
             <SheetDescription>
-              Zones détectées par la passe de scoring (idempotente) : opportunités fortes, zones blanches à fort
-              potentiel et signaux fonciers. Acquittez une alerte pour la retirer du bandeau.
+              Signaux conservés des calculs précédents, à requalifier. La détection automatique de nouveaux
+              signaux attend la validation de la méthode. Acquitter une alerte ne valide pas une implantation.
             </SheetDescription>
           </SheetHeader>
           <ul className="min-w-0 divide-y divide-[var(--c-line)] dark:divide-zinc-800">
@@ -148,7 +150,7 @@ export function RadarAlertsBanner({
                         <Badge variant="outline" className={cn("text-[11px]", meta.chip)}>
                           {meta.label}
                         </Badge>
-                        <span className="text-xs font-semibold">{a.gouvernorat}</span>
+                        <span className="text-xs font-semibold">{lieu.gouv(a.gouvernorat)}</span>
                         {a.acknowledged ? (
                           <Badge variant="outline" className="gap-1 text-[10px] text-emerald-700 dark:text-emerald-400">
                             <Check className="h-3 w-3" aria-hidden />
@@ -158,7 +160,7 @@ export function RadarAlertsBanner({
                           <span className={cn("h-1.5 w-1.5 rounded-full", meta.dot)} aria-label="Alerte non acquittée" />
                         )}
                       </div>
-                      <p className="mt-1 text-xs leading-snug text-muted-foreground">{a.message}</p>
+                      <p className="mt-1 text-xs leading-snug text-muted-foreground">{a.message.replaceAll(a.gouvernorat, lieu.gouv(a.gouvernorat))}</p>
                       <p className="mt-1 text-[10px] text-muted-foreground" title={a.createdAt}>
                         Détectée {relativeFr("fr", a.createdAt)}
                         {a.acknowledged && a.acknowledgedBy ? ` · acquittée par ${a.acknowledgedBy}` : ""}
@@ -178,8 +180,8 @@ export function RadarAlertsBanner({
                       }}
                       aria-label={
                         a.acknowledged
-                          ? `Désacquitter l'alerte ${a.gouvernorat}`
-                          : `Acquitter l'alerte ${a.gouvernorat}`
+                          ? `Désacquitter l'alerte ${lieu.gouv(a.gouvernorat)}`
+                          : `Acquitter l'alerte ${lieu.gouv(a.gouvernorat)}`
                       }
                     >
                       {a.acknowledged ? (

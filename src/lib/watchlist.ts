@@ -1,3 +1,5 @@
+import {getSessionUser} from '@/lib/auth'
+import {ownReviewStations} from '@/lib/tenant/reputation'
 import { db } from "@/lib/db"
 
 // Règle partagée « Surveillance des notes » (C.2.6+) — utilisée par :
@@ -30,6 +32,7 @@ export async function computeWatchlist(brandSlug: string): Promise<WatchEntry[]>
     },
   })
 
+  const actor=await getSessionUser(),effective=actor?new Map((await ownReviewStations(actor)).map(s=>[s.code,s])):new Map()
   const now = Date.now()
   const watchByStation = new Map<
     string,
@@ -41,8 +44,10 @@ export async function computeWatchlist(brandSlug: string): Promise<WatchEntry[]>
   >()
 
   for (const r of reviews) {
-    const entry = watchByStation.get(r.station.code) ?? {
-      name: r.station.name, gouvernorat: r.station.gouvernorat,
+    if(r.createdAt.getTime()>now||!Number.isFinite(r.rating)||r.rating<1||r.rating>5)continue
+    const current=effective.get(r.station.code)
+    const entry:NonNullable<ReturnType<typeof watchByStation.get>> = watchByStation.get(r.station.code) ?? {
+      name: current?.name??r.station.name, gouvernorat: current?.gouvernorat??r.station.gouvernorat,
       recent: [], older: [], low: null,
     }
     const isRecent = now - r.createdAt.getTime() <= RECENT_WIN

@@ -1,42 +1,43 @@
 'use client'
+import {stationFieldKnown,stationTrafficLabel} from '@/lib/station-source'
+import {flushSync} from 'react-dom'
+
+import {allows} from '@/lib/tenant/matrix-policy'
 
 // CarbuScope — Module A.4 « Mes stations » : gestion du parc propre de l'enseigne.
-// Sous-onglets (toutes / actives / rénovation / projet / sous tension), barre d'actions
+// Sous-onglets (toutes / actives / rénovation / projet / fermées / sous tension), barre d'actions
 // (recherche, gouvernorat, tri, ajouter, exports CSV/Excel/PDF), tableau responsive
 // avec en-tête sticky + pagination, fiche complète et éditeur en Dialog.
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import {
-  ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Eye, FileDown,
-  FileSpreadsheet, GitCompareArrows, MapPin, Pencil, Plus, Printer, Search, SearchX, X,
-} from "lucide-react"
+import { canManageStation } from "@/lib/station-permissions"
+import { StationRegisterView } from "./station-register-view"
+import { StationEtatDialog } from "./station-etat-dialog"
+import { calculerProximites, type ProximiteStation } from "@/lib/proximite-stations"
+import { codeGouvStation, dansDistrict, memeDelegation, memeGouvernorat, nomDelegStation, nomGouvStation } from "@/lib/territoire/station"
+import {StationStatistics} from './station-statistics'
+import type {StatisticsFilters} from '@/lib/station-statistics'
+import dynamic from 'next/dynamic'
+import {StationOverview} from './station-overview'
+import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog'
 import { toast } from "sonner"
 import { useAppStore } from "@/store/app-store"
 import type { StationDTO, StationStatus } from "@/lib/types"
 import { SERVICE_LABELS, STATUS_LABELS } from "@/lib/types"
 import { num } from "@/lib/chart"
-import { cn } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { StatusBadge } from "@/components/shell/badges"
 import { ErrorState, TabSkeleton } from "@/components/shell/loading"
-import { ServiceChips } from "./service-chip"
 import { StationCompareDialog, MAX_COMPARE_STATIONS } from "./station-compare-dialog"
 import { StationDetailDialog } from "./station-detail-dialog"
 import { StationFormDialog } from "./station-form-dialog"
-import { buildStationsCsv, downloadText, formatDateFr, normalizeFr, todayStamp } from "./station-utils"
+import { downloadText, formatDateFr, normalizeFr, todayStamp } from "./station-utils"
 
 const PAGE_SIZE = 20
 const TENSION_THRESHOLD = 1100 // trafic captif (véh./j) sous lequel une station active est « sous tension »
 const MAX_COMPARE = MAX_COMPARE_STATIONS // nombre maximal de stations comparables côte à côte
+const NetworkMapWorkspace = dynamic(() => import('./network-map-workspace').then(m => m.NetworkMapWorkspace), { ssr: false, loading: () => <TabSkeleton title="Chargement de la carte du réseau…" /> })
 
-type SubTabKey = "all" | "ACTIVE" | "RENOVATION" | "PROJECT" | "TENSION"
+type SubTabKey = "all" | "ACTIVE" | "RENOVATION" | "PROJECT" | "CLOSED" | "UNKNOWN" | "BRAND_CHANGE" | "TENSION"
 type SortKey =
   | "traffic-desc" | "traffic-asc"
   | "name-asc" | "name-desc"
@@ -45,18 +46,24 @@ type SortKey =
   | "rating-desc" | "rating-asc"
   | "code-asc" | "code-desc"
   | "status-asc" | "status-desc"
+  | "rival-asc" | "rival-desc"
 
 const SUB_TABS: { key: SubTabKey; label: string }[] = [
   { key: "all", label: "Toutes" },
+  { key: "UNKNOWN", label: "À établir" },
   { key: "ACTIVE", label: "Actives" },
   { key: "RENOVATION", label: "En rénovation" },
   { key: "PROJECT", label: "En projet" },
+  { key: "CLOSED", label: "Fermées" },
+  { key: "BRAND_CHANGE", label: "Changement d’enseigne" },
   { key: "TENSION", label: "Sous tension" },
 ]
 
 const SORT_SELECT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: "traffic-desc", label: "Trafic décroissant" },
-  { value: "traffic-asc", label: "Trafic croissant" },
+  { value: "status-asc", label: "État : à établir d’abord" },
+  { value: "gov-asc", label: "Gouvernorat (A → Z)" },
+  { value: "rival-asc", label: "Concurrent le plus proche" },
+  { value: "rival-desc", label: "Concurrent le plus éloigné" },
   { value: "name-asc", label: "Nom (A → Z)" },
   { value: "name-desc", label: "Nom (Z → A)" },
   { value: "verified-desc", label: "Vérification (récente)" },
@@ -64,16 +71,22 @@ const SORT_SELECT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: "rating-desc", label: "Note (décroissante)" },
   { value: "rating-asc", label: "Note (croissante)" },
   { value: "code-asc", label: "Code (A → Z)" },
+  { value: "traffic-desc", label: "Trafic décroissant" },
+  { value: "traffic-asc", label: "Trafic croissant" },
 ]
 
-const STATUS_ORDER: Record<string, number> = { ACTIVE: 0, RENOVATION: 1, PROJECT: 2, CLOSED: 3 }
+// L’état à établir passe en tête : c’est la file de travail du réseau.
+const STATUS_ORDER: Record<string, number> = { UNKNOWN: -1, ACTIVE: 0, RENOVATION: 1, PROJECT: 2, CLOSED: 3, BRAND_CHANGE: 4 }
+const statutEffectif = (s: StationDTO) => stationFieldKnown(s, "status") ? s.status : "UNKNOWN"
 
 const PRINT_CSS = `
 @media print {
   header, footer { display: none !important; }
-  #contenu > *:not(.cs-print-root) { display: none !important; }
+  #contenu > *:not(.cs-print-root):not(:has(.cs-print-root)) { display: none !important; }
+  .bb-module-tablist { display: none !important; }
   .cs-print-root > .cs-screen { display: none !important; }
   .cs-print-root > .cs-print { display: block !important; }
+  .cs-print-root > .cs-print-instruction { display: block !important; }
 }
 @page { size: A4 landscape; margin: 10mm; }
 `
@@ -88,85 +101,56 @@ function toggleSort(cur: SortKey, target: SortKey): SortKey {
   return cur.endsWith("-asc") ? (`${field}-desc` as SortKey) : (`${field}-asc` as SortKey)
 }
 
-function compareStations(a: StationDTO, b: StationDTO, sort: SortKey): number {
+function compareStations(a: StationDTO, b: StationDTO, sort: SortKey, proximites?: Map<string, ProximiteStation>): number {
   const field = sortField(sort)
   const mul = sort.endsWith("-asc") ? 1 : -1
   let r = 0
   if (field === "code") r = a.code.localeCompare(b.code, "fr")
   else if (field === "name") r = a.name.localeCompare(b.name, "fr")
-  else if (field === "gov") r = a.gouvernorat.localeCompare(b.gouvernorat, "fr") || a.delegation.localeCompare(b.delegation, "fr")
+  else if (field === "gov") r = nomGouvStation(a).localeCompare(nomGouvStation(b), "fr") || nomDelegStation(a).localeCompare(nomDelegStation(b), "fr")
   else if (field === "traffic") r = a.traffic - b.traffic
   else if (field === "verified") r = new Date(a.lastVerified).getTime() - new Date(b.lastVerified).getTime()
   else if (field === "rating") r = a.rating - b.rating
-  else if (field === "status") r = (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9)
+  else if (field === "status") r = (STATUS_ORDER[statutEffectif(a)] ?? 9) - (STATUS_ORDER[statutEffectif(b)] ?? 9) || nomGouvStation(a).localeCompare(nomGouvStation(b), "fr")
+  else if (field === "rival") r = (proximites?.get(a.id)?.concurrent?.distanceKm ?? Infinity) - (proximites?.get(b.id)?.concurrent?.distanceKm ?? Infinity) || 0
   if (r === 0) return a.code.localeCompare(b.code, "fr")
   return r * mul
 }
 
-function SortTh({
-  label, target, sort, onSort, className,
-}: {
-  label: string
-  target: SortKey
-  sort: SortKey
-  onSort: (k: SortKey) => void
-  className?: string
-}) {
-  const isActive = sortField(sort) === sortField(target)
-  const asc = sort.endsWith("-asc")
-  return (
-    <th scope="col" className={cn("h-10 whitespace-nowrap px-2 text-left align-middle font-medium", className)}>
-      <button
-        type="button"
-        onClick={() => onSort(target)}
-        className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        aria-label={`Trier par ${label}${isActive ? (asc ? " (croissant)" : " (décroissant)") : ""}`}
-      >
-        {label}
-        {isActive
-          ? (asc ? <ArrowUp className="h-3 w-3" aria-hidden /> : <ArrowDown className="h-3 w-3" aria-hidden />)
-          : <ArrowUpDown className="h-3 w-3 opacity-40" aria-hidden />}
-      </button>
-    </th>
-  )
-}
-
-function PlainTh({ label, className }: { label: string; className?: string }) {
-  return (
-    <th scope="col" className={cn("h-10 whitespace-nowrap px-2 text-left align-middle text-[11px] font-medium uppercase tracking-wide text-muted-foreground", className)}>
-      {label}
-    </th>
-  )
-}
-
-function TrafficCell({ station, maxTraffic }: { station: StationDTO; maxTraffic: number }) {
-  const pct = maxTraffic > 0 ? Math.min(100, Math.round((station.traffic / maxTraffic) * 100)) : 0
-  return (
-    <div className="flex items-center gap-2">
-      <span className="w-14 text-right font-medium tabular-nums">{num(station.traffic)}</span>
-      <div className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-        <div
-          className={cn("h-full rounded-full", station.status === "ACTIVE" && station.traffic < TENSION_THRESHOLD ? "bg-amber-500" : "bg-primary")}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-    </div>
-  )
-}
-
 export function StationsTab() {
-  const brandSlug = useAppStore((s) => s.brandSlug)
+  const selectedBrand = useAppStore(s=>s.brandSlug)
+  const session = useAppStore(s=>s.session)
+  const brandSlug = session?.role === 'SUPER_ADMIN' ? selectedBrand : session?.brandSlug ?? selectedBrand
+  const [scope,setScope] = useState<'own'|'all'|'competitors'>('own')
   const setTab = useAppStore((s) => s.setTab)
+  const globalTab=useAppStore(s=>s.tab)
+  const [statisticsVisible,setStatisticsVisible]=useState(false)
+  const representation = statisticsVisible?'statistics':globalTab==='map'?'map':'table'
+  const [analysisSubset,setAnalysisSubset]=useState<{ids:string[];label:string}|null>(null)
+  const locateRequest = useAppStore(s => s.nav['station-locate'])
+  const setNav = useAppStore(s => s.setNav)
+  const focusStationCode = useAppStore(s => s.focusStationCode)
   const setFocusStation = useAppStore((s) => s.setFocusStation)
 
   const [data, setData] = useState<{ brand: string; stations: StationDTO[] } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  const [printSnapshot,setPrintSnapshot]=useState<{rows:StationDTO[];brandName:string;status:string;governorate:string;search:string;date:string}|null>(null)
+  useEffect(()=>{const clear=()=>setPrintSnapshot(null);window.addEventListener('afterprint',clear);return()=>window.removeEventListener('afterprint',clear)},[])
+  useEffect(()=>{const refresh=()=>setReloadKey(k=>k+1);window.addEventListener('black-baril-stations-changed',refresh);return()=>window.removeEventListener('black-baril-stations-changed',refresh)},[])
 
   const [subTab, setSubTab] = useState<SubTabKey>("all")
   const [search, setSearch] = useState("")
   const [govFilter, setGovFilter] = useState("all")
-  const [sort, setSort] = useState<SortKey>("traffic-desc")
+  const [districtFilter,setDistrictFilter]=useState('all')
+  const [delegationFilter,setDelegationFilter]=useState('all')
+  const [roadFilter,setRoadFilter]=useState('all')
+  const [roadReferences,setRoadReferences]=useState<string[]>([])
+  const [districts,setDistricts]=useState<{id:string;name:string;gouvernorats:string[]}[]>([])
+  const [cardDetailId,setCardDetailId]=useState<string|null>(null)
+  const [category, setCategory] = useState('all')
+  const [service, setService] = useState('all')
+  const [sort, setSort] = useState<SortKey>("status-asc")
   const [page, setPage] = useState(0)
 
   const [detailId, setDetailId] = useState<string | null>(null)
@@ -174,22 +158,41 @@ export function StationsTab() {
   const [formStation, setFormStation] = useState<StationDTO | null>(null)
 
   // ---- Comparateur de stations (2 à 3) ----
-  const [compareIds, setCompareIds] = useState<string[]>([])
+  const [selection, setSelection] = useState<StationDTO[]>([])
   const [compareOpen, setCompareOpen] = useState(false)
+  const [etatStation, setEtatStation] = useState<StationDTO | null>(null)
+  const [fichesEnCours, setFichesEnCours] = useState(false)
 
   // ---- Chargement du parc de l'enseigne connectée ----
   useEffect(() => {
     const ctrl = new AbortController()
-    fetch(`/api/stations?brand=${encodeURIComponent(brandSlug)}&limit=400&sort=traffic`, { signal: ctrl.signal })
-      .then((res) => {
+    async function loadNetwork() {
+      const districtResponse=await fetch('/api/tenant/districts',{signal:ctrl.signal})
+      if(!districtResponse.ok)throw Error('Le découpage des districts ne peut pas être chargé.')
+      const districtData=await districtResponse.json()
+      if(!Array.isArray(districtData.districts))throw Error('Découpage territorial invalide.')
+      const roadResponse=await fetch('/api/tenant/road-references',{signal:ctrl.signal})
+      if(!roadResponse.ok)throw Error('Le référentiel routier ne peut pas être chargé.')
+      const roadData=await roadResponse.json()
+      if(!Array.isArray(roadData.references))throw Error('Référentiel routier invalide.')
+      const network: StationDTO[] = []
+      let total = Infinity
+      while (network.length < total) {
+        const res = await fetch(`/api/stations?limit=2200&offset=${network.length}&sort=traffic`, { signal: ctrl.signal })
         if (!res.ok) throw new Error(`Erreur ${res.status}`)
-        return res.json() as Promise<{ stations: StationDTO[] }>
-      })
-      .then((json) => {
-        setData({ brand: brandSlug, stations: json.stations ?? [] })
-        setError(null)
-      })
-      .catch((e: unknown) => {
+        const json = await res.json() as { stations: StationDTO[]; total: number }
+        if (!Array.isArray(json.stations) || !Number.isFinite(json.total)) throw new Error("Réponse du référentiel invalide")
+        total = json.total
+        if (json.stations.length === 0 && network.length < total) throw new Error("Chargement incomplet du réseau. Réessayez.")
+        network.push(...json.stations)
+      }
+      if (ctrl.signal.aborted) return
+      setData({ brand: brandSlug, stations: network })
+      setDistricts(districtData.districts)
+      setRoadReferences(roadData.references)
+      setError(null)
+    }
+    loadNetwork().catch((e: unknown) => {
         if (e instanceof Error && e.name === "AbortError") return
         setError(e instanceof Error ? e.message : "Erreur inconnue")
       })
@@ -197,24 +200,30 @@ export function StationsTab() {
   }, [brandSlug, reloadKey])
 
   // Données affichables : seulement si elles correspondent à l'enseigne courante (sinon → squelette)
-  const stations = data !== null && data.brand === brandSlug ? data.stations : null
-  const brandName = stations?.[0]?.brandName ?? brandSlug
+  const network = data !== null && data.brand === brandSlug ? data.stations : null
+  // Proximité calculée sur tout le référentiel chargé, quel que soit le périmètre affiché.
+  const proximites = useMemo(() => network === null ? new Map<string, ProximiteStation>() : calculerProximites(network), [network])
+  const stations = useMemo(()=>network===null?null:network.filter(station=>scope==='all'||(scope==='own'?station.brandSlug===brandSlug:station.brandSlug!==brandSlug)),[network,scope,brandSlug])
+  const ownBrandName = network?.find(station=>station.brandSlug===brandSlug)?.brandName ?? session?.brandName ?? brandSlug
+  const brandName = scope==='own'?ownBrandName:scope==='all'?'Toutes les enseignes':'Réseaux concurrents'
+  const scopes = [
+    {key:'own',label:'Mon enseigne',count:network?.filter(station=>station.brandSlug===brandSlug).length??0},
+    {key:'all',label:'Toutes les enseignes',count:network?.length??0},
+    {key:'competitors',label:'Concurrents uniquement',count:network?.filter(station=>station.brandSlug!==brandSlug).length??0},
+  ]
 
   // ---- Sélecteurs d'action ----
-  const locate = useCallback((code: string) => {
-    setFocusStation(code)
-    setTab("map")
-  }, [setFocusStation, setTab])
-
   const openCreate = useCallback(() => {
+    if (!canManageStation(session,brandSlug,'create')) return
     setFormStation(null)
     setFormOpen(true)
-  }, [])
+  }, [session,brandSlug])
 
   const openEdit = useCallback((s: StationDTO) => {
+    if (!canManageStation(session,s.brandSlug)) return
     setFormStation(s)
     setFormOpen(true)
-  }, [])
+  }, [session])
 
   const handleSaved = useCallback((station: StationDTO, created: boolean) => {
     // Fusion immédiate dans la liste affichée, puis resynchronisation en arrière-plan.
@@ -231,35 +240,80 @@ export function StationsTab() {
   // ---- Valeurs dérivées ----
   const govOptions = useMemo(() => {
     if (stations === null) return []
-    return Array.from(new Set(stations.map((s) => s.gouvernorat))).sort((a, b) => a.localeCompare(b, "fr"))
-  }, [stations])
+    const district=districts.find(d=>d.id===districtFilter)
+    if(districtFilter!=='all'&&!district)return []
+    // Référentiel territorial (R4c) : une option par CODE, libellée au nom de l'enseigne (« Béja » et « Beja » ne font plus deux lignes).
+    const parCode=new Map<string,string>()
+    for(const s of stations)if(!district||dansDistrict(s,district)){const c=codeGouvStation(s);if(c&&!parCode.has(c))parCode.set(c,nomGouvStation(s))}
+    return [...parCode].map(([value,label])=>({value,label})).sort((a,b)=>a.label.localeCompare(b.label,"fr"))
+  }, [stations,districts,districtFilter])
 
   const counts = useMemo(() => {
-    const base: Record<SubTabKey, number> = { all: 0, ACTIVE: 0, RENOVATION: 0, PROJECT: 0, TENSION: 0 }
+    const base: Record<SubTabKey, number> = { all: 0, ACTIVE: 0, RENOVATION: 0, PROJECT: 0, CLOSED: 0, UNKNOWN:0, BRAND_CHANGE: 0, TENSION: 0 }
     let closed = 0
     for (const s of stations ?? []) {
       base.all += 1
-      if (s.status === "ACTIVE") base.ACTIVE += 1
-      else if (s.status === "RENOVATION") base.RENOVATION += 1
-      else if (s.status === "PROJECT") base.PROJECT += 1
-      else closed += 1
-      if (s.status === "ACTIVE" && s.traffic < TENSION_THRESHOLD) base.TENSION += 1
+      const statut = statutEffectif(s)
+      if (statut === "ACTIVE") base.ACTIVE += 1
+      else if(statut === "UNKNOWN") base.UNKNOWN += 1
+      else if (statut === "RENOVATION") base.RENOVATION += 1
+      else if (statut === "PROJECT") base.PROJECT += 1
+      else if(statut === "CLOSED") closed += 1
+      else if(statut === "BRAND_CHANGE") base.BRAND_CHANGE += 1
+      if (s.status === "ACTIVE" && stationFieldKnown(s,"traffic") && s.traffic < TENSION_THRESHOLD) base.TENSION += 1
     }
     return { ...base, CLOSED: closed }
   }, [stations])
 
-  const effectiveGov = govFilter === "all" || govOptions.includes(govFilter) ? govFilter : "all"
+  const effectiveGov = govFilter === "all" || govOptions.some(o => o.value === govFilter) ? govFilter : "all"
+  const delegationOptions=useMemo(()=>{
+    const gouvs=new Set(govOptions.map(o=>o.value)),parCode=new Map<string,string>()
+    for(const s of stations??[]){const g=codeGouvStation(s);if(s.delegationCode&&g&&gouvs.has(g)&&(effectiveGov==='all'||g===effectiveGov)&&!parCode.has(s.delegationCode))parCode.set(s.delegationCode,effectiveGov==='all'?`${nomDelegStation(s)} · ${nomGouvStation(s)}`:nomDelegStation(s))}
+    return [...parCode].map(([value,label])=>({value,label})).sort((a,b)=>a.label.localeCompare(b.label,'fr'))
+  },[stations,govOptions,effectiveGov])
   const q = normalizeFr(search.trim())
+  const govLabel = govOptions.find(o => o.value === effectiveGov)?.label ?? effectiveGov
 
-  const filtered = useMemo(() => {
+  const baseFiltered = useMemo(() => {
     if (stations === null) return []
     let list = stations
-    if (subTab === "TENSION") list = list.filter((s) => s.status === "ACTIVE" && s.traffic < TENSION_THRESHOLD)
-    else if (subTab !== "all") list = list.filter((s) => s.status === (subTab as StationStatus))
-    if (effectiveGov !== "all") list = list.filter((s) => s.gouvernorat === effectiveGov)
-    if (q !== "") list = list.filter((s) => normalizeFr(`${s.name} ${s.code} ${s.gouvernorat} ${s.delegation} ${s.address}`).includes(q))
-    return [...list].sort((a, b) => compareStations(a, b, sort))
-  }, [stations, subTab, effectiveGov, q, sort])
+    const district=districts.find(d=>d.id===districtFilter)
+    if(district)list=list.filter(s=>dansDistrict(s,district))
+    if(delegationFilter!=='all')list=list.filter(s=>memeDelegation(s,delegationFilter))
+    if(roadFilter!=='all')list=list.filter(s=>roadFilter==='unassigned'?!s.roadLinks?.length:s.roadLinks?.some(link=>link.code===roadFilter))
+    if (subTab === "TENSION") list = list.filter((s) => s.status === "ACTIVE" && stationFieldKnown(s,"traffic") && s.traffic < TENSION_THRESHOLD)
+    else if (subTab !== "all") list = list.filter((s) => statutEffectif(s) === (subTab as StationStatus))
+    if (effectiveGov !== "all") list = list.filter((s) => memeGouvernorat(s, effectiveGov))
+    if (category !== 'all') list = list.filter(s => category === 'unrated' ? !s.classification : s.classification?.category === category)
+    if (service !== 'all') list = list.filter(s => s.services.includes(service))
+    if (q !== "") list = list.filter((s) => normalizeFr(`${s.name} ${s.brandName} ${s.code} ${nomGouvStation(s)} ${nomDelegStation(s)} ${s.gouvernorat} ${s.delegation} ${s.address}`).includes(q))
+    return [...list].sort((a, b) => compareStations(a, b, sort, proximites))
+  }, [stations, subTab, effectiveGov, q, sort, category, service,districts,districtFilter,delegationFilter,roadFilter,proximites])
+  const filtered=useMemo(()=>{if(!analysisSubset||representation==='statistics')return baseFiltered;const ids=new Set(analysisSubset.ids);return baseFiltered.filter(s=>ids.has(s.id))},[baseFiltered,analysisSubset,representation])
+  const statisticsFilters:StatisticsFilters={scope,status:subTab,search,district:districtFilter,governorate:effectiveGov,delegation:delegationFilter,category:category as StatisticsFilters['category'],service,road:roadFilter}
+  const applyStatisticsFilters=(f:StatisticsFilters)=>{setAnalysisSubset(null);setScope(f.scope);setSubTab(f.status);setSearch(f.search);setDistrictFilter(f.district);setGovFilter(f.governorate);setDelegationFilter(f.delegation);setCategory(f.category);setService(f.service);setRoadFilter(f.road);setPage(0)}
+
+  const locate = useCallback((code: string) => {
+    // A nearby station or a retained selection may be outside today's filters.
+    // An explicit "locate" must still reveal it, while ordinary view switching preserves filters.
+    if (!filtered.some(station=>station.code===code)) {
+      setScope('all');setSubTab('all');setSearch('');setGovFilter('all');setCategory('all');setService('all');setPage(0)
+      setDistrictFilter('all');setDelegationFilter('all');setRoadFilter('all')
+    }
+    setFocusStation(code)
+    setTab('map')
+  }, [filtered,setFocusStation,setTab])
+
+  // An explicit global search must reveal the chosen station, including a rival
+  // hidden by the register's current filters. Permissions remain server-scoped.
+  useEffect(() => {
+    if (!network || !locateRequest) return
+    const timer = setTimeout(() => {
+      if (network.some(station => station.code === locateRequest)) locate(locateRequest)
+      setNav('station-locate', '')
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [network, locateRequest, locate, setNav])
 
   const maxTraffic = useMemo(() => filtered.reduce((m, s) => Math.max(m, s.traffic), 1), [filtered])
 
@@ -267,66 +321,63 @@ export function StationsTab() {
   const safePage = Math.min(page, pageCount - 1)
   const paged = filtered.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE)
 
-  const sortValueInSelect = SORT_SELECT_OPTIONS.some((o) => o.value === sort) ? sort : ""
 
-  // ---- Exports ----
-  const doExportCsv = useCallback(() => {
-    if (filtered.length === 0) {
-      toast.error("Aucune station à exporter", { description: "Ajustez les filtres avant d'exporter." })
-      return
+  const canExport=session?.role==='SUPER_ADMIN'||allows(session?.matrix,'stations','export')
+  const requestExport=useCallback(async(rows:StationDTO[])=>{
+    const response=await fetch('/api/stations/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:rows.map(row=>row.id)})})
+    const result=await response.json()
+    if(!response.ok)throw new Error(result.error??'Export refusé.')
+    return result as {csv:string;count:number}
+  },[])
+  const exportRows=useCallback(async(rows:StationDTO[],extension:'csv'|'xlsx')=>{
+    try{
+      if(extension==='csv'){const result=await requestExport(rows);downloadText(result.csv,`black-baril-stations-${brandSlug}-${todayStamp()}.csv`,'text/csv');toast.success(`${result.count} stations exportées`);return}
+      const contexte=[brandName,`état : ${SUB_TABS.find(t=>t.key===subTab)?.label??'Toutes'}`,effectiveGov&&effectiveGov!=='all'?`gouvernorat : ${govLabel}`:'',search.trim()?`recherche « ${search.trim()} »`:'',rows.length!==filtered.length?`sélection de ${rows.length} station(s)`:''].filter(Boolean).join(' · ')
+      const response=await fetch('/api/stations/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:rows.map(row=>row.id),format:'xlsx',contexte})})
+      if(!response.ok){const body=await response.json();throw Error(body.error??'Export refusé.')}
+      const url=URL.createObjectURL(await response.blob()),link=document.createElement('a');link.href=url;link.download=`black-baril-stations-${brandSlug}-${todayStamp()}.xlsx`;link.click();window.setTimeout(()=>URL.revokeObjectURL(url),2000);toast.success(`${response.headers.get('X-Export-Count')??rows.length} stations exportées`)
+    }catch(error){toast.error(error instanceof Error?error.message:'Export impossible.')}
+  },[requestExport,brandSlug,brandName,subTab,effectiveGov,search,filtered])
+  const doExportCsv=useCallback(()=>{void exportRows(filtered,'csv')},[exportRows,filtered])
+  const doExportExcel=useCallback(()=>{void exportRows(filtered,'xlsx')},[exportRows,filtered])
+  const doExportPdf=useCallback(()=>{void requestExport(filtered).then(()=>{
+    flushSync(()=>setPrintSnapshot({rows:[...filtered],brandName,status:SUB_TABS.find(t=>t.key===subTab)?.label??'Toutes',governorate:effectiveGov,search:search.trim(),date:new Date().toISOString()}))
+    window.print()
+  }).catch(error=>{setPrintSnapshot(null);toast.error(error instanceof Error?error.message:'Impression refusée.')})},[requestExport,filtered,brandName,subTab,effectiveGov,search])
+  useEffect(()=>{
+    const printShortcut=(event:KeyboardEvent)=>{
+      if(representation==='statistics'||compareOpen)return
+      if((event.ctrlKey||event.metaKey)&&!event.altKey&&event.key.toLowerCase()==='p'){
+        event.preventDefault();if(event.repeat)return
+        if(canExport&&filtered.length)doExportPdf()
+        else toast.error(canExport?'Aucune station à imprimer.':'Votre profil ne permet pas cet export.')
+      }
     }
-    downloadText(buildStationsCsv(filtered), `carbuscope-stations-${brandSlug}-${todayStamp()}.csv`, "text/csv")
-    toast.success("Export CSV généré", { description: `${filtered.length} stations exportées (séparateur « ; », UTF-8).` })
-  }, [filtered, brandSlug])
-
-  const doExportExcel = useCallback(() => {
-    if (filtered.length === 0) {
-      toast.error("Aucune station à exporter", { description: "Ajustez les filtres avant d'exporter." })
-      return
-    }
-    downloadText(buildStationsCsv(filtered), `carbuscope-stations-${brandSlug}-${todayStamp()}.xls`, "application/vnd.ms-excel")
-    toast.info("Export Excel généré", {
-      description: "Fichier .xls au contenu CSV (UTF-8, séparateur « ; ») — s'ouvre directement dans Excel ou LibreOffice.",
-    })
-  }, [filtered, brandSlug])
-
-  const doExportPdf = useCallback(() => {
-    if (filtered.length === 0) {
-      toast.error("Aucune station à imprimer", { description: "Ajustez les filtres avant d'exporter." })
-      return
-    }
-    toast.info("Impression de la liste", { description: "Choisissez « Enregistrer au format PDF » dans la boîte d'impression." })
-    window.setTimeout(() => window.print(), 500)
-  }, [filtered])
+    window.addEventListener('keydown',printShortcut)
+    return()=>window.removeEventListener('keydown',printShortcut)
+  },[canExport,filtered.length,doExportPdf,representation,compareOpen])
 
   const resetFilters = useCallback(() => {
+    setAnalysisSubset(null)
     setSubTab("all")
     setSearch("")
     setGovFilter("all")
+    setDistrictFilter('all');setDelegationFilter('all');setRoadFilter('all')
+    setCategory('all')
+    setService('all')
     setPage(0)
   }, [])
 
-  // ---- Comparateur : sélection de 2 à 3 stations ----
-  const toggleCompare = useCallback((s: StationDTO) => {
-    if (compareIds.includes(s.id)) {
-      setCompareIds(compareIds.filter((x) => x !== s.id))
-      return
-    }
-    if (compareIds.length >= MAX_COMPARE) {
-      const lastId = compareIds[compareIds.length - 1]
-      const lastName = stations?.find((x) => x.id === lastId)?.name ?? "une station"
-      toast.info(`Maximum ${MAX_COMPARE} stations en comparaison`, {
-        description: `Retirez « ${lastName} » avant d'en ajouter une autre.`,
-      })
-      return
-    }
-    setCompareIds([...compareIds, s.id])
-  }, [compareIds, stations])
+  // Sélection multiple pour export ; le comparateur conserve sa limite de trois.
+  const toggleCompare = useCallback((station: StationDTO) => {
+    setSelection(previous => previous.some(s => s.id === station.id)
+      ? previous.filter(s => s.id !== station.id)
+      : [...previous, station])
+  }, [])
 
-  const compareSelection = useMemo(() => {
-    if (stations === null) return []
-    return stations.filter((s) => compareIds.includes(s.id))
-  }, [stations, compareIds])
+  const compareSelection = useMemo(() => selection.map(selected =>
+    stations?.find(s => s.id === selected.id) ?? selected), [selection, stations])
+  const compareIds = compareSelection.map(s => s.id)
 
   const onSortClick = useCallback((target: SortKey) => {
     setPage(0)
@@ -341,342 +392,97 @@ export function StationsTab() {
     return <ErrorState message={`Impossible de charger le parc ${brandSlug} : ${error}`} retry={() => setReloadKey((k) => k + 1)} />
   }
 
-  const subTabLabel = SUB_TABS.find((t) => t.key === subTab)?.label ?? "Toutes"
-
   return (
     <div className="cs-print-root">
       <style>{PRINT_CSS}</style>
 
-      <div className="cs-screen space-y-4 p-4 md:p-6">
-        {/* En-tête */}
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight sm:text-xl">Mes stations</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Parc {brandName} · {counts.all} stations
-            {counts.CLOSED > 0 ? ` (dont ${counts.CLOSED} fermée${counts.CLOSED > 1 ? "s" : ""})` : ""} —
-            fiches, vérification et suivi du trafic captif.
-          </p>
-        </div>
-
-        {/* Barre d'actions */}
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-          <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(0) }}
-              placeholder="Rechercher (nom, code, ville, adresse)…"
-              className="pl-9 pr-9"
-              aria-label="Rechercher une station"
-              inputMode="search"
-            />
-            {search !== "" && (
-              <button
-                type="button"
-                onClick={() => { setSearch(""); setPage(0) }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                aria-label="Effacer la recherche"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden />
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Select value={effectiveGov} onValueChange={(v) => { setGovFilter(v); setPage(0) }}>
-              <SelectTrigger className="h-9 w-[168px]" aria-label="Filtrer par gouvernorat">
-                <SelectValue placeholder="Gouvernorat" />
-              </SelectTrigger>
-              <SelectContent className="max-h-72">
-                <SelectItem value="all">Tous les gouvernorats</SelectItem>
-                {govOptions.map((g) => (
-                  <SelectItem key={g} value={g}>{g}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select value={sortValueInSelect} onValueChange={(v) => { setSort(v as SortKey); setPage(0) }}>
-              <SelectTrigger className="h-9 w-[200px]" aria-label="Trier la liste">
-                <SelectValue placeholder="Tri personnalisé" />
-              </SelectTrigger>
-              <SelectContent>
-                {SORT_SELECT_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Button size="sm" className="gap-1.5" onClick={openCreate}>
-              <Plus className="h-4 w-4" aria-hidden />
-              Ajouter une station
-            </Button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 xl:ml-auto">
-            <Button variant="outline" size="sm" className="gap-1.5" onClick={doExportCsv}>
-              <FileDown className="h-4 w-4" aria-hidden />
-              Exporter CSV
-            </Button>
-            <Button variant="outline" size="sm" className="gap-1.5" onClick={doExportExcel}>
-              <FileSpreadsheet className="h-4 w-4" aria-hidden />
-              Exporter Excel
-            </Button>
-            <Button variant="outline" size="sm" className="gap-1.5" onClick={doExportPdf}>
-              <Printer className="h-4 w-4" aria-hidden />
-              Exporter PDF
-            </Button>
-            <Button
-              variant="outline" size="sm" className="gap-1.5"
-              disabled={compareIds.length < 2}
-              onClick={() => setCompareOpen(true)}
-              title={compareIds.length < 2 ? "Sélectionnez au moins 2 stations à comparer" : `Comparer ${compareIds.length} stations`}
-            >
-              <GitCompareArrows className="h-4 w-4" aria-hidden />
-              Comparer {compareIds.length > 0 ? `(${compareIds.length}/${MAX_COMPARE})` : ""}
-            </Button>
-          </div>
-        </div>
-
-        {/* Sous-onglets (A.4.1) */}
-        <Tabs value={subTab} onValueChange={(v) => { setSubTab(v as SubTabKey); setPage(0) }}>
-          <TabsList className="grid h-auto w-full grid-cols-3 gap-1 p-1 sm:grid-cols-5">
-            {SUB_TABS.map((t) => (
-              <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2 py-1.5 text-xs sm:text-[13px]">
-                <span className="truncate">{t.label}</span>
-                <span className="rounded-full bg-muted px-1.5 py-px text-[10px] font-semibold tabular-nums text-muted-foreground">
-                  {counts[t.key]}
-                </span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-
-        {/* Contenu */}
-        {filtered.length === 0 ? (
-          <Card>
-            <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                <SearchX className="h-6 w-6" aria-hidden />
-              </div>
-              <div>
-                <p className="font-semibold">Aucune station ne correspond à vos filtres</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Ajustez la recherche, le gouvernorat ou le sous-onglet « {subTabLabel} ».
-                </p>
-              </div>
-              <Button variant="outline" size="sm" onClick={resetFilters}>Réinitialiser les filtres</Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <>
-            {/* Tableau (desktop) */}
-            <div className="hidden overflow-hidden rounded-xl border md:block">
-              <ScrollArea className="max-h-[520px]">
-                <table className="w-full text-sm">
-                  <thead className="sticky top-0 z-10 bg-background">
-                    <tr className="border-b">
-                      <PlainTh label="Comparer" className="w-[64px]" />
-                      <SortTh label="ID" target="code-asc" sort={sort} onSort={onSortClick} className="w-[104px]" />
-                      <SortTh label="Nom" target="name-asc" sort={sort} onSort={onSortClick} />
-                      <SortTh label="Gouvernorat" target="gov-asc" sort={sort} onSort={onSortClick} className="w-[150px]" />
-                      <PlainTh label="Services" className="w-[168px]" />
-                      <SortTh label="Trafic captif" target="traffic-desc" sort={sort} onSort={onSortClick} className="w-[150px]" />
-                      <SortTh label="Statut" target="status-asc" sort={sort} onSort={onSortClick} className="w-[118px]" />
-                      <SortTh label="Vérification" target="verified-desc" sort={sort} onSort={onSortClick} className="w-[150px]" />
-                      <PlainTh label="Actions" className="w-[122px] text-right" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paged.map((s) => (
-                      <tr key={s.id} className="border-b transition-colors last:border-0 hover:bg-muted/40">
-                        <td className="px-2 py-2 align-middle">
-                          <Checkbox
-                            checked={compareIds.includes(s.id)}
-                            onCheckedChange={() => toggleCompare(s)}
-                            aria-label={`Comparer ${s.name}`}
-                            title="Ajouter au comparateur"
-                          />
-                        </td>
-                        <td className="px-2 py-2 align-middle font-mono text-xs text-muted-foreground">{s.code}</td>
-                        <td className="max-w-[300px] px-2 py-2 align-middle">
-                          <div className="flex items-center gap-2">
-                            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: s.brandColor }} aria-hidden />
-                            <button
-                              type="button"
-                              onClick={() => setDetailId(s.id)}
-                              className="max-w-[190px] truncate text-left font-medium hover:underline focus-visible:underline"
-                              title={`Voir la fiche — ${s.name}`}
-                            >
-                              {s.name}
-                            </button>
-                            <StatusBadge status={s.status} />
-                          </div>
-                        </td>
-                        <td className="px-2 py-2 align-middle">
-                          <p className="text-[13px] font-medium leading-tight">{s.gouvernorat}</p>
-                          <p className="text-[11px] leading-tight text-muted-foreground">{s.delegation}</p>
-                        </td>
-                        <td className="px-2 py-2 align-middle">
-                          <ServiceChips services={s.services} max={4} />
-                        </td>
-                        <td className="px-2 py-2 align-middle">
-                          <TrafficCell station={s} maxTraffic={maxTraffic} />
-                        </td>
-                        <td className="px-2 py-2 align-middle">
-                          <StatusBadge status={s.status} />
-                        </td>
-                        <td className="px-2 py-2 align-middle">
-                          <p className="text-[13px] leading-tight">{formatDateFr(s.lastVerified)}</p>
-                          <p className="max-w-[130px] truncate text-[11px] leading-tight text-muted-foreground" title={s.verifiedBy}>
-                            {s.verifiedBy || "—"}
-                          </p>
-                        </td>
-                        <td className="px-2 py-2 align-middle">
-                          <div className="flex items-center justify-end gap-0.5">
-                            <Button
-                              variant="ghost" size="icon" className="h-8 w-8"
-                              onClick={() => setDetailId(s.id)}
-                              title="Voir la fiche"
-                              aria-label={`Voir la fiche de ${s.name}`}
-                            >
-                              <Eye className="h-4 w-4" aria-hidden />
-                            </Button>
-                            <Button
-                              variant="ghost" size="icon" className="h-8 w-8"
-                              onClick={() => openEdit(s)}
-                              title="Modifier la fiche"
-                              aria-label={`Modifier ${s.name}`}
-                            >
-                              <Pencil className="h-4 w-4" aria-hidden />
-                            </Button>
-                            <Button
-                              variant="ghost" size="icon" className="h-8 w-8"
-                              onClick={() => locate(s.code)}
-                              title="Voir sur la carte"
-                              aria-label={`Voir ${s.name} sur la carte`}
-                            >
-                              <MapPin className="h-4 w-4" aria-hidden />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </ScrollArea>
-            </div>
-
-            {/* Cartes empilées (mobile) */}
-            <div className="space-y-3 md:hidden">
-              {paged.map((s) => (
-                <Card key={s.id} className="p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <Checkbox
-                        checked={compareIds.includes(s.id)}
-                        onCheckedChange={() => toggleCompare(s)}
-                        aria-label={`Comparer ${s.name}`}
-                        className="mt-0.5"
-                      />
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: s.brandColor }} aria-hidden />
-                      <button
-                        type="button"
-                        onClick={() => setDetailId(s.id)}
-                        className="min-w-0 truncate text-left font-semibold hover:underline"
-                        title={`Voir la fiche — ${s.name}`}
-                      >
-                        {s.name}
-                      </button>
-                    </div>
-                    <StatusBadge status={s.status} />
-                  </div>
-                  <p className="mt-1.5 text-xs text-muted-foreground">
-                    <span className="font-mono">{s.code}</span> · {s.gouvernorat} — {s.delegation}
-                  </p>
-                  <div className="mt-2">
-                    <ServiceChips services={s.services} max={4} />
-                  </div>
-                  <div className="mt-2.5 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold tabular-nums">{num(s.traffic)}</span>
-                      <span className="text-[11px] text-muted-foreground">véh./j</span>
-                      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-                        <div
-                          className={cn("h-full rounded-full", s.status === "ACTIVE" && s.traffic < TENSION_THRESHOLD ? "bg-amber-500" : "bg-primary")}
-                          style={{ width: `${maxTraffic > 0 ? Math.min(100, Math.round((s.traffic / maxTraffic) * 100)) : 0}%` }}
-                        />
-                      </div>
-                    </div>
-                    <p className="text-[11px] text-muted-foreground">Vérif. {formatDateFr(s.lastVerified)}</p>
-                  </div>
-                  <div className="mt-3 grid grid-cols-3 gap-2">
-                    <Button variant="outline" size="sm" className="h-11 gap-1 text-xs" onClick={() => setDetailId(s.id)}>
-                      <Eye className="h-3.5 w-3.5" aria-hidden />Fiche
-                    </Button>
-                    <Button variant="outline" size="sm" className="h-11 gap-1 text-xs" onClick={() => openEdit(s)}>
-                      <Pencil className="h-3.5 w-3.5" aria-hidden />Modifier
-                    </Button>
-                    <Button variant="outline" size="sm" className="h-11 gap-1 text-xs" onClick={() => locate(s.code)}>
-                      <MapPin className="h-3.5 w-3.5" aria-hidden />Carte
-                    </Button>
-                  </div>
-                </Card>
-              ))}
-            </div>
-
-            {/* Pagination */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground">
-                {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, filtered.length)} sur {filtered.length} stations
-                · page {safePage + 1} / {pageCount}
-              </p>
-              <div className="flex items-center gap-1.5">
-                <Button
-                  variant="outline" size="sm" className="gap-1"
-                  disabled={safePage === 0}
-                  onClick={() => setPage(safePage - 1)}
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden />
-                  Précédent
-                </Button>
-                <Button
-                  variant="outline" size="sm" className="gap-1"
-                  disabled={safePage >= pageCount - 1}
-                  onClick={() => setPage(safePage + 1)}
-                >
-                  Suivant
-                  <ChevronRight className="h-4 w-4" aria-hidden />
-                </Button>
-              </div>
-            </div>
-          </>
-        )}
-      </div>
+      {error && <div role="alert" className="mx-6 mt-5 rounded border border-red-300 p-3 text-sm">Actualisation impossible : {error}. <Button variant="link" onClick={() => setReloadKey(k => k + 1)}>Réessayer</Button></div>}
+      {analysisSubset&&representation!=='statistics'&&<div className="bb-analysis-subset" role="status"><span>Périmètre analytique : {analysisSubset.label} · {filtered.length} stations dans les filtres actuels</span><Button variant="ghost" size="sm" onClick={()=>setAnalysisSubset(null)}>Effacer ce périmètre</Button></div>}
+      <StationRegisterView
+        proximites={proximites}
+        onEtat={setEtatStation}
+        statisticsContent={filterSlots=><StationStatistics filterSlots={filterSlots} ownBrandSlug={brandSlug} enabled={representation==='statistics'} rows={baseFiltered} districts={districts} filters={statisticsFilters} onApplyFilters={applyStatisticsFilters} onInspect={(ids,target,label)=>{setAnalysisSubset({ids,label});setPage(0);setStatisticsVisible(false);setTab(target==='map'?'map':'stations')}}/>}
+        roadReferences={roadReferences}
+        districts={districts} district={districtFilter} onDistrict={v=>{setDistrictFilter(v);setGovFilter('all');setDelegationFilter('all');setPage(0)}}
+        delegations={delegationOptions} delegation={delegationFilter} onDelegation={v=>{setDelegationFilter(v);setPage(0)}}
+        road={roadFilter} onRoad={v=>{setRoadFilter(v);setPage(0)}}
+        onCardDetail={setCardDetailId}
+        renderOverview={station=><StationOverview key={station.id+':'+station.editVersion} station={station} canEdit={canManageStation(session,station.brandSlug)} onEdit={openEdit} onSaved={handleSaved} onLocate={locate} onDrawer={setDetailId}/>}
+        representation={representation} onRepresentation={value=>{setStatisticsVisible(value==='statistics');if(value!=='statistics')setTab(value==='map'?'map':'stations')}}
+        category={category} onCategory={value=>{setCategory(value);setPage(0)}}
+        service={service} onService={value=>{setService(value);setPage(0)}}
+        mapContent={representation === 'map' ? <NetworkMapWorkspace
+          stations={filtered} ownBrandSlug={brandSlug} focusCode={focusStationCode}
+          selected={compareSelection} onToggleSelection={toggleCompare}
+          onSelectMany={rows=>setSelection(previous=>[...previous,...rows.filter(row=>!previous.some(s=>s.id===row.id))])}
+          onDetail={setDetailId}
+        /> : null}
+        brandName={brandName} counts={counts}
+        scopes={scopes} scope={scope} onScope={value=>{setScope(value as typeof scope);setPage(0);setSelection([])}}
+        canExport={canExport} canCreate={scope==='own' && canManageStation(session,brandSlug,'create')} canEdit={station=>canManageStation(session,station.brandSlug)}
+        tabs={SUB_TABS.map(t => ({ ...t, count: counts[t.key] }))}
+        activeTab={subTab} onTab={v => { setSubTab(v as SubTabKey); setPage(0) }}
+        search={search} onSearch={v => { setSearch(v); setPage(0) }}
+        governorates={govOptions} governorate={effectiveGov}
+        onGovernorate={v => { setGovFilter(v);setDelegationFilter('all'); setPage(0) }}
+        sort={sort} sortOptions={SORT_SELECT_OPTIONS}
+        onSort={v => { setSort(v as SortKey); setPage(0) }}
+        onColumnSort={v => onSortClick(v as SortKey)}
+        rows={paged} filteredCount={filtered.length}
+        selected={compareSelection} onSelect={toggleCompare}
+        onSelectPage={checked => setSelection(previous => checked
+          ? [...previous, ...paged.filter(s => !previous.some(item => item.id === s.id))]
+          : previous.filter(s => !paged.some(item => item.id === s.id)))}
+        onClearSelection={() => setSelection([])}
+        onExportSelection={()=>{void exportRows(compareSelection,'xlsx')}}
+        onCompare={() => setCompareOpen(true)} maxCompare={MAX_COMPARE}
+        fichesEnCours={fichesEnCours}
+        onFichesPdf={() => {
+          if (fichesEnCours || !network || !compareSelection.length) return
+          if (compareSelection.length > 60) { toast.error('Fiches limitées à 60 stations par fichier : affinez la sélection.'); return }
+          setFichesEnCours(true)
+          void import('@/lib/fiche-station-pdf').then(({ telechargerFichesStations }) => telechargerFichesStations({ stations: compareSelection, reseau: network, auteur: session?.name ?? 'Utilisateur', espace: { slug: session?.brandSlug ?? brandSlug, nom: ownBrandName } }))
+            .then(r => toast.success(`${compareSelection.length > 1 ? 'Fiches prêtes' : 'Fiche prête'} · ${r.sizeKb} Ko`))
+            .catch(e => toast.error(e instanceof Error ? e.message : 'Fiches indisponibles.'))
+            .finally(() => setFichesEnCours(false))
+        }}
+        onDetail={setDetailId} onEdit={openEdit} onLocate={locate} onCreate={openCreate}
+        onCsv={doExportCsv} onExcel={doExportExcel} onPdf={doExportPdf} onReset={resetFilters}
+        onRapport={() => {
+          if (!network || !filtered.length) { toast.error('Aucune station dans la vue filtrée.'); return }
+          const perimetre = [brandName, `état : ${SUB_TABS.find(t => t.key === subTab)?.label ?? 'Toutes'}`, effectiveGov !== 'all' ? `gouvernorat : ${govLabel}` : 'Tunisie entière', search.trim() ? `recherche « ${search.trim()} »` : ''].filter(Boolean).join(' · ')
+          toast.promise(import('@/lib/rapport-reseau-pdf').then(({ telechargerRapportReseau }) => telechargerRapportReseau({ stations: filtered, reseau: network, ancre: { slug: session?.brandSlug ?? brandSlug, nom: ownBrandName }, perimetre, auteur: session?.name ?? 'Utilisateur' })),
+            { loading: 'Rapport de réseau en cours…', success: r => `Rapport prêt · ${r.sizeKb} Ko`, error: e => e instanceof Error ? e.message : 'Rapport indisponible.' })
+        }}
+        maxTraffic={maxTraffic} page={safePage} pageCount={pageCount} pageSize={PAGE_SIZE} onPage={setPage}
+      />
 
       {/* Vue imprimable — « Exporter PDF » passe par la boîte d'impression du navigateur */}
-      <div className="cs-print hidden p-6 text-slate-900">
-        <h1 className="text-xl font-bold">CarbuScope — Mes stations · {brandName}</h1>
+      {!printSnapshot&&<p className="cs-print-instruction hidden p-6 text-sm">Pour imprimer la vue filtrée, utilisez Exporter → Imprimer / PDF ou le raccourci Ctrl+P / Cmd+P dans Mes stations.</p>}
+      {printSnapshot&&<div className="cs-print hidden p-6 text-slate-900">
+        <h1 className="text-xl font-bold">BLACK BARIL — Mes stations · {printSnapshot.brandName}</h1>
         <p className="mt-1 text-xs text-slate-600">
-          {filtered.length} station{filtered.length > 1 ? "s" : ""} ({subTabLabel.toLowerCase()})
-          {effectiveGov !== "all" ? ` · gouvernorat : ${effectiveGov}` : ""}
-          {q !== "" ? ` · recherche « ${search.trim()} »` : ""}
-          {" "}— généré le {formatDateFr(new Date().toISOString())}
+          {printSnapshot.rows.length} station{printSnapshot.rows.length > 1 ? "s" : ""} ({printSnapshot.status.toLowerCase()})
+          {printSnapshot.governorate !== "all" ? ` · gouvernorat : ${govOptions.find(o => o.value === printSnapshot.governorate)?.label ?? printSnapshot.governorate}` : ""}
+          {printSnapshot.search !== "" ? ` · recherche « ${printSnapshot.search} »` : ""}
+          {" "}— généré le {formatDateFr(printSnapshot.date)}
         </p>
         <table className="mt-4 w-full border-collapse text-[11px]">
           <thead>
             <tr className="border-b-2 border-slate-400 text-left">
-              {["Code", "Nom", "Gouvernorat", "Trafic", "Statut", "Services", "Vérification"].map((h) => (
+              {["Code", "Nom", "Enseigne", "Gouvernorat", "Trafic", "Statut", "Services", "Vérification"].map((h) => (
                 <th key={h} scope="col" className="px-2 py-1.5 font-semibold">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {filtered.map((s) => (
+            {printSnapshot.rows.map((s) => (
               <tr key={s.id} className="border-b border-slate-200 align-top">
                 <td className="px-2 py-1 font-mono">{s.code}</td>
                 <td className="px-2 py-1 font-medium">{s.name}</td>
-                <td className="px-2 py-1">{s.gouvernorat} — {s.delegation}</td>
-                <td className="px-2 py-1 tabular-nums">{num(s.traffic)}</td>
+                <td className="px-2 py-1">{s.brandName}</td>
+                <td className="px-2 py-1">{nomGouvStation(s)} — {nomDelegStation(s)}</td>
+                <td className="px-2 py-1 tabular-nums">{stationTrafficLabel(s)}</td>
                 <td className="px-2 py-1">{STATUS_LABELS[s.status] ?? s.status}</td>
                 <td className="px-2 py-1">{s.services.map((x) => SERVICE_LABELS[x] ?? x).join(", ") || "—"}</td>
                 <td className="px-2 py-1">{formatDateFr(s.lastVerified)}</td>
@@ -685,17 +491,26 @@ export function StationsTab() {
           </tbody>
         </table>
         <p className="mt-3 text-[10px] text-slate-500">
-          Source : données internes CarbuScope — document généré depuis l&apos;onglet « Mes stations ».
+          Source : référentiel BLACK BARIL — document généré depuis l&apos;onglet « Mes stations ».
         </p>
-      </div>
+      </div>}
 
+      <Dialog open={Boolean(cardDetailId)} onOpenChange={open=>{if(!open)setCardDetailId(null)}}><DialogContent className="bb-station-overview-modal"><DialogHeader><DialogTitle>Aperçu de la station</DialogTitle><DialogDescription>Exploitation, identité et environnement territorial · votre espace enseigne.</DialogDescription></DialogHeader>{network?.find(s=>s.id===cardDetailId)&&<StationOverview key={cardDetailId!} station={network.find(s=>s.id===cardDetailId)!} canEdit={canManageStation(session,network.find(s=>s.id===cardDetailId)?.brandSlug??null)} onSaved={handleSaved} onEdit={station=>{setCardDetailId(null);openEdit(station)}} onLocate={code=>{setCardDetailId(null);locate(code)}} onDrawer={id=>{setCardDetailId(null);setDetailId(id)}}/>}</DialogContent></Dialog>
+      <StationEtatDialog station={etatStation} socle={session?.role === 'SUPER_ADMIN'} onClose={() => setEtatStation(null)} onSaved={station => handleSaved(station, false)} />
       <StationCompareDialog
         open={compareOpen}
         stations={compareSelection}
+        canExport={canExport}
+        onLocate={code=>{setCompareOpen(false);locate(code);toast('Comparateur fermé pour afficher la carte.',{action:{label:'Revenir au comparateur',onClick:()=>setCompareOpen(true)}})}}
+        onRemove={station=>{toggleCompare(station);if(compareSelection.length<=2)setCompareOpen(false)}}
         onClose={() => setCompareOpen(false)}
-        onOpenDetail={(id) => { setCompareOpen(false); setDetailId(id) }}
+        onOpenDetail={(id) => setDetailId(id)} // le comparateur reste ouvert derrière la fiche
+        reseau={network} proximites={proximites} auteur={session?.name ?? 'Utilisateur'}
+        espace={{ slug: session?.brandSlug ?? brandSlug, nom: ownBrandName }}
+        onAdd={toggleCompare}
       />
       <StationDetailDialog
+        presentation="drawer"
         stationId={detailId}
         onClose={() => setDetailId(null)}
         onEdit={(s) => { setDetailId(null); openEdit(s) }}

@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // GET    /api/media/simulations/[id] — simulation complète (résultats inclus).
 // PATCH  — sauvegarde automatique de l'assistant (une étape à la fois) :
 //          selections filtrées par les permissions AVANT enregistrement.
@@ -6,7 +8,7 @@
 // DELETE — suppression (enseigne propriétaire uniquement).
 
 import { NextRequest, NextResponse } from "next/server"
-import { requireMedia, json400, json403, json404, logMediaAudit, capsOf } from "../../_lib"
+import { requireMediaSimulation, json400, json403, json404, logMediaAudit, capsOf } from "../../_lib"
 import { MEDIA_CAPS, type SimulationSelectionDTO } from "@/lib/media/shared"
 import { serializeSimulation } from "@/lib/media/engine"
 import { resolveFacesByIds } from "@/lib/media/permissions"
@@ -17,22 +19,23 @@ export const dynamic = "force-dynamic"
 async function loadOwn(ctx: { role: string; brandSlug: string | null }, id: string) {
   const sim = await db.mediaSimulation.findUnique({ where: { id } })
   if (!sim) return null
+  if (sim.params && typeof sim.params==='object' && !Array.isArray(sim.params) && sim.params.kind==='URBAN_SCENARIO_V1') return null
   if (ctx.role !== "SA" && sim.brandSlug !== ctx.brandSlug) return null // 404 : n'existe pas pour ce lecteur
   return sim
 }
 
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleGET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const guard = await requireMedia(req)
+  const guard = await requireMediaSimulation(req)
   if ("error" in guard) return guard.error
   const sim = await loadOwn(guard.ctx, id)
   if (!sim) return json404()
   return NextResponse.json({ simulation: serializeSimulation(sim) })
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const guard = await requireMedia(req)
+  const guard = await requireMediaSimulation(req)
   if ("error" in guard) return guard.error
   const { ctx } = guard
   const sim = await loadOwn(ctx, id)
@@ -99,9 +102,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   return NextResponse.json({ simulation: serializeSimulation(updated) })
 }
 
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePOST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const guard = await requireMedia(req)
+  const guard = await requireMediaSimulation(req)
   if ("error" in guard) return guard.error
   const { ctx } = guard
   const sim = await loadOwn(ctx, id)
@@ -124,9 +127,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   return NextResponse.json({ simulation: serializeSimulation(copy) })
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleDELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const guard = await requireMedia(req)
+  const guard = await requireMediaSimulation(req)
   if ("error" in guard) return guard.error
   const { ctx } = guard
   const sim = await loadOwn(ctx, id)
@@ -139,3 +142,11 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   })
   return NextResponse.json({ ok: true })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))
+
+export const PATCH=withMatrix(withTenantErrors(handlePATCH))
+
+export const POST=withMatrix(withTenantErrors(handlePOST))
+
+export const DELETE=withMatrix(withTenantErrors(handleDELETE))

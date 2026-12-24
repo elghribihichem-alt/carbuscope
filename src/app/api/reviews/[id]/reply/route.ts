@@ -1,58 +1,24 @@
-import { NextRequest, NextResponse } from "next/server"
-import { db } from "@/lib/db"
-
-export const dynamic = "force-dynamic"
-
-// /api/reviews/[id]/reply — réponse officielle de l'enseigne à un avis client (C.2.6+)
-// POST   { text, by }  : publie ou met à jour la réponse
-// DELETE               : retire la réponse
-
-const MAX_LEN = 600
-
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const body = await req.json().catch(() => null)
-  const text = typeof body?.text === "string" ? body.text.trim() : ""
-  const by = typeof body?.by === "string" && body.by.trim() ? body.by.trim() : null
-
-  if (!text) return NextResponse.json({ error: "Le texte de la réponse est requis." }, { status: 400 })
-  if (text.length > MAX_LEN) {
-    return NextResponse.json({ error: `La réponse ne peut dépasser ${MAX_LEN} caractères.` }, { status: 400 })
-  }
-
-  const review = await db.review.findUnique({
-    where: { id },
-    select: { id: true, station: { select: { brand: { select: { name: true } } } } },
-  })
-  if (!review) return NextResponse.json({ error: "Avis introuvable" }, { status: 404 })
-
-  const updated = await db.review.update({
-    where: { id },
-    data: {
-      replyText: text,
-      repliedAt: new Date(),
-      repliedBy: by ?? `Équipe ${review.station.brand?.name ?? "enseigne"}`,
-    },
-  })
-
-  return NextResponse.json({
-    reply: {
-      reviewId: id,
-      replyText: updated.replyText,
-      repliedAt: updated.repliedAt?.toISOString() ?? null,
-      repliedBy: updated.repliedBy,
-    },
-  })
+import {NextResponse} from 'next/server'
+import {getSessionUser} from '@/lib/auth'
+import {platformDb} from '@/lib/db'
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
+import {scopedReply} from '@/lib/tenant/reputation'
+export const dynamic='force-dynamic'
+async function mutate(req:Request,{params}:{params:Promise<{id:string}>}){
+ const actor=await getSessionUser();if(!actor)return NextResponse.json({error:'Connexion requise.'},{status:401})
+ const {id}=await params,remove=req.method==='DELETE',body=remove?null:await req.json().catch(()=>null),text=typeof body?.text==='string'?body.text.trim():''
+ if(!remove&&(text.length<10||text.length>600))return NextResponse.json({error:'Réponse attendue entre 10 et 600 caractères.'},{status:400})
+ const result=await platformDb.$transaction(async tx=>{
+  const before=await scopedReply(tx,actor,id,remove?'delete':'update');if(!before)return {missing:true} as const
+  const at=new Date(),data={replyText:remove?null:text,repliedAt:remove?null:at,repliedBy:remove?null:actor.name}
+  const changed=await tx.review.updateMany({where:{id,moderationHidden:false,replyText:before.replyText,repliedAt:before.repliedAt},data});if(changed.count!==1)return {conflict:true} as const
+  if(before.station.brandId)await tx.tenantDataAudit.create({data:{tenantId:before.station.brandId,actorId:actor.id,actorName:actor.name,entityType:'REVIEW_REPLY',entityId:id,action:remove?'DELETE':before.replyText?'UPDATE':'CREATE',before:{replyText:before.replyText,repliedAt:before.repliedAt?.toISOString()??null,repliedBy:before.repliedBy},after:{...data,repliedAt:data.repliedAt?.toISOString()??null}}})
+  return {reply:{reviewId:id,...data,repliedAt:data.repliedAt?.toISOString()??null}}
+ })
+ if('missing'in result)return NextResponse.json({error:'Avis introuvable dans votre périmètre.'},{status:404})
+ if('conflict'in result)return NextResponse.json({error:'La réponse a changé. Actualisez les avis.'},{status:409})
+ return NextResponse.json(remove?{ok:true,reviewId:id}:result)
 }
-
-export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const review = await db.review.findUnique({ where: { id }, select: { id: true } })
-  if (!review) return NextResponse.json({ error: "Avis introuvable" }, { status: 404 })
-
-  await db.review.update({
-    where: { id },
-    data: { replyText: null, repliedAt: null, repliedBy: null },
-  })
-  return NextResponse.json({ ok: true, reviewId: id })
-}
+export const POST=withMatrix(withTenantErrors(mutate))
+export const DELETE=withMatrix(withTenantErrors(mutate))

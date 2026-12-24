@@ -24,7 +24,7 @@ const MODES: { value: Mode; labelKey: "chrome.modePortail" | "chrome.modeMobile"
   { value: "superadmin", labelKey: "chrome.modeSuperadmin", icon: Crown, superOnly: true },
 ]
 
-export function AppHeader() {
+export function AppHeader({ identity = 'carbuscope', controlsOnly=false }: { identity?: 'carbuscope' | 'black-baril'; controlsOnly?:boolean }) {
   const { mode, setMode, brandSlug, setBrandSlug, setTab, setNav, session, setMobileNavOpen } = useAppStore()
   const { t } = useI18n()
   const [brands, setBrands] = useState<BrandDTO[]>([])
@@ -34,9 +34,14 @@ export function AppHeader() {
   // « Super Admin » du sélecteur de mode n'apparaît que pour ce profil.
   const isSuperAdmin = session?.role === "SUPER_ADMIN"
 
+  useEffect(()=>{
+    if (!isSuperAdmin && session?.brandSlug && brandSlug!==session.brandSlug) setBrandSlug(session.brandSlug)
+  },[isSuperAdmin,session?.brandSlug,brandSlug,setBrandSlug])
+
   // Publie la hauteur réelle de l'en-tête (peut passer à 2 lignes selon la largeur)
   // pour que la navigation d'onglets se colle SOUS lui sans être recouverte.
   useLayoutEffect(() => {
+    if(controlsOnly)return
     const el = headerRef.current
     if (!el) return
     const set = () => document.documentElement.style.setProperty("--cs-header-h", `${Math.round(el.getBoundingClientRect().height)}px`)
@@ -44,7 +49,7 @@ export function AppHeader() {
     const ro = new ResizeObserver(set)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
+  }, [controlsOnly])
 
   useEffect(() => {
     fetch("/api/brands").then(r => r.json()).then(d => setBrands(d.brands ?? [])).catch(() => {})
@@ -63,7 +68,7 @@ export function AppHeader() {
   const currentBrand = brands.find(b => b.slug === brandSlug)
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-40 border-b border-[var(--c-line-2)] bg-[var(--c-paper)]/92 backdrop-blur">
+    <header ref={headerRef} className={controlsOnly?"bb-workspace-settings":"bb-header sticky top-0 z-40 border-b border-[var(--c-line-2)] bg-[var(--c-paper)]/92 backdrop-blur"}>
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
         {/* T46 — menu hamburger : ouvre la sidebar (Sheet) sous le breakpoint */}
         <Button
@@ -80,12 +85,19 @@ export function AppHeader() {
         </Button>
 
         {/* Identité */}
-        <div className="flex items-center gap-2.5">
+        <div className="bb-header-identity flex items-center gap-2.5">
+          {identity === 'black-baril' ? (
+            <div className="bb-wordmark" aria-label="BLACK BARIL">
+              <span className="bb-monogram" aria-hidden><i /><i /><i /></span>
+              <div><strong>BLACK BARIL</strong><span>INTELLIGENCE RÉSEAU & TERRAIN</span></div>
+            </div>
+          ) : <>
           <CarbuscopeLogo size={36} />
           <div className="leading-tight">
             <p className="text-base font-bold tracking-tight text-[var(--c-ink-deep)]">Carbu<span className="text-[var(--c-brown)]">Scope</span></p>
             <p className="hidden text-[11px] text-[var(--c-ink-muted)] sm:block">{t('chrome.tagline')}</p>
           </div>
+          </>}
         </div>
 
         {/* Sélecteur de mode produit (Super Admin réservé au compte racine) */}
@@ -109,7 +121,7 @@ export function AppHeader() {
                 title={m.superOnly ? t('chrome.superadminHint') : undefined}
               >
                 <m.icon className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">{label}</span>
+                <span className={controlsOnly?"":"hidden md:inline"}>{label}</span>
               </button>
               )
             })}
@@ -120,7 +132,7 @@ export function AppHeader() {
           {/* Enseigne connectée */}
           <div className="flex items-center gap-1.5">
             {currentBrand && <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: currentBrand.color }} />}
-            <Select value={brandSlug} onValueChange={setBrandSlug}>
+            {isSuperAdmin ? <Select value={brandSlug} onValueChange={setBrandSlug}>
               <SelectTrigger className="h-8 w-[150px] text-xs" aria-label={t('chrome.brand')}>
                 <SelectValue placeholder="Enseigne" />
               </SelectTrigger>
@@ -134,7 +146,7 @@ export function AppHeader() {
                   </SelectItem>
                 ))}
               </SelectContent>
-            </Select>
+            </Select> : <span className="text-xs font-semibold" aria-label="Enseigne connectée">{session?.brandName ?? currentBrand?.name ?? brandSlug}</span>}
           </div>
 
           {/* Cloche d'alertes */}
@@ -175,7 +187,7 @@ export function AppHeader() {
           <LangToggle />
 
           {/* Thème (4 thèmes café) */}
-          <ThemeToggle />
+          {identity === 'carbuscope' && <ThemeToggle />}
 
           {/* Compte connecté — V7 : profil de session, sécurité 2FA, changement de compte, déconnexion */}
           <UserMenu />

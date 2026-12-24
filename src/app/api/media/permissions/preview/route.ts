@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // POST /api/media/permissions/preview — APERÇU EN DIRECT (SA) : « ce que verra
 // TotalEnergies, ce que verra Agil, ce que verra un membre hors périmètre ».
 // Résout la matrice complète pour une enseigne + un périmètre donné et
@@ -10,7 +12,7 @@ import { db } from "@/lib/db"
 
 export const dynamic = "force-dynamic"
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
   const { ctx } = guard
@@ -41,3 +43,5 @@ export async function POST(req: NextRequest) {
   })
   return NextResponse.json(result)
 }
+
+export const POST=withMatrix(withTenantErrors(handlePOST))

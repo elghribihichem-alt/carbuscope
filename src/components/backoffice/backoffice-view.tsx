@@ -1,9 +1,10 @@
 'use client'
+import {ModuleHeader} from '@/components/shell/module-page'
 
 // Module D — Back-office plateforme : le cœur opérationnel de la qualité de la donnée (agent 5-e)
 
 import { useCallback, useEffect, useState } from "react"
-import { Tabs, TabsContent } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { ServerCog, ShieldAlert, MapPin, Inbox } from "lucide-react"
@@ -80,23 +81,8 @@ export function BackofficeView() {
   const setTab = (v: string) => setNav("backoffice", v)
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
-      {/* Bandeau d'accueil du back-office — T53-T6b : tokens zinc
-          (l'ancien dégradé slate suivait un pattern antérieur au design system). */}
-      <Card className="group overflow-hidden border-zinc-300 bg-gradient-to-br from-zinc-50 via-white to-emerald-50/50 dark:border-zinc-700 dark:from-zinc-900 dark:via-zinc-900 dark:to-emerald-950/25">
-        <CardContent className="flex flex-col gap-4 p-6 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-zinc-100 shadow-sm transition-transform group-hover:scale-105 dark:bg-zinc-200 dark:text-zinc-900">
-              <ServerCog className="h-5.5 w-5.5" aria-hidden />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-lg font-bold leading-tight">Back-office plateforme</h1>
-              <p className="mt-1 max-w-2xl text-sm italic leading-relaxed text-muted-foreground">
-                « Le cœur opérationnel : c&apos;est ici que se joue la qualité de la donnée. »
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+    <div className="bb-module-page space-y-4">
+      <ModuleHeader title="Qualité des données" category="Administration" description="Modération, référentiel, fraîcheur des données et suivi des contrôles." actions={<>          <div className="flex flex-wrap items-center gap-2">
             <Badge
               variant="outline"
               className={
@@ -114,14 +100,13 @@ export function BackofficeView() {
             <Badge variant="outline" className="gap-1">
               <ShieldAlert className="h-3 w-3" aria-hidden /> {stationsTotal !== null ? `${stationsTotal.toLocaleString("fr-FR")} fiches stations` : "Fiches stations…"}
             </Badge>
-          </div>
-        </CardContent>
-      </Card>
+          </div></>}/>
 
       {/* Sections (8) — T46 : la sous-navigation (et ses compteurs de modération
           et de missions) est portée par la sidebar verticale, plus de barre
           d'onglets horizontale ici. */}
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
+        <TabsList className="bb-module-tablist" aria-label="Qualité des données">{[['moderation','Modération'],['sovereign','Référentiel'],['freshness','Fraîcheur'],['agents','Agents'],['alerts','Alertes'],['stats','Statistiques'],['decrees','Décrets'],['missions','Missions']].map(([id,label])=><TabsTrigger key={id} value={id}>{label}</TabsTrigger>)}</TabsList>
         <TabsContent value="moderation" className="mt-0 space-y-4">
           <BoModeration
             pending={pending}

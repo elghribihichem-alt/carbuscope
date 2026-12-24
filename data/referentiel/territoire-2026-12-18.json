@@ -1,0 +1,4386 @@
+{
+ "version": "2026-12-18",
+ "source": "Table de relecture validée par l’utilisateur (version 218, 4 accents retirés à sa demande)",
+ "regleCle": "NFD sans accents, minuscules, article initial (la, le, les, el, al, l) retiré, puis lettres et chiffres seulement",
+ "lieux": [
+  {
+   "code": "TN-11",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Nord Est",
+   "nom": "Tunis"
+  },
+  {
+   "code": "TN-12",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Nord Est",
+   "nom": "Ariana"
+  },
+  {
+   "code": "TN-13",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Nord Est",
+   "nom": "Ben Arous"
+  },
+  {
+   "code": "TN-14",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Nord Est",
+   "nom": "Manouba"
+  },
+  {
+   "code": "TN-21",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Nord Est",
+   "nom": "Nabeul"
+  },
+  {
+   "code": "TN-22",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Nord Est",
+   "nom": "Zaghouan"
+  },
+  {
+   "code": "TN-23",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Nord Est",
+   "nom": "Bizerte"
+  },
+  {
+   "code": "TN-31",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Nord Ouest",
+   "nom": "Beja"
+  },
+  {
+   "code": "TN-32",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Nord Ouest",
+   "nom": "Jendouba"
+  },
+  {
+   "code": "TN-33",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Nord Ouest",
+   "nom": "Le Kef"
+  },
+  {
+   "code": "TN-34",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Nord Ouest",
+   "nom": "Siliana"
+  },
+  {
+   "code": "TN-41",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Centre Ouest",
+   "nom": "Kairouan"
+  },
+  {
+   "code": "TN-42",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Centre Ouest",
+   "nom": "Kasserine"
+  },
+  {
+   "code": "TN-43",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Centre Ouest",
+   "nom": "Sidi Bouzid"
+  },
+  {
+   "code": "TN-51",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Centre Est",
+   "nom": "Sousse"
+  },
+  {
+   "code": "TN-52",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Centre Est",
+   "nom": "Monastir"
+  },
+  {
+   "code": "TN-53",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Centre Est",
+   "nom": "Mahdia"
+  },
+  {
+   "code": "TN-61",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Centre Est",
+   "nom": "Sfax"
+  },
+  {
+   "code": "TN-71",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Sud Ouest",
+   "nom": "Gafsa"
+  },
+  {
+   "code": "TN-72",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Sud Ouest",
+   "nom": "Tozeur"
+  },
+  {
+   "code": "TN-73",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Sud Ouest",
+   "nom": "Kebili"
+  },
+  {
+   "code": "TN-81",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Sud Est",
+   "nom": "Gabes"
+  },
+  {
+   "code": "TN-82",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Sud Est",
+   "nom": "Medenine"
+  },
+  {
+   "code": "TN-83",
+   "niveau": "GOUVERNORAT",
+   "parentCode": null,
+   "district": "Sud Est",
+   "nom": "Tataouine"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "Carthage"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "El Medina"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "Bab Bhar"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "Bab Souika"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "El Omrane"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "El Omrane Superieur"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "Ettahrir"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "El Menzah"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "Cite El Khadra"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-10",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "Le Bardo"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-11",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "Essijoumi"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-12",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "Ezzouhour"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-13",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "El Hrairia"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-14",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "Sidi Hassine"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-15",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "El Ouardia"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-16",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "El Kabaria"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-17",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "Sidi El Bechir"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-18",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "Djebel Jelloud"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-19",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "La Goulette"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-20",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "Le Kram"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-21",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-11",
+   "district": "Nord Est",
+   "nom": "La Marsa"
+  },
+  {
+   "code": "DIS-01-TN-12-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-12",
+   "district": "Nord Est",
+   "nom": "Ariana Ville"
+  },
+  {
+   "code": "DIS-01-TN-12-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-12",
+   "district": "Nord Est",
+   "nom": "La Soukra"
+  },
+  {
+   "code": "DIS-01-TN-12-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-12",
+   "district": "Nord Est",
+   "nom": "Raoued"
+  },
+  {
+   "code": "DIS-01-TN-12-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-12",
+   "district": "Nord Est",
+   "nom": "Kalaat El Andalous"
+  },
+  {
+   "code": "DIS-01-TN-12-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-12",
+   "district": "Nord Est",
+   "nom": "Sidi Thabet"
+  },
+  {
+   "code": "DIS-01-TN-12-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-12",
+   "district": "Nord Est",
+   "nom": "Cite Ettadhamen"
+  },
+  {
+   "code": "DIS-01-TN-12-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-12",
+   "district": "Nord Est",
+   "nom": "Mnihla"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-13",
+   "district": "Nord Est",
+   "nom": "Ben Arous"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-13",
+   "district": "Nord Est",
+   "nom": "La Nouvelle Medina"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-13",
+   "district": "Nord Est",
+   "nom": "El Mourouj"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-13",
+   "district": "Nord Est",
+   "nom": "Hammam Lif"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-13",
+   "district": "Nord Est",
+   "nom": "Hammam Chott"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-13",
+   "district": "Nord Est",
+   "nom": "Bou Mhel El Bassatine"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-13",
+   "district": "Nord Est",
+   "nom": "Ezzahra"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-13",
+   "district": "Nord Est",
+   "nom": "Rades"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-13",
+   "district": "Nord Est",
+   "nom": "Megrine"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-10",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-13",
+   "district": "Nord Est",
+   "nom": "Mohamedia"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-11",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-13",
+   "district": "Nord Est",
+   "nom": "Fouchana"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-12",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-13",
+   "district": "Nord Est",
+   "nom": "Mornag"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-14",
+   "district": "Nord Est",
+   "nom": "Manouba"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-14",
+   "district": "Nord Est",
+   "nom": "Douar Hicher"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-14",
+   "district": "Nord Est",
+   "nom": "Oued Ellil"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-14",
+   "district": "Nord Est",
+   "nom": "Mornaguia"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-14",
+   "district": "Nord Est",
+   "nom": "Borj El Amri"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-14",
+   "district": "Nord Est",
+   "nom": "Djedeida"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-14",
+   "district": "Nord Est",
+   "nom": "Tebourba"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-14",
+   "district": "Nord Est",
+   "nom": "El Battane"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-21",
+   "district": "Nord Est",
+   "nom": "Nabeul"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-21",
+   "district": "Nord Est",
+   "nom": "Dar Chaabane El Fehri"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-21",
+   "district": "Nord Est",
+   "nom": "Beni Khiar"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-21",
+   "district": "Nord Est",
+   "nom": "Korba"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-21",
+   "district": "Nord Est",
+   "nom": "Menzel Temime"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-21",
+   "district": "Nord Est",
+   "nom": "El Mida"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-21",
+   "district": "Nord Est",
+   "nom": "Kelibia"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-21",
+   "district": "Nord Est",
+   "nom": "Hammam El Ghezaz"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-21",
+   "district": "Nord Est",
+   "nom": "El Haouaria"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-10",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-21",
+   "district": "Nord Est",
+   "nom": "Takelsa"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-11",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-21",
+   "district": "Nord Est",
+   "nom": "Soliman"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-12",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-21",
+   "district": "Nord Est",
+   "nom": "Menzel Bouzelfa"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-13",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-21",
+   "district": "Nord Est",
+   "nom": "Beni Khalled"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-14",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-21",
+   "district": "Nord Est",
+   "nom": "Grombalia"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-15",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-21",
+   "district": "Nord Est",
+   "nom": "Bou Argoub"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-16",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-21",
+   "district": "Nord Est",
+   "nom": "Hammamet"
+  },
+  {
+   "code": "DIS-01-TN-22-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-22",
+   "district": "Nord Est",
+   "nom": "Zaghouan"
+  },
+  {
+   "code": "DIS-01-TN-22-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-22",
+   "district": "Nord Est",
+   "nom": "Zriba"
+  },
+  {
+   "code": "DIS-01-TN-22-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-22",
+   "district": "Nord Est",
+   "nom": "Bir Mcherga"
+  },
+  {
+   "code": "DIS-01-TN-22-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-22",
+   "district": "Nord Est",
+   "nom": "El Fahs"
+  },
+  {
+   "code": "DIS-01-TN-22-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-22",
+   "district": "Nord Est",
+   "nom": "Ennadhour"
+  },
+  {
+   "code": "DIS-01-TN-22-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-22",
+   "district": "Nord Est",
+   "nom": "Saouaf"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-23",
+   "district": "Nord Est",
+   "nom": "Bizerte Nord"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-23",
+   "district": "Nord Est",
+   "nom": "Jarzouna"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-23",
+   "district": "Nord Est",
+   "nom": "Bizerte Sud"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-23",
+   "district": "Nord Est",
+   "nom": "Sejnane"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-23",
+   "district": "Nord Est",
+   "nom": "Joumine"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-23",
+   "district": "Nord Est",
+   "nom": "Mateur"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-23",
+   "district": "Nord Est",
+   "nom": "Ghezala"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-23",
+   "district": "Nord Est",
+   "nom": "Menzel Bourguiba"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-23",
+   "district": "Nord Est",
+   "nom": "Tinja"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-10",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-23",
+   "district": "Nord Est",
+   "nom": "Utique"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-11",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-23",
+   "district": "Nord Est",
+   "nom": "Ghar El Melh"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-12",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-23",
+   "district": "Nord Est",
+   "nom": "Menzel Jemil"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-13",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-23",
+   "district": "Nord Est",
+   "nom": "El Alia"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-14",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-23",
+   "district": "Nord Est",
+   "nom": "Ras Jebel"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-31",
+   "district": "Nord Ouest",
+   "nom": "Beja Nord"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-31",
+   "district": "Nord Ouest",
+   "nom": "Beja Sud"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-31",
+   "district": "Nord Ouest",
+   "nom": "Amdoun"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-31",
+   "district": "Nord Ouest",
+   "nom": "Nefza"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-31",
+   "district": "Nord Ouest",
+   "nom": "Teboursouk"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-31",
+   "district": "Nord Ouest",
+   "nom": "Tibar"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-31",
+   "district": "Nord Ouest",
+   "nom": "Testour"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-31",
+   "district": "Nord Ouest",
+   "nom": "Goubellat"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-31",
+   "district": "Nord Ouest",
+   "nom": "Medjez El Bab"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-32",
+   "district": "Nord Ouest",
+   "nom": "Jendouba Sud"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-32",
+   "district": "Nord Ouest",
+   "nom": "Jendouba Nord"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-32",
+   "district": "Nord Ouest",
+   "nom": "Bou Salem"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-32",
+   "district": "Nord Ouest",
+   "nom": "Tabarka"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-32",
+   "district": "Nord Ouest",
+   "nom": "Ain Draham"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-32",
+   "district": "Nord Ouest",
+   "nom": "Fernana"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-32",
+   "district": "Nord Ouest",
+   "nom": "Ghardimaou"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-32",
+   "district": "Nord Ouest",
+   "nom": "Oued Meliz"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-32",
+   "district": "Nord Ouest",
+   "nom": "Balta Bou Aouane"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-33",
+   "district": "Nord Ouest",
+   "nom": "Kef Ouest"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-33",
+   "district": "Nord Ouest",
+   "nom": "Kef Est"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-33",
+   "district": "Nord Ouest",
+   "nom": "Nebeur"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-33",
+   "district": "Nord Ouest",
+   "nom": "Sakiet Sidi Youssef"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-33",
+   "district": "Nord Ouest",
+   "nom": "Tajerouine"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-33",
+   "district": "Nord Ouest",
+   "nom": "Kalaat Senan"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-33",
+   "district": "Nord Ouest",
+   "nom": "Kalaa El Khassba"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-33",
+   "district": "Nord Ouest",
+   "nom": "Jerissa"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-33",
+   "district": "Nord Ouest",
+   "nom": "El Ksour"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-10",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-33",
+   "district": "Nord Ouest",
+   "nom": "Dahmani"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-11",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-33",
+   "district": "Nord Ouest",
+   "nom": "Sers"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-12",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-33",
+   "district": "Nord Ouest",
+   "nom": "Touiref"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-34",
+   "district": "Nord Ouest",
+   "nom": "Siliana Nord"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-34",
+   "district": "Nord Ouest",
+   "nom": "Siliana Sud"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-34",
+   "district": "Nord Ouest",
+   "nom": "Bou Arada"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-34",
+   "district": "Nord Ouest",
+   "nom": "Gaafour"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-34",
+   "district": "Nord Ouest",
+   "nom": "El Krib"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-34",
+   "district": "Nord Ouest",
+   "nom": "Sidi Bou Rouis"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-34",
+   "district": "Nord Ouest",
+   "nom": "Makthar"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-34",
+   "district": "Nord Ouest",
+   "nom": "Errouhia"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-34",
+   "district": "Nord Ouest",
+   "nom": "Kesra"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-10",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-34",
+   "district": "Nord Ouest",
+   "nom": "Bargou"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-11",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-34",
+   "district": "Nord Ouest",
+   "nom": "El Aroussa"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-41",
+   "district": "Centre Ouest",
+   "nom": "Kairouan Nord"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-41",
+   "district": "Centre Ouest",
+   "nom": "Kairouan Sud"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-41",
+   "district": "Centre Ouest",
+   "nom": "Chebika"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-41",
+   "district": "Centre Ouest",
+   "nom": "Sbikha"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-41",
+   "district": "Centre Ouest",
+   "nom": "El Ouesslatia"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-41",
+   "district": "Centre Ouest",
+   "nom": "Haffouz"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-41",
+   "district": "Centre Ouest",
+   "nom": "El Alaa"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-41",
+   "district": "Centre Ouest",
+   "nom": "Hajeb El Ayoun"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-41",
+   "district": "Centre Ouest",
+   "nom": "Nasrallah"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-10",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-41",
+   "district": "Centre Ouest",
+   "nom": "Echrarda"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-11",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-41",
+   "district": "Centre Ouest",
+   "nom": "Sidi Amor Bouhajla"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-12",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-41",
+   "district": "Centre Ouest",
+   "nom": "Ain Jeloula"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-13",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-41",
+   "district": "Centre Ouest",
+   "nom": "Menzel Mehiri"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-42",
+   "district": "Centre Ouest",
+   "nom": "Kasserine Nord"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-42",
+   "district": "Centre Ouest",
+   "nom": "Kasserine Sud"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-42",
+   "district": "Centre Ouest",
+   "nom": "Ezzouhour"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-42",
+   "district": "Centre Ouest",
+   "nom": "Hassi El Ferid"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-42",
+   "district": "Centre Ouest",
+   "nom": "Sbeitla"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-42",
+   "district": "Centre Ouest",
+   "nom": "Sbiba"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-42",
+   "district": "Centre Ouest",
+   "nom": "Jedeliane"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-42",
+   "district": "Centre Ouest",
+   "nom": "El Ayoun"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-42",
+   "district": "Centre Ouest",
+   "nom": "Thala"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-10",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-42",
+   "district": "Centre Ouest",
+   "nom": "Hidra"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-11",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-42",
+   "district": "Centre Ouest",
+   "nom": "Foussana"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-12",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-42",
+   "district": "Centre Ouest",
+   "nom": "Feriana"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-13",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-42",
+   "district": "Centre Ouest",
+   "nom": "Majel Bel Abbes"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-43",
+   "district": "Centre Ouest",
+   "nom": "Sidi Bouzid Ouest"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-43",
+   "district": "Centre Ouest",
+   "nom": "Sidi Bouzid Est"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-43",
+   "district": "Centre Ouest",
+   "nom": "Jilma"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-43",
+   "district": "Centre Ouest",
+   "nom": "Cebbalat Ouled Asker"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-43",
+   "district": "Centre Ouest",
+   "nom": "Bir El Hafey"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-43",
+   "district": "Centre Ouest",
+   "nom": "Sidi Ali Ben Aoun"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-43",
+   "district": "Centre Ouest",
+   "nom": "Menzel Bouzaiane"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-43",
+   "district": "Centre Ouest",
+   "nom": "Meknassy"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-43",
+   "district": "Centre Ouest",
+   "nom": "Souk Jedid"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-10",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-43",
+   "district": "Centre Ouest",
+   "nom": "Mezzouna"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-11",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-43",
+   "district": "Centre Ouest",
+   "nom": "Regueb"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-12",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-43",
+   "district": "Centre Ouest",
+   "nom": "Ouled Haffouz"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-13",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-43",
+   "district": "Centre Ouest",
+   "nom": "Essaieda"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-14",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-43",
+   "district": "Centre Ouest",
+   "nom": "El Hichria"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-51",
+   "district": "Centre Est",
+   "nom": "Sousse Medina"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-51",
+   "district": "Centre Est",
+   "nom": "Sousse Erriadh"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-51",
+   "district": "Centre Est",
+   "nom": "Sousse Jawhara"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-51",
+   "district": "Centre Est",
+   "nom": "Sousse Sidi Abdelhamid"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-51",
+   "district": "Centre Est",
+   "nom": "Hammam Sousse"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-51",
+   "district": "Centre Est",
+   "nom": "Akouda"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-51",
+   "district": "Centre Est",
+   "nom": "Kalaa El Kebira"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-51",
+   "district": "Centre Est",
+   "nom": "Sidi Bou Ali"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-51",
+   "district": "Centre Est",
+   "nom": "Hergla"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-10",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-51",
+   "district": "Centre Est",
+   "nom": "Enfidha"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-11",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-51",
+   "district": "Centre Est",
+   "nom": "Bouficha"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-12",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-51",
+   "district": "Centre Est",
+   "nom": "Kondar"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-13",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-51",
+   "district": "Centre Est",
+   "nom": "Sidi El Hani"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-14",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-51",
+   "district": "Centre Est",
+   "nom": "Msaken"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-15",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-51",
+   "district": "Centre Est",
+   "nom": "Kalaa Essghira"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-16",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-51",
+   "district": "Centre Est",
+   "nom": "Zaouia Ksiba Thrayet"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-52",
+   "district": "Centre Est",
+   "nom": "Monastir"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-52",
+   "district": "Centre Est",
+   "nom": "El Ouerdanine"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-52",
+   "district": "Centre Est",
+   "nom": "Sahline"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-52",
+   "district": "Centre Est",
+   "nom": "Zeramdine"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-52",
+   "district": "Centre Est",
+   "nom": "Beni Hassen"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-52",
+   "district": "Centre Est",
+   "nom": "Jemmal"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-52",
+   "district": "Centre Est",
+   "nom": "Bembla"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-52",
+   "district": "Centre Est",
+   "nom": "Moknine"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-52",
+   "district": "Centre Est",
+   "nom": "Bekalta"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-10",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-52",
+   "district": "Centre Est",
+   "nom": "Teboulba"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-11",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-52",
+   "district": "Centre Est",
+   "nom": "Ksar Hellal"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-12",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-52",
+   "district": "Centre Est",
+   "nom": "Ksibet El Mediouni"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-13",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-52",
+   "district": "Centre Est",
+   "nom": "Sayada Lamta Bou Hjar"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-53",
+   "district": "Centre Est",
+   "nom": "Mahdia"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-53",
+   "district": "Centre Est",
+   "nom": "Bou Merdes"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-53",
+   "district": "Centre Est",
+   "nom": "Ouled Chamekh"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-53",
+   "district": "Centre Est",
+   "nom": "Chorbane"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-53",
+   "district": "Centre Est",
+   "nom": "Hebira"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-53",
+   "district": "Centre Est",
+   "nom": "Essouassi"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-53",
+   "district": "Centre Est",
+   "nom": "El Jem"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-53",
+   "district": "Centre Est",
+   "nom": "Chebba"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-53",
+   "district": "Centre Est",
+   "nom": "Mellouleche"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-10",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-53",
+   "district": "Centre Est",
+   "nom": "Sidi Alouane"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-11",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-53",
+   "district": "Centre Est",
+   "nom": "Ksour Essef"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-12",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-53",
+   "district": "Centre Est",
+   "nom": "Rejiche"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-13",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-53",
+   "district": "Centre Est",
+   "nom": "El Bradaa"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-61",
+   "district": "Centre Est",
+   "nom": "Sfax Ville"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-61",
+   "district": "Centre Est",
+   "nom": "Sfax Ouest"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-61",
+   "district": "Centre Est",
+   "nom": "Sakiet Ezzit"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-61",
+   "district": "Centre Est",
+   "nom": "Sakiet Eddaier"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-61",
+   "district": "Centre Est",
+   "nom": "Sfax Sud"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-61",
+   "district": "Centre Est",
+   "nom": "Thyna"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-61",
+   "district": "Centre Est",
+   "nom": "Agareb"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-61",
+   "district": "Centre Est",
+   "nom": "Jebeniana"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-61",
+   "district": "Centre Est",
+   "nom": "El Amra"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-10",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-61",
+   "district": "Centre Est",
+   "nom": "El Hencha"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-11",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-61",
+   "district": "Centre Est",
+   "nom": "Menzel Chaker"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-12",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-61",
+   "district": "Centre Est",
+   "nom": "El Ghraiba"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-13",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-61",
+   "district": "Centre Est",
+   "nom": "Bir Ali Ben Khalifa"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-14",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-61",
+   "district": "Centre Est",
+   "nom": "Skhira"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-15",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-61",
+   "district": "Centre Est",
+   "nom": "El Mahres"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-16",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-61",
+   "district": "Centre Est",
+   "nom": "Kerkennah"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-71",
+   "district": "Sud Ouest",
+   "nom": "Gafsa Nord"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-71",
+   "district": "Sud Ouest",
+   "nom": "Sidi Aich"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-71",
+   "district": "Sud Ouest",
+   "nom": "El Ksar"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-71",
+   "district": "Sud Ouest",
+   "nom": "Gafsa Sud"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-71",
+   "district": "Sud Ouest",
+   "nom": "Oum El Araiess"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-71",
+   "district": "Sud Ouest",
+   "nom": "Redeyef"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-71",
+   "district": "Sud Ouest",
+   "nom": "El Metlaoui"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-71",
+   "district": "Sud Ouest",
+   "nom": "El Mdhilla"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-71",
+   "district": "Sud Ouest",
+   "nom": "El Guettar"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-10",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-71",
+   "district": "Sud Ouest",
+   "nom": "Belkhir"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-11",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-71",
+   "district": "Sud Ouest",
+   "nom": "Sened"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-12",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-71",
+   "district": "Sud Ouest",
+   "nom": "Sidi Boubaker"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-13",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-71",
+   "district": "Sud Ouest",
+   "nom": "Zannouch"
+  },
+  {
+   "code": "DIS-06-TN-72-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-72",
+   "district": "Sud Ouest",
+   "nom": "Tozeur"
+  },
+  {
+   "code": "DIS-06-TN-72-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-72",
+   "district": "Sud Ouest",
+   "nom": "Degache"
+  },
+  {
+   "code": "DIS-06-TN-72-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-72",
+   "district": "Sud Ouest",
+   "nom": "Tameghza"
+  },
+  {
+   "code": "DIS-06-TN-72-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-72",
+   "district": "Sud Ouest",
+   "nom": "Nefta"
+  },
+  {
+   "code": "DIS-06-TN-72-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-72",
+   "district": "Sud Ouest",
+   "nom": "Hazoua"
+  },
+  {
+   "code": "DIS-06-TN-72-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-72",
+   "district": "Sud Ouest",
+   "nom": "El Hamma du Jerid"
+  },
+  {
+   "code": "DIS-06-TN-73-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-73",
+   "district": "Sud Ouest",
+   "nom": "Kebili Sud"
+  },
+  {
+   "code": "DIS-06-TN-73-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-73",
+   "district": "Sud Ouest",
+   "nom": "Kebili Nord"
+  },
+  {
+   "code": "DIS-06-TN-73-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-73",
+   "district": "Sud Ouest",
+   "nom": "Souk El Ahad"
+  },
+  {
+   "code": "DIS-06-TN-73-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-73",
+   "district": "Sud Ouest",
+   "nom": "Douz Nord"
+  },
+  {
+   "code": "DIS-06-TN-73-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-73",
+   "district": "Sud Ouest",
+   "nom": "Douz Sud"
+  },
+  {
+   "code": "DIS-06-TN-73-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-73",
+   "district": "Sud Ouest",
+   "nom": "El Faouar"
+  },
+  {
+   "code": "DIS-06-TN-73-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-73",
+   "district": "Sud Ouest",
+   "nom": "Rjim Maatoug"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-81",
+   "district": "Sud Est",
+   "nom": "Gabes Medina"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-81",
+   "district": "Sud Est",
+   "nom": "Gabes Ouest"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-81",
+   "district": "Sud Est",
+   "nom": "Gabes Sud"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-81",
+   "district": "Sud Est",
+   "nom": "Ghannouch"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-81",
+   "district": "Sud Est",
+   "nom": "El Metouia"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-81",
+   "district": "Sud Est",
+   "nom": "Menzel El Habib"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-81",
+   "district": "Sud Est",
+   "nom": "El Hamma"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-81",
+   "district": "Sud Est",
+   "nom": "Matmata"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-81",
+   "district": "Sud Est",
+   "nom": "Nouvelle Matmata"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-10",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-81",
+   "district": "Sud Est",
+   "nom": "Mareth"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-11",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-81",
+   "district": "Sud Est",
+   "nom": "Dkhilet Toujane"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-12",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-81",
+   "district": "Sud Est",
+   "nom": "Oudhref"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-13",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-81",
+   "district": "Sud Est",
+   "nom": "Habib Thameur Bouatouch"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-82",
+   "district": "Sud Est",
+   "nom": "Medenine Nord"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-82",
+   "district": "Sud Est",
+   "nom": "Medenine Sud"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-82",
+   "district": "Sud Est",
+   "nom": "Beni Khedache"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-82",
+   "district": "Sud Est",
+   "nom": "Ben Gardane"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-82",
+   "district": "Sud Est",
+   "nom": "Zarzis"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-82",
+   "district": "Sud Est",
+   "nom": "Jerba Houmt Souk"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-82",
+   "district": "Sud Est",
+   "nom": "Jerba Midoun"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-82",
+   "district": "Sud Est",
+   "nom": "Jerba Ajim"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-09",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-82",
+   "district": "Sud Est",
+   "nom": "Sidi Makhlouf"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-01",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-83",
+   "district": "Sud Est",
+   "nom": "Tataouine Nord"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-02",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-83",
+   "district": "Sud Est",
+   "nom": "Tataouine Sud"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-03",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-83",
+   "district": "Sud Est",
+   "nom": "Smar"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-04",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-83",
+   "district": "Sud Est",
+   "nom": "Bir Lahmar"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-05",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-83",
+   "district": "Sud Est",
+   "nom": "Ghomrassen"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-06",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-83",
+   "district": "Sud Est",
+   "nom": "Dhehiba"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-07",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-83",
+   "district": "Sud Est",
+   "nom": "Remada"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-08",
+   "niveau": "DELEGATION",
+   "parentCode": "TN-83",
+   "district": "Sud Est",
+   "nom": "Beni Mhira"
+  }
+ ],
+ "variantes": [
+  {
+   "code": "TN-11",
+   "variante": "Tunis",
+   "cle": "tunis",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-12",
+   "variante": "Ariana",
+   "cle": "ariana",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-13",
+   "variante": "Ben Arous",
+   "cle": "benarous",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-14",
+   "variante": "Manouba",
+   "cle": "manouba",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-21",
+   "variante": "Nabeul",
+   "cle": "nabeul",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-22",
+   "variante": "Zaghouan",
+   "cle": "zaghouan",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-23",
+   "variante": "Bizerte",
+   "cle": "bizerte",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-31",
+   "variante": "Beja",
+   "cle": "beja",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-32",
+   "variante": "Jendouba",
+   "cle": "jendouba",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-33",
+   "variante": "Le Kef",
+   "cle": "kef",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-34",
+   "variante": "Siliana",
+   "cle": "siliana",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-41",
+   "variante": "Kairouan",
+   "cle": "kairouan",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-42",
+   "variante": "Kasserine",
+   "cle": "kasserine",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-43",
+   "variante": "Sidi Bouzid",
+   "cle": "sidibouzid",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-43",
+   "variante": "Sidi Bouzaid",
+   "cle": "sidibouzaid",
+   "source": "USAGE"
+  },
+  {
+   "code": "TN-51",
+   "variante": "Sousse",
+   "cle": "sousse",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-52",
+   "variante": "Monastir",
+   "cle": "monastir",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-53",
+   "variante": "Mahdia",
+   "cle": "mahdia",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-61",
+   "variante": "Sfax",
+   "cle": "sfax",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-71",
+   "variante": "Gafsa",
+   "cle": "gafsa",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-72",
+   "variante": "Tozeur",
+   "cle": "tozeur",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-73",
+   "variante": "Kebili",
+   "cle": "kebili",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-73",
+   "variante": "Kebelli",
+   "cle": "kebelli",
+   "source": "USAGE"
+  },
+  {
+   "code": "TN-81",
+   "variante": "Gabes",
+   "cle": "gabes",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-82",
+   "variante": "Medenine",
+   "cle": "medenine",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "TN-82",
+   "variante": "Medenin",
+   "cle": "medenin",
+   "source": "USAGE"
+  },
+  {
+   "code": "TN-82",
+   "variante": "Mednine",
+   "cle": "mednine",
+   "source": "USAGE"
+  },
+  {
+   "code": "TN-83",
+   "variante": "Tataouine",
+   "cle": "tataouine",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-01",
+   "variante": "Carthage",
+   "cle": "carthage",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-02",
+   "variante": "El Medina",
+   "cle": "medina",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-02",
+   "variante": "Tunis Médina",
+   "cle": "tunismedina",
+   "source": "USAGE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-03",
+   "variante": "Bab Bhar",
+   "cle": "babbhar",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-03",
+   "variante": "Bab El Bhar",
+   "cle": "babelbhar",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-04",
+   "variante": "Bab Souika",
+   "cle": "babsouika",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-05",
+   "variante": "El Omrane",
+   "cle": "omrane",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-06",
+   "variante": "El Omrane Superieur",
+   "cle": "omranesuperieur",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-07",
+   "variante": "Ettahrir",
+   "cle": "ettahrir",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-08",
+   "variante": "El Menzah",
+   "cle": "menzah",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-09",
+   "variante": "Cite El Khadra",
+   "cle": "citeelkhadra",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-10",
+   "variante": "Le Bardo",
+   "cle": "bardo",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-11",
+   "variante": "Essijoumi",
+   "cle": "essijoumi",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-11",
+   "variante": "Séjoumi",
+   "cle": "sejoumi",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-12",
+   "variante": "Ezzouhour",
+   "cle": "ezzouhour",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-13",
+   "variante": "El Hrairia",
+   "cle": "hrairia",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-14",
+   "variante": "Sidi Hassine",
+   "cle": "sidihassine",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-14",
+   "variante": "Sidi Houssine",
+   "cle": "sidihoussine",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-15",
+   "variante": "El Ouardia",
+   "cle": "ouardia",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-16",
+   "variante": "El Kabaria",
+   "cle": "kabaria",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-17",
+   "variante": "Sidi El Bechir",
+   "cle": "sidielbechir",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-18",
+   "variante": "Djebel Jelloud",
+   "cle": "djebeljelloud",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-19",
+   "variante": "La Goulette",
+   "cle": "goulette",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-20",
+   "variante": "Le Kram",
+   "cle": "kram",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-11-DE-21",
+   "variante": "La Marsa",
+   "cle": "marsa",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-12-DE-01",
+   "variante": "Ariana Ville",
+   "cle": "arianaville",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-12-DE-02",
+   "variante": "La Soukra",
+   "cle": "soukra",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-12-DE-03",
+   "variante": "Raoued",
+   "cle": "raoued",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-12-DE-04",
+   "variante": "Kalaat El Andalous",
+   "cle": "kalaatelandalous",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-12-DE-05",
+   "variante": "Sidi Thabet",
+   "cle": "sidithabet",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-12-DE-06",
+   "variante": "Cite Ettadhamen",
+   "cle": "citeettadhamen",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-12-DE-07",
+   "variante": "Mnihla",
+   "cle": "mnihla",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-01",
+   "variante": "Ben Arous",
+   "cle": "benarous",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-02",
+   "variante": "La Nouvelle Medina",
+   "cle": "nouvellemedina",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-02",
+   "variante": "Medina Jedida",
+   "cle": "medinajedida",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-03",
+   "variante": "El Mourouj",
+   "cle": "mourouj",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-04",
+   "variante": "Hammam Lif",
+   "cle": "hammamlif",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-05",
+   "variante": "Hammam Chott",
+   "cle": "hammamchott",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-06",
+   "variante": "Bou Mhel El Bassatine",
+   "cle": "boumhelelbassatine",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-07",
+   "variante": "Ezzahra",
+   "cle": "ezzahra",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-08",
+   "variante": "Rades",
+   "cle": "rades",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-09",
+   "variante": "Megrine",
+   "cle": "megrine",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-10",
+   "variante": "Mohamedia",
+   "cle": "mohamedia",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-11",
+   "variante": "Fouchana",
+   "cle": "fouchana",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-13-DE-12",
+   "variante": "Mornag",
+   "cle": "mornag",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-01",
+   "variante": "Manouba",
+   "cle": "manouba",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-02",
+   "variante": "Douar Hicher",
+   "cle": "douarhicher",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-03",
+   "variante": "Oued Ellil",
+   "cle": "ouedellil",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-04",
+   "variante": "Mornaguia",
+   "cle": "mornaguia",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-05",
+   "variante": "Borj El Amri",
+   "cle": "borjelamri",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-06",
+   "variante": "Djedeida",
+   "cle": "djedeida",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-06",
+   "variante": "Djedaïda",
+   "cle": "djedaida",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-06",
+   "variante": "Jedaida",
+   "cle": "jedaida",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-07",
+   "variante": "Tebourba",
+   "cle": "tebourba",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-08",
+   "variante": "El Battane",
+   "cle": "battane",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-08",
+   "variante": "El Battan",
+   "cle": "battan",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-01-TN-14-DE-08",
+   "variante": "El Batan",
+   "cle": "batan",
+   "source": "SOURCE_PUBLIQUE"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-01",
+   "variante": "Nabeul",
+   "cle": "nabeul",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-02",
+   "variante": "Dar Chaabane El Fehri",
+   "cle": "darchaabaneelfehri",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-03",
+   "variante": "Beni Khiar",
+   "cle": "benikhiar",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-04",
+   "variante": "Korba",
+   "cle": "korba",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-05",
+   "variante": "Menzel Temime",
+   "cle": "menzeltemime",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-06",
+   "variante": "El Mida",
+   "cle": "mida",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-07",
+   "variante": "Kelibia",
+   "cle": "kelibia",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-08",
+   "variante": "Hammam El Ghezaz",
+   "cle": "hammamelghezaz",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-08",
+   "variante": "Hammam Ghezèze",
+   "cle": "hammamghezeze",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-09",
+   "variante": "El Haouaria",
+   "cle": "haouaria",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-10",
+   "variante": "Takelsa",
+   "cle": "takelsa",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-11",
+   "variante": "Soliman",
+   "cle": "soliman",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-12",
+   "variante": "Menzel Bouzelfa",
+   "cle": "menzelbouzelfa",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-13",
+   "variante": "Beni Khalled",
+   "cle": "benikhalled",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-14",
+   "variante": "Grombalia",
+   "cle": "grombalia",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-15",
+   "variante": "Bou Argoub",
+   "cle": "bouargoub",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-21-DE-16",
+   "variante": "Hammamet",
+   "cle": "hammamet",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-22-DE-01",
+   "variante": "Zaghouan",
+   "cle": "zaghouan",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-22-DE-02",
+   "variante": "Zriba",
+   "cle": "zriba",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-22-DE-03",
+   "variante": "Bir Mcherga",
+   "cle": "birmcherga",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-22-DE-04",
+   "variante": "El Fahs",
+   "cle": "fahs",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-22-DE-05",
+   "variante": "Ennadhour",
+   "cle": "ennadhour",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-22-DE-05",
+   "variante": "Nadhour",
+   "cle": "nadhour",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-01-TN-22-DE-06",
+   "variante": "Saouaf",
+   "cle": "saouaf",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-01",
+   "variante": "Bizerte Nord",
+   "cle": "bizertenord",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-02",
+   "variante": "Jarzouna",
+   "cle": "jarzouna",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-02",
+   "variante": "Zarzouna",
+   "cle": "zarzouna",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-03",
+   "variante": "Bizerte Sud",
+   "cle": "bizertesud",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-04",
+   "variante": "Sejnane",
+   "cle": "sejnane",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-05",
+   "variante": "Joumine",
+   "cle": "joumine",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-06",
+   "variante": "Mateur",
+   "cle": "mateur",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-07",
+   "variante": "Ghezala",
+   "cle": "ghezala",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-08",
+   "variante": "Menzel Bourguiba",
+   "cle": "menzelbourguiba",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-09",
+   "variante": "Tinja",
+   "cle": "tinja",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-10",
+   "variante": "Utique",
+   "cle": "utique",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-11",
+   "variante": "Ghar El Melh",
+   "cle": "gharelmelh",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-12",
+   "variante": "Menzel Jemil",
+   "cle": "menzeljemil",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-12",
+   "variante": "Manzil Jamil",
+   "cle": "manziljamil",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-13",
+   "variante": "El Alia",
+   "cle": "alia",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-01-TN-23-DE-14",
+   "variante": "Ras Jebel",
+   "cle": "rasjebel",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-01",
+   "variante": "Beja Nord",
+   "cle": "bejanord",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-02",
+   "variante": "Beja Sud",
+   "cle": "bejasud",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-03",
+   "variante": "Amdoun",
+   "cle": "amdoun",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-04",
+   "variante": "Nefza",
+   "cle": "nefza",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-05",
+   "variante": "Teboursouk",
+   "cle": "teboursouk",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-06",
+   "variante": "Tibar",
+   "cle": "tibar",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-06",
+   "variante": "Thibar",
+   "cle": "thibar",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-07",
+   "variante": "Testour",
+   "cle": "testour",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-08",
+   "variante": "Goubellat",
+   "cle": "goubellat",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-31-DE-09",
+   "variante": "Medjez El Bab",
+   "cle": "medjezelbab",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-01",
+   "variante": "Jendouba Sud",
+   "cle": "jendoubasud",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-02",
+   "variante": "Jendouba Nord",
+   "cle": "jendoubanord",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-03",
+   "variante": "Bou Salem",
+   "cle": "bousalem",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-04",
+   "variante": "Tabarka",
+   "cle": "tabarka",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-05",
+   "variante": "Ain Draham",
+   "cle": "aindraham",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-06",
+   "variante": "Fernana",
+   "cle": "fernana",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-07",
+   "variante": "Ghardimaou",
+   "cle": "ghardimaou",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-08",
+   "variante": "Oued Meliz",
+   "cle": "ouedmeliz",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-08",
+   "variante": "Wadi Maliz",
+   "cle": "wadimaliz",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-09",
+   "variante": "Balta Bou Aouane",
+   "cle": "baltabouaouane",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-32-DE-09",
+   "variante": "Balta Bouawene",
+   "cle": "baltabouawene",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-01",
+   "variante": "Kef Ouest",
+   "cle": "kefouest",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-02",
+   "variante": "Kef Est",
+   "cle": "kefest",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-03",
+   "variante": "Nebeur",
+   "cle": "nebeur",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-03",
+   "variante": "Nibbar",
+   "cle": "nibbar",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-04",
+   "variante": "Sakiet Sidi Youssef",
+   "cle": "sakietsidiyoussef",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-04",
+   "variante": "Sakit Sidi Youssef",
+   "cle": "sakitsidiyoussef",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-05",
+   "variante": "Tajerouine",
+   "cle": "tajerouine",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-06",
+   "variante": "Kalaat Senan",
+   "cle": "kalaatsenan",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-07",
+   "variante": "Kalaa El Khassba",
+   "cle": "kalaaelkhassba",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-07",
+   "variante": "Kalaat Khasba",
+   "cle": "kalaatkhasba",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-08",
+   "variante": "Jerissa",
+   "cle": "jerissa",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-08",
+   "variante": "Djérissa",
+   "cle": "djerissa",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-09",
+   "variante": "El Ksour",
+   "cle": "ksour",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-10",
+   "variante": "Dahmani",
+   "cle": "dahmani",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-11",
+   "variante": "Sers",
+   "cle": "sers",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-33-DE-12",
+   "variante": "Touiref",
+   "cle": "touiref",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-01",
+   "variante": "Siliana Nord",
+   "cle": "siliananord",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-02",
+   "variante": "Siliana Sud",
+   "cle": "silianasud",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-03",
+   "variante": "Bou Arada",
+   "cle": "bouarada",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-04",
+   "variante": "Gaafour",
+   "cle": "gaafour",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-05",
+   "variante": "El Krib",
+   "cle": "krib",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-06",
+   "variante": "Sidi Bou Rouis",
+   "cle": "sidibourouis",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-07",
+   "variante": "Makthar",
+   "cle": "makthar",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-08",
+   "variante": "Errouhia",
+   "cle": "errouhia",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-08",
+   "variante": "Rouhia",
+   "cle": "rouhia",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-09",
+   "variante": "Kesra",
+   "cle": "kesra",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-10",
+   "variante": "Bargou",
+   "cle": "bargou",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-02-TN-34-DE-11",
+   "variante": "El Aroussa",
+   "cle": "aroussa",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-01",
+   "variante": "Kairouan Nord",
+   "cle": "kairouannord",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-02",
+   "variante": "Kairouan Sud",
+   "cle": "kairouansud",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-03",
+   "variante": "Chebika",
+   "cle": "chebika",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-04",
+   "variante": "Sbikha",
+   "cle": "sbikha",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-05",
+   "variante": "El Ouesslatia",
+   "cle": "ouesslatia",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-05",
+   "variante": "El Ouslatia",
+   "cle": "ouslatia",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-05",
+   "variante": "Oueslatia",
+   "cle": "oueslatia",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-06",
+   "variante": "Haffouz",
+   "cle": "haffouz",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-07",
+   "variante": "El Alaa",
+   "cle": "alaa",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-08",
+   "variante": "Hajeb El Ayoun",
+   "cle": "hajebelayoun",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-09",
+   "variante": "Nasrallah",
+   "cle": "nasrallah",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-10",
+   "variante": "Echrarda",
+   "cle": "echrarda",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-11",
+   "variante": "Sidi Amor Bouhajla",
+   "cle": "sidiamorbouhajla",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-11",
+   "variante": "Bouhajla",
+   "cle": "bouhajla",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-12",
+   "variante": "Ain Jeloula",
+   "cle": "ainjeloula",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-12",
+   "variante": "Ain Djeloula",
+   "cle": "aindjeloula",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-04-TN-41-DE-13",
+   "variante": "Menzel Mehiri",
+   "cle": "menzelmehiri",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-01",
+   "variante": "Kasserine Nord",
+   "cle": "kasserinenord",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-02",
+   "variante": "Kasserine Sud",
+   "cle": "kasserinesud",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-03",
+   "variante": "Ezzouhour",
+   "cle": "ezzouhour",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-04",
+   "variante": "Hassi El Ferid",
+   "cle": "hassielferid",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-04",
+   "variante": "Hassi Ferid",
+   "cle": "hassiferid",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-05",
+   "variante": "Sbeitla",
+   "cle": "sbeitla",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-06",
+   "variante": "Sbiba",
+   "cle": "sbiba",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-07",
+   "variante": "Jedeliane",
+   "cle": "jedeliane",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-07",
+   "variante": "Djedeliane",
+   "cle": "djedeliane",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-07",
+   "variante": "Jedelienne",
+   "cle": "jedelienne",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-08",
+   "variante": "El Ayoun",
+   "cle": "ayoun",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-09",
+   "variante": "Thala",
+   "cle": "thala",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-10",
+   "variante": "Hidra",
+   "cle": "hidra",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-10",
+   "variante": "Haïdra",
+   "cle": "haidra",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-11",
+   "variante": "Foussana",
+   "cle": "foussana",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-12",
+   "variante": "Feriana",
+   "cle": "feriana",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-42-DE-13",
+   "variante": "Majel Bel Abbes",
+   "cle": "majelbelabbes",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-01",
+   "variante": "Sidi Bouzid Ouest",
+   "cle": "sidibouzidouest",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-02",
+   "variante": "Sidi Bouzid Est",
+   "cle": "sidibouzidest",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-03",
+   "variante": "Jilma",
+   "cle": "jilma",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-03",
+   "variante": "Jelma",
+   "cle": "jelma",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-04",
+   "variante": "Cebbalat Ouled Asker",
+   "cle": "cebbalatouledasker",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-04",
+   "variante": "Cebalet Ouled Asker",
+   "cle": "cebaletouledasker",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-04",
+   "variante": "Cebbala Ouled Asker",
+   "cle": "cebbalaouledasker",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-05",
+   "variante": "Bir El Hafey",
+   "cle": "birelhafey",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-06",
+   "variante": "Sidi Ali Ben Aoun",
+   "cle": "sidialibenaoun",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-07",
+   "variante": "Menzel Bouzaiane",
+   "cle": "menzelbouzaiane",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-08",
+   "variante": "Meknassy",
+   "cle": "meknassy",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-09",
+   "variante": "Souk Jedid",
+   "cle": "soukjedid",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-10",
+   "variante": "Mezzouna",
+   "cle": "mezzouna",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-11",
+   "variante": "Regueb",
+   "cle": "regueb",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-12",
+   "variante": "Ouled Haffouz",
+   "cle": "ouledhaffouz",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-13",
+   "variante": "Essaieda",
+   "cle": "essaieda",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-13",
+   "variante": "Essaida",
+   "cle": "essaida",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-04-TN-43-DE-14",
+   "variante": "El Hichria",
+   "cle": "hichria",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-01",
+   "variante": "Sousse Medina",
+   "cle": "soussemedina",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-02",
+   "variante": "Sousse Erriadh",
+   "cle": "sousseerriadh",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-02",
+   "variante": "Sousse Riadh",
+   "cle": "sousseriadh",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-03",
+   "variante": "Sousse Jawhara",
+   "cle": "soussejawhara",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-03",
+   "variante": "Sousse Jaouhara",
+   "cle": "soussejaouhara",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-04",
+   "variante": "Sousse Sidi Abdelhamid",
+   "cle": "soussesidiabdelhamid",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-05",
+   "variante": "Hammam Sousse",
+   "cle": "hammamsousse",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-06",
+   "variante": "Akouda",
+   "cle": "akouda",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-07",
+   "variante": "Kalaa El Kebira",
+   "cle": "kalaaelkebira",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-07",
+   "variante": "Kalaa Kebira",
+   "cle": "kalaakebira",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-08",
+   "variante": "Sidi Bou Ali",
+   "cle": "sidibouali",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-09",
+   "variante": "Hergla",
+   "cle": "hergla",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-10",
+   "variante": "Enfidha",
+   "cle": "enfidha",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-10",
+   "variante": "Enfida",
+   "cle": "enfida",
+   "source": "SOURCE_PUBLIQUE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-11",
+   "variante": "Bouficha",
+   "cle": "bouficha",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-12",
+   "variante": "Kondar",
+   "cle": "kondar",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-13",
+   "variante": "Sidi El Hani",
+   "cle": "sidielhani",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-13",
+   "variante": "Sidi El Heni",
+   "cle": "sidielheni",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-14",
+   "variante": "Msaken",
+   "cle": "msaken",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-15",
+   "variante": "Kalaa Essghira",
+   "cle": "kalaaessghira",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-15",
+   "variante": "Kalaa Sghira",
+   "cle": "kalaasghira",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-15",
+   "variante": "Kalâa Seghira",
+   "cle": "kalaaseghira",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-16",
+   "variante": "Zaouia Ksiba Thrayet",
+   "cle": "zaouiaksibathrayet",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-16",
+   "variante": "Zaouia Ksibet Thrayet",
+   "cle": "zaouiaksibetthrayet",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-03-TN-51-DE-16",
+   "variante": "Zaouiet Ksibet Thrayet",
+   "cle": "zaouietksibetthrayet",
+   "source": "SOURCE_PUBLIQUE"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-01",
+   "variante": "Monastir",
+   "cle": "monastir",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-01",
+   "variante": "Al Munastir",
+   "cle": "munastir",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-02",
+   "variante": "El Ouerdanine",
+   "cle": "ouerdanine",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-03",
+   "variante": "Sahline",
+   "cle": "sahline",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-04",
+   "variante": "Zeramdine",
+   "cle": "zeramdine",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-05",
+   "variante": "Beni Hassen",
+   "cle": "benihassen",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-06",
+   "variante": "Jemmal",
+   "cle": "jemmal",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-06",
+   "variante": "Jammel",
+   "cle": "jammel",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-07",
+   "variante": "Bembla",
+   "cle": "bembla",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-08",
+   "variante": "Moknine",
+   "cle": "moknine",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-09",
+   "variante": "Bekalta",
+   "cle": "bekalta",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-10",
+   "variante": "Teboulba",
+   "cle": "teboulba",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-11",
+   "variante": "Ksar Hellal",
+   "cle": "ksarhellal",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-12",
+   "variante": "Ksibet El Mediouni",
+   "cle": "ksibetelmediouni",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-13",
+   "variante": "Sayada Lamta Bou Hjar",
+   "cle": "sayadalamtabouhjar",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-52-DE-13",
+   "variante": "Sayada-Lamta-Bou Hajar",
+   "cle": "sayadalamtabouhajar",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-01",
+   "variante": "Mahdia",
+   "cle": "mahdia",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-02",
+   "variante": "Bou Merdes",
+   "cle": "boumerdes",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-03",
+   "variante": "Ouled Chamekh",
+   "cle": "ouledchamekh",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-04",
+   "variante": "Chorbane",
+   "cle": "chorbane",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-05",
+   "variante": "Hebira",
+   "cle": "hebira",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-06",
+   "variante": "Essouassi",
+   "cle": "essouassi",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-07",
+   "variante": "El Jem",
+   "cle": "jem",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-08",
+   "variante": "Chebba",
+   "cle": "chebba",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-09",
+   "variante": "Mellouleche",
+   "cle": "mellouleche",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-09",
+   "variante": "Melloulech",
+   "cle": "melloulech",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-10",
+   "variante": "Sidi Alouane",
+   "cle": "sidialouane",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-11",
+   "variante": "Ksour Essef",
+   "cle": "ksouressef",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-12",
+   "variante": "Rejiche",
+   "cle": "rejiche",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-53-DE-13",
+   "variante": "El Bradaa",
+   "cle": "bradaa",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-01",
+   "variante": "Sfax Ville",
+   "cle": "sfaxville",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-02",
+   "variante": "Sfax Ouest",
+   "cle": "sfaxouest",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-03",
+   "variante": "Sakiet Ezzit",
+   "cle": "sakietezzit",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-04",
+   "variante": "Sakiet Eddaier",
+   "cle": "sakieteddaier",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-05",
+   "variante": "Sfax Sud",
+   "cle": "sfaxsud",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-06",
+   "variante": "Thyna",
+   "cle": "thyna",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-07",
+   "variante": "Agareb",
+   "cle": "agareb",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-08",
+   "variante": "Jebeniana",
+   "cle": "jebeniana",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-08",
+   "variante": "Jebiniana",
+   "cle": "jebiniana",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-09",
+   "variante": "El Amra",
+   "cle": "amra",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-10",
+   "variante": "El Hencha",
+   "cle": "hencha",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-11",
+   "variante": "Menzel Chaker",
+   "cle": "menzelchaker",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-12",
+   "variante": "El Ghraiba",
+   "cle": "ghraiba",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-12",
+   "variante": "Graïba",
+   "cle": "graiba",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-13",
+   "variante": "Bir Ali Ben Khalifa",
+   "cle": "biralibenkhalifa",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-13",
+   "variante": "Bir Ali Ben Khélifa",
+   "cle": "biralibenkhelifa",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-14",
+   "variante": "Skhira",
+   "cle": "skhira",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-15",
+   "variante": "El Mahres",
+   "cle": "mahres",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-03-TN-61-DE-16",
+   "variante": "Kerkennah",
+   "cle": "kerkennah",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-01",
+   "variante": "Gafsa Nord",
+   "cle": "gafsanord",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-02",
+   "variante": "Sidi Aich",
+   "cle": "sidiaich",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-03",
+   "variante": "El Ksar",
+   "cle": "ksar",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-04",
+   "variante": "Gafsa Sud",
+   "cle": "gafsasud",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-05",
+   "variante": "Oum El Araiess",
+   "cle": "oumelaraiess",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-05",
+   "variante": "Oum El Araies",
+   "cle": "oumelaraies",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-05",
+   "variante": "Moularès",
+   "cle": "moulares",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-06",
+   "variante": "Redeyef",
+   "cle": "redeyef",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-07",
+   "variante": "El Metlaoui",
+   "cle": "metlaoui",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-08",
+   "variante": "El Mdhilla",
+   "cle": "mdhilla",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-08",
+   "variante": "Mdhila",
+   "cle": "mdhila",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-09",
+   "variante": "El Guettar",
+   "cle": "guettar",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-09",
+   "variante": "El Guetar",
+   "cle": "guetar",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-10",
+   "variante": "Belkhir",
+   "cle": "belkhir",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-11",
+   "variante": "Sened",
+   "cle": "sened",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-12",
+   "variante": "Sidi Boubaker",
+   "cle": "sidiboubaker",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-71-DE-13",
+   "variante": "Zannouch",
+   "cle": "zannouch",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-72-DE-01",
+   "variante": "Tozeur",
+   "cle": "tozeur",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-72-DE-02",
+   "variante": "Degache",
+   "cle": "degache",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-72-DE-03",
+   "variante": "Tameghza",
+   "cle": "tameghza",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-72-DE-03",
+   "variante": "Tamaghza",
+   "cle": "tamaghza",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-06-TN-72-DE-04",
+   "variante": "Nefta",
+   "cle": "nefta",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-72-DE-05",
+   "variante": "Hazoua",
+   "cle": "hazoua",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-72-DE-06",
+   "variante": "El Hamma du Jerid",
+   "cle": "hammadujerid",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-72-DE-06",
+   "variante": "Hammet Jerid",
+   "cle": "hammetjerid",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-06-TN-73-DE-01",
+   "variante": "Kebili Sud",
+   "cle": "kebilisud",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-73-DE-02",
+   "variante": "Kebili Nord",
+   "cle": "kebilinord",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-73-DE-03",
+   "variante": "Souk El Ahad",
+   "cle": "soukelahad",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-73-DE-03",
+   "variante": "Souk Lahad",
+   "cle": "souklahad",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-06-TN-73-DE-04",
+   "variante": "Douz Nord",
+   "cle": "douznord",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-73-DE-05",
+   "variante": "Douz Sud",
+   "cle": "douzsud",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-73-DE-06",
+   "variante": "El Faouar",
+   "cle": "faouar",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-06-TN-73-DE-07",
+   "variante": "Rjim Maatoug",
+   "cle": "rjimmaatoug",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-01",
+   "variante": "Gabes Medina",
+   "cle": "gabesmedina",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-01",
+   "variante": "Gabès Ville",
+   "cle": "gabesville",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-02",
+   "variante": "Gabes Ouest",
+   "cle": "gabesouest",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-03",
+   "variante": "Gabes Sud",
+   "cle": "gabessud",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-04",
+   "variante": "Ghannouch",
+   "cle": "ghannouch",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-04",
+   "variante": "Ghanouch",
+   "cle": "ghanouch",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-04",
+   "variante": "Ghannouche",
+   "cle": "ghannouche",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-05",
+   "variante": "El Metouia",
+   "cle": "metouia",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-06",
+   "variante": "Menzel El Habib",
+   "cle": "menzelelhabib",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-07",
+   "variante": "El Hamma",
+   "cle": "hamma",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-08",
+   "variante": "Matmata",
+   "cle": "matmata",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-09",
+   "variante": "Nouvelle Matmata",
+   "cle": "nouvellematmata",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-10",
+   "variante": "Mareth",
+   "cle": "mareth",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-11",
+   "variante": "Dkhilet Toujane",
+   "cle": "dkhilettoujane",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-12",
+   "variante": "Oudhref",
+   "cle": "oudhref",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-81-DE-13",
+   "variante": "Habib Thameur Bouatouch",
+   "cle": "habibthameurbouatouch",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-01",
+   "variante": "Medenine Nord",
+   "cle": "medeninenord",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-02",
+   "variante": "Medenine Sud",
+   "cle": "medeninesud",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-03",
+   "variante": "Beni Khedache",
+   "cle": "benikhedache",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-03",
+   "variante": "Beni Khedech",
+   "cle": "benikhedech",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-04",
+   "variante": "Ben Gardane",
+   "cle": "bengardane",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-04",
+   "variante": "Ben Guerdane",
+   "cle": "benguerdane",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-05",
+   "variante": "Zarzis",
+   "cle": "zarzis",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-06",
+   "variante": "Jerba Houmt Souk",
+   "cle": "jerbahoumtsouk",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-06",
+   "variante": "Djerba Houmet Souk",
+   "cle": "djerbahoumetsouk",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-06",
+   "variante": "Houmt Souk",
+   "cle": "houmtsouk",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-06",
+   "variante": "Djerba - Houmt Souk",
+   "cle": "djerbahoumtsouk",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-07",
+   "variante": "Jerba Midoun",
+   "cle": "jerbamidoun",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-07",
+   "variante": "Djerba Midoun",
+   "cle": "djerbamidoun",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-07",
+   "variante": "Midoun",
+   "cle": "midoun",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-08",
+   "variante": "Jerba Ajim",
+   "cle": "jerbaajim",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-08",
+   "variante": "Djerba Ajim",
+   "cle": "djerbaajim",
+   "source": "REFERENCE_IMPORTEE"
+  },
+  {
+   "code": "DIS-05-TN-82-DE-09",
+   "variante": "Sidi Makhlouf",
+   "cle": "sidimakhlouf",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-01",
+   "variante": "Tataouine Nord",
+   "cle": "tataouinenord",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-02",
+   "variante": "Tataouine Sud",
+   "cle": "tataouinesud",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-03",
+   "variante": "Smar",
+   "cle": "smar",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-04",
+   "variante": "Bir Lahmar",
+   "cle": "birlahmar",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-05",
+   "variante": "Ghomrassen",
+   "cle": "ghomrassen",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-06",
+   "variante": "Dhehiba",
+   "cle": "dhehiba",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-06",
+   "variante": "Dehibat",
+   "cle": "dehibat",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-06",
+   "variante": "Dehiba",
+   "cle": "dehiba",
+   "source": "DONNEES"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-07",
+   "variante": "Remada",
+   "cle": "remada",
+   "source": "NOM_VALIDE"
+  },
+  {
+   "code": "DIS-05-TN-83-DE-08",
+   "variante": "Beni Mhira",
+   "cle": "benimhira",
+   "source": "NOM_VALIDE"
+  }
+ ]
+}

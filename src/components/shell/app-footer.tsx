@@ -3,8 +3,10 @@
 import { Fuel, MapPin, Users, Database } from "lucide-react"
 import { useI18n } from "@/lib/i18n"
 
-export function AppFooter() {
+export function AppFooter({ identity = 'carbuscope' }: { identity?: 'carbuscope' | 'black-baril' }) {
   const { t } = useI18n()
+
+  if (identity === 'black-baril') return null
 
   return (
     <footer className="mt-auto border-t border-[var(--c-line-2)] bg-[var(--c-paper)] px-4 py-3 sm:px-6">

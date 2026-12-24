@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // POST /api/media/simulations/[id]/compute — MOTEUR DE SIMULATION (étape 3).
 // Exécution < 2 s. Produit le rapport complet : ODV totales, audience brute,
 // reach dédupliqué par zone, fréquence, CPM, coût par tête, stations du
@@ -5,20 +7,21 @@
 // couverture réseau. Les résultats sont persistés (reprise + rapport PDF).
 
 import { NextRequest, NextResponse } from "next/server"
-import { requireMedia, json403, json404, logMediaAudit } from "../../../_lib"
+import { requireMediaSimulation, json403, json404, logMediaAudit } from "../../../_lib"
 import { serializeSimulation, computeSimulation } from "@/lib/media/engine"
 import { db } from "@/lib/db"
 
 export const dynamic = "force-dynamic"
 
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePOST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const guard = await requireMedia(req)
+  const guard = await requireMediaSimulation(req)
   if ("error" in guard) return guard.error
   const { ctx } = guard
 
   const sim = await db.mediaSimulation.findUnique({ where: { id } })
   if (!sim) return json404()
+  if (sim.params && typeof sim.params==='object' && !Array.isArray(sim.params) && sim.params.kind==='URBAN_SCENARIO_V1') return json404()
   if (ctx.role !== "SA" && sim.brandSlug !== ctx.brandSlug) return json404()
 
   const results = await computeSimulation(ctx, {
@@ -38,3 +41,5 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   })
   return NextResponse.json({ simulation: serializeSimulation(updated) })
 }
+
+export const POST=withMatrix(withTenantErrors(handlePOST))

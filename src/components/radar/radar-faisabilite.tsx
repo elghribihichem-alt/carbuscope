@@ -48,10 +48,14 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/shell/loading"
 import { num } from "@/lib/chart"
+import { useNomLieu } from "@/components/territoire/lieux"
+import { cleGouvernorat } from "@/lib/territoire/gouvernorats"
 import { cn } from "@/lib/utils"
 import { useAppStore } from "@/store/app-store"
+import { radarDraftKey, readChecklist } from '@/lib/radar/draft-storage'
+import { useRadarDraft } from './use-radar-draft'
 import {
-  GOV_CENTERS,
+  centreGouvernorat,
   zoneBlancheRatioThreshold,
   type GovernoratScore,
   type RegionKey,
@@ -68,20 +72,11 @@ import {
   faisabiliteKey,
   formatPrincipal,
   type ChecklistStatut,
-  type ChecklistState,
   type FaisaResult,
 } from "@/lib/radar/faisabilite"
-import {
-  bulletList,
-  createReportPdf,
-  finish,
-  kpiGrid,
-  paragraph,
-  pdfStamp,
-  sectionTitle,
-  table,
-  type PdfFinishResult,
-} from "@/lib/report-pdf"
+// jsPDF et ses gabarits pesent plus de 120 Ko. Ils ne sont charges qu'au clic
+// sur Exporter, pas a l'ouverture de l'ecran.
+import type { PdfFinishResult } from "@/lib/report-pdf"
 
 /* ============================== Types locaux ============================== */
 
@@ -364,7 +359,7 @@ const DJERBA_PATH = "104.9,126.3 110.8,128.4 111.1,134.9 106.6,133.4 104.3,128.8
 const KERKENNAH_PATH = "112.6,92.0 117.7,95.6 113.2,97.0"
 
 function MiniTunisiaMap({ gouvernorat, verdict }: { gouvernorat: string; verdict: FaisaResult["verdict"] }) {
-  const center = GOV_CENTERS[gouvernorat]
+  const center = centreGouvernorat(gouvernorat), nom = useNomLieu().gouv(gouvernorat)
   const cx = center ? projX(center[0]) : MAP_W / 2
   const cy = center ? projY(center[1]) : MAP_H / 2
   const dot =
@@ -378,9 +373,9 @@ function MiniTunisiaMap({ gouvernorat, verdict }: { gouvernorat: string; verdict
       viewBox={`0 0 ${MAP_W} ${MAP_H}`}
       className="h-auto w-full max-w-[120px] text-emerald-700 dark:text-emerald-400"
       role="img"
-      aria-label={`Localisation de ${gouvernorat} en Tunisie (carte décorative)`}
+      aria-label={`Localisation de ${nom} en Tunisie (carte décorative)`}
     >
-      <title>{`Localisation de ${gouvernorat} en Tunisie`}</title>
+      <title>{`Localisation de ${nom} en Tunisie`}</title>
       <polygon points={TUNISIA_PATH} fill="currentColor" fillOpacity={0.08} stroke="currentColor" strokeWidth={2} strokeLinejoin="round" />
       <polygon points={DJERBA_PATH} fill="currentColor" fillOpacity={0.12} stroke="currentColor" strokeWidth={1} />
       <polygon points={KERKENNAH_PATH} fill="currentColor" fillOpacity={0.12} stroke="currentColor" strokeWidth={1} />
@@ -389,7 +384,7 @@ function MiniTunisiaMap({ gouvernorat, verdict }: { gouvernorat: string; verdict
           <circle cx={cx} cy={cy} r={9} fill="currentColor" fillOpacity={0.18} />
           <circle cx={cx} cy={cy} r={4} className={dot} />
           <text x={cx + 11} y={cy + 3.5} fontSize={11} fontWeight={700} fill="currentColor">
-            {gouvernorat}
+            {nom}
           </text>
         </g>
       )}
@@ -441,14 +436,16 @@ function AxisRow({
 /* ============================== Volet ============================== */
 
 export function RadarFaisabilite() {
+  const lieu = useNomLieu()
   const setNav = useAppStore(s => s.setNav)
+  const session = useAppStore(s => s.session)
+  const brandSlug = useAppStore(s => s.brandSlug)
 
   const [data, setData] = useState<ScoringResponse | null>(null)
   const [land, setLand] = useState<IndicatorsResponse["land"] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [selected, setSelected] = useState<string>("")
-  const [checklist, setChecklist] = useState<ChecklistState>({})
   const [resetOpen, setResetOpen] = useState(false)
   const [pdfBusy, setPdfBusy] = useState(false)
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
@@ -488,18 +485,8 @@ export function RadarFaisabilite() {
     [govs, selected],
   )
 
-  // ---- Checklist : lecture sessionStorage à chaque changement de gouvernorat
-  //      (clé par gouvernorat — rien n'est écrit en base, V1 honnête). ----
-  useEffect(() => {
-    if (!current) return
-    try {
-      const raw = sessionStorage.getItem(faisabiliteKey(current.name))
-      const parsed = raw ? (JSON.parse(raw) as ChecklistState) : {}
-      setChecklist(parsed && typeof parsed === "object" ? parsed : {})
-    } catch {
-      setChecklist({})
-    }
-  }, [current])
+  const draftKey = current ? radarDraftKey(session, brandSlug, 'feasibility', current.name) : null
+  const { value: checklist, save: saveChecklist, reset: resetChecklist } = useRadarDraft(draftKey, readChecklist)
 
   const zoneThreshold = useMemo(() => (data ? zoneBlancheRatioThreshold(data.engine) : 0), [data])
 
@@ -529,7 +516,7 @@ export function RadarFaisabilite() {
     if (!current) return null
     const ratio = current.stations > 0 ? current.vehicles / current.stations : 0
     const zoneBlanche = zoneThreshold > 0 && ratio > zoneThreshold
-    const landRow = land?.find(l => l.gouvernorat === current.name) ?? null
+    const landRow = land?.find(l => cleGouvernorat(l.gouvernorat) === cleGouvernorat(current.name)) ?? null
     return computeFaisabilite({
       profil: {
         gouvernorat: current.name,
@@ -560,34 +547,21 @@ export function RadarFaisabilite() {
 
   /** Écrit l'état d'un point (sessionStorage + état local). */
   const majPoint = (pointId: string, patch: Partial<{ statut: ChecklistStatut; note: string }>) => {
-    if (!current) return
-    setChecklist(prev => {
-      const entry = prev[pointId] ?? { statut: "A_VERIFIER" as ChecklistStatut, note: "" }
-      const next: ChecklistState = {
-        ...prev,
-        [pointId]: { ...entry, ...patch },
-      }
-      try {
-        sessionStorage.setItem(faisabiliteKey(current.name), JSON.stringify(next))
-      } catch {
-        // sessionStorage indisponible (mode privé strict) : l'état reste local.
-      }
-      return next
+    if (!current || !draftKey) return
+    const entry = checklist[pointId] ?? { statut: "A_VERIFIER" as ChecklistStatut, note: "" }
+    saveChecklist({
+      ...checklist,
+      [pointId]: { ...entry, ...patch },
     })
   }
 
   /** Réinitialisation confirmée : efface la clé + l'état local. */
   const reinitialiser = () => {
     if (!current) return
-    try {
-      sessionStorage.removeItem(faisabiliteKey(current.name))
-    } catch {
-      /* ignoré */
-    }
-    setChecklist({})
+    resetChecklist()
     setResetOpen(false)
     toast.success("Checklist réinitialisée", {
-      description: `Les 14 points de ${current.name} repassent à « À vérifier ».`,
+      description: `Les 14 points de ${lieu.gouv(current.name)} repassent à « À vérifier ».`,
     })
   }
 
@@ -599,13 +573,14 @@ export function RadarFaisabilite() {
   }
 
   /* ---- Export PDF (template V1, socle report-pdf.ts — pattern reports-pdf) ---- */
-  const exporterPdf = () => {
+  const exporterPdf = async () => {
     if (!current || !result || !format1) return
     setPdfBusy(true)
-    // Génération immédiate (jsPDF est synchrone) — le busy state pilote le bouton.
+    const { bulletList, createReportPdf, finish, kpiGrid, paragraph, pdfStamp, sectionTitle, table } =
+      await import("@/lib/report-pdf")
     try {
       const pdf = createReportPdf({
-        title: `Étude de faisabilité — ${current.name}`,
+        title: `Étude de faisabilité — ${lieu.gouv(current.name)}`,
         subtitle: `Opportunity Radar · ${REGION_LABELS[current.region]} · score ${fmt1(result.score)}/100 — ${result.verdictLabel}`,
         metaLines: [
           `Format recommandé n°1 : ${format1.format.nom} (adéquation ${fmt1(format1.adequation)}/100)`,
@@ -746,7 +721,7 @@ export function RadarFaisabilite() {
                 {govs.map(g => (
                   <SelectItem key={g.name} value={g.name}>
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate">{g.name}</span>
+                      <span className="truncate">{lieu.gouv(g.name)}</span>
                       <span className="text-[10px] text-muted-foreground tabular-nums">
                         n°{g.rank} · {fmt1(g.score)}/100
                       </span>
@@ -778,7 +753,7 @@ export function RadarFaisabilite() {
         <CardContent className="space-y-4 p-4 sm:p-6">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <FileSearch className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-            <h2 className="text-sm font-bold">Étude de faisabilité — {current.name}</h2>
+            <h2 className="text-sm font-bold">Étude de faisabilité — {lieu.gouv(current.name)}</h2>
             <Badge variant="secondary" className="text-[11px]">
               {REGION_LABELS[current.region]}
             </Badge>
@@ -894,7 +869,7 @@ export function RadarFaisabilite() {
               Simuler la rentabilité de ce site
             </p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Transmettez {current.name} et le format {format1.format.nom} au calculateur — entrées
+              Transmettez {lieu.gouv(current.name)} et le format {format1.format.nom} au calculateur — entrées
               pré-remplies (CAPEX, charges, volume suggéré est.).
             </p>
           </div>
@@ -910,7 +885,7 @@ export function RadarFaisabilite() {
         <CardContent className="space-y-4 p-4 sm:p-6">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <ListChecks className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-            <h3 className="text-sm font-bold">Checklist terrain — {current.name}</h3>
+            <h3 className="text-sm font-bold">Checklist terrain — {lieu.gouv(current.name)}</h3>
             <Badge variant="secondary" className="text-[11px] tabular-nums">
               {synthese.total - synthese.restants}/{synthese.total} contrôlés
             </Badge>
@@ -951,8 +926,8 @@ export function RadarFaisabilite() {
 
           <p className="flex items-start gap-1.5 text-[11px] leading-snug text-muted-foreground">
             <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
-            Progression enregistrée dans votre session de navigation (sessionStorage, clé par gouvernorat) —
-            aucune écriture en base V1 : le contenu de référence reste celui du moteur.
+            Progression conservée pour ce gouvernorat dans votre session de navigation,
+            pour votre compte et votre enseigne.
           </p>
 
           {/* Groupes pliables */}
@@ -1030,7 +1005,7 @@ export function RadarFaisabilite() {
       <AlertDialog open={resetOpen} onOpenChange={setResetOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Réinitialiser la checklist de {current.name} ?</AlertDialogTitle>
+            <AlertDialogTitle>Réinitialiser la checklist de {lieu.gouv(current.name)} ?</AlertDialogTitle>
             <AlertDialogDescription>
               Les statuts et notes des 14 points repasseront à « À vérifier ». Cette action efface la
               progression locale de votre session (elle ne touche aucune donnée partagée).

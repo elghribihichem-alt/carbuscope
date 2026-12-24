@@ -1,0 +1,12 @@
+'use client'
+import {useEffect,useState} from 'react'
+import {Button} from '@/components/ui/button'
+import type {MissionWorkspaceTab} from '@/lib/missions-v2/workspace'
+type Summary={campaigns:Record<string,number>;visits:Record<string,number>;updatedAt:string}
+export function MissionOverview({navigate}:{navigate:(tab:MissionWorkspaceTab|'analytics')=>void}){
+ const [data,setData]=useState<Summary|null>(null),[error,setError]=useState(''),[reload,setReload]=useState(0)
+ useEffect(()=>{const ac=new AbortController();fetch('/api/missions/v2/summary',{cache:'no-store',signal:ac.signal}).then(async r=>{const d=await r.json();if(!r.ok)throw Error(d.error??'Chargement impossible.');if(!ac.signal.aborted){setData(d);setError('')}}).catch(e=>{if(!ac.signal.aborted)setError(e.message)});return()=>ac.abort()},[reload])
+ return <div><div className="bb-missions-section-heading"><div><h2>Le terrain en un regard</h2><p>Missions et visites accessibles à votre profil. Actualisez pour retrouver les derniers envois et décisions.</p></div><Button variant="outline" onClick={()=>setReload(n=>n+1)}>Actualiser la vue d’ensemble</Button></div>{error?<p role="alert" className="bb-missions-alert">{error}</p>:!data?<p role="status">Chargement des indicateurs…</p>:<><div className="bb-mission-kpis">{[
+  ['Brouillons de mission',data.campaigns.DRAFT??0,'campaigns'],['Missions lancées',data.campaigns.LAUNCHED??0,'campaigns'],['Visites en cours',data.visits.IN_PROGRESS??0,'campaigns'],['Rapports à valider',data.visits.SUBMITTED??0,'reports'],['Rapports à corriger',data.visits.CHANGES_REQUESTED??0,'reports'],['Rapports validés',data.visits.VALIDATED??0,'analytics'],
+ ].map(([label,count,tab])=><button key={label} className="bb-mission-kpi" onClick={()=>navigate(tab as MissionWorkspaceTab|'analytics')}><span>{label}</span><strong>{count}</strong><small>Ouvrir {tab==='reports'?'les rapports':tab==='analytics'?'les analyses':'les missions'}</small></button>)}</div><p>État consulté le {new Date(data.updatedAt).toLocaleString('fr-FR')}.</p><section><h2>Un parcours simple</h2><ol className="bb-mission-path"><li><strong>1 · Sélectionner les stations</strong><p>Tableau et carte partagent la même sélection temporaire.</p></li><li><strong>2 · Préparer la mission</strong><p>Objectif, formulaire, intervenants et période avant le lancement.</p></li><li><strong>3 · Examiner les rapports</strong><p>Après l’exécution terrain, retour motivé ou validation.</p></li></ol><Button onClick={()=>navigate('stations')}>Commencer par les stations</Button></section></>}</div>
+}

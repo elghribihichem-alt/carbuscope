@@ -1,8 +1,11 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { computeWatchlist } from "@/lib/watchlist"
 import { serializeRun } from "@/lib/alert-engine"
 import type { BrandAlertsRow, AlertRunDetail } from "@/lib/types"
+import { couleurEnseigne } from "@/lib/enseigne-couleurs"
 
 export const dynamic = "force-dynamic"
 
@@ -11,7 +14,7 @@ export const dynamic = "force-dynamic"
 // (watchlist par enseigne), totaux plateforme, prochaine passe planifiée et
 // historique des passes du moteur (AlertRun).
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const limitRuns = Math.min(Math.max(Number(req.nextUrl.searchParams.get("runs")) || 8, 1), 25)
 
   const [alerts, brands, runs] = await Promise.all([
@@ -35,7 +38,7 @@ export async function GET(req: NextRequest) {
       return {
         slug: brand.slug,
         name: brand.name,
-        color: brand.color,
+        color: couleurEnseigne(brand.slug, brand.color),
         alertsTotal: own.length,
         alertsActive: active.length,
         watchlistCount: watchlist.length,
@@ -78,3 +81,5 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({ totals, brands: brandRows, runs: runsSerialized })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))

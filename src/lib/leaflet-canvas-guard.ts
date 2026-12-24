@@ -16,8 +16,8 @@
 // no-op quand _ctx a disparu (renderer détruit). Comportement strictement
 // identique dans tous les autres cas (le redraw normal a toujours _ctx).
 // Module à effet de bord, idempotent (__carbuscopeCanvasGuard) — importé par
-// TOUS les composants carte du projet (osm-map, explorer-map, hub-map,
-// shadow-map-leaflet, sa-media-map-picker) avant toute création de carte.
+// TOUTE carte dessinée en canvas (preferCanvas) : osm-map, shadow/v2/territory-map, sa-media-map-picker, et les cartes de
+// l'affichage (media) à leur reprise.
 
 import * as L from "leaflet"
 

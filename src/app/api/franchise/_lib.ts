@@ -17,6 +17,8 @@
 // ============================================================================
 
 import { getSessionUser } from "@/lib/auth"
+import {allows} from '@/lib/tenant/matrix-policy'
+import { nomsEnseigne } from "@/lib/territoire/referentiel"
 
 /** Rôles autorisés à créer / faire évoluer candidatures et contrats. */
 export const FRANCHISE_WRITE_ROLES: ReadonlySet<string> = new Set([
@@ -28,7 +30,7 @@ export const FRANCHISE_WRITE_ROLES: ReadonlySet<string> = new Set([
 ])
 
 export type BrandSession =
-  | { ok: true; brand: string; email: string; role: string }
+  | { ok: true; brand: string; email: string; role: string; canWrite:boolean }
   | { ok: false; status: number; error: string }
 
 /**
@@ -52,7 +54,8 @@ export async function resolveBrandSession(brandParam: string | null): Promise<Br
         error: `Accès réservé à votre enseigne (${session.brandSlug}).`,
       }
     }
-    return { ok: true, brand: session.brandSlug, email: session.email, role: session.role }
+    const canWrite=session.role==='SUPER_ADMIN'||(session.matrix?allows(session.matrix,'radar','create')||allows(session.matrix,'radar','update')||allows(session.matrix,'radar','delete'):FRANCHISE_WRITE_ROLES.has(session.role))
+    return { ok: true, brand: session.brandSlug, email: session.email, role:session.role, canWrite }
   }
   const brand = (brandParam ?? "").trim()
   if (!brand) {
@@ -62,7 +65,7 @@ export async function resolveBrandSession(brandParam: string | null): Promise<Br
       error: "Paramètre « brand » requis pour les comptes plateforme (précisez l'enseigne).",
     }
   }
-  return { ok: true, brand, email: session.email, role: session.role }
+  return { ok: true, brand, email: session.email, role: session.role,canWrite:session.role==='SUPER_ADMIN' }
 }
 
 /* ============================== Pipeline candidatures ============================== */
@@ -127,4 +130,17 @@ export function nextContractReference(existingReferences: readonly string[]): st
     if (m) max = Math.max(max, parseInt(m[1], 10))
   }
   return `FR-2025-${String(max + 1).padStart(3, "0")}`
+}
+
+/* ============================== Noms des lieux ============================== */
+
+type LieuCandidat = { tenantId?: string | null; gouvernorat: string; delegation?: string | null; governorateCode?: string | null; delegationCode?: string | null }
+
+/** Noms de l'enseigne, retrouvés par les codes de la candidature ; à défaut, le texte saisi. */
+export async function lieuCandidat(c: LieuCandidat): Promise<{ gouvernorat: string; delegation: string | null }> {
+  const { noms } = await nomsEnseigne(c.tenantId ?? null)
+  return {
+    gouvernorat: (c.governorateCode && noms.get(c.governorateCode)) || c.gouvernorat,
+    delegation: (c.delegationCode && noms.get(c.delegationCode)) || c.delegation || null,
+  }
 }

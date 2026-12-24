@@ -1,45 +1,27 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
+import { getSessionUser } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { logAudit } from "@/lib/saas-server"
+import { BillingError, changeInvoice } from "@/lib/saas-billing"
+import { withPlatformSession } from "@/lib/tenant/route-errors"
 
 export const dynamic = "force-dynamic"
 
-// POST /api/super/invoices/relance-all — relance groupée : toutes les factures
-// non payées (statut effectif IMPAYEE ou RETARD, PAYEE exclue) reçoivent une
-// relance (compteur +1, date de dernière relance) et un événement d'audit
-// FACTURE au même format que la relance unitaire (T30).
-// Répond {relanced, totalMillimes} — 200 avec relanced: 0 si rien à relancer.
-export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => null)
-  const actor = body?.actor
-
-  // Statut effectif non payé : en base, seules IMPAYEE/RETARD (ou tout statut
-  // non PAYEE dont l'échéance est dépassée) correspondent — PAYEE exclue.
-  const invoices = await db.saasInvoice.findMany({
-    where: { status: { not: "PAYEE" } },
-    include: { contract: true },
-    orderBy: [{ dueAt: "asc" }, { number: "asc" }],
-  })
-
-  let relanced = 0
-  let totalDt = 0
-  for (const inv of invoices) {
-    const updated = await db.saasInvoice.update({
-      where: { id: inv.id },
-      data: { reminderCount: { increment: 1 }, lastReminderAt: new Date() },
-    })
-    relanced += 1
-    totalDt += inv.amount
-    await logAudit({
-      kind: "FACTURE",
-      message: `Relance envoyée : ${inv.number} — ${inv.contract.brandName}, ${inv.amount.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DT impayés (relance n° ${updated.reminderCount})`,
-      actor,
-      brandSlug: inv.contract.brandSlug,
-    })
+export const POST = withPlatformSession(async function platformPOST(_req: Request) {
+  const actor = (await getSessionUser())!
+  const invoices = await db.saasInvoice.findMany({ where: { status: { not: "PAYEE" } }, select: { id: true, number: true } })
+  let prepared = 0, skipped = 0, totalMillimes = 0
+  const blocked: { number: string; reason: string }[] = []
+  for (const { id, number } of invoices) {
+    try {
+      const result = await changeInvoice(id, "prepare", actor, undefined, true)
+      if (result.prepared) {
+        prepared++
+        totalMillimes += Math.round(result.invoice.amount * 1000)
+      } else skipped++
+    } catch (error) {
+      if (!(error instanceof BillingError)) throw error
+      blocked.push({ number, reason: error.message })
+    }
   }
-
-  return NextResponse.json({
-    relanced,
-    totalMillimes: Math.round(totalDt * 1000),
-  })
-}
+  return NextResponse.json({ prepared, relanced: prepared, skipped, blocked, totalMillimes })
+})

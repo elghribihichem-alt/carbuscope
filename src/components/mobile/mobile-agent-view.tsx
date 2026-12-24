@@ -8,6 +8,9 @@
 // Colonnes latérales masquées < lg. UI 100 % française, palette émeraude /
 // ambre / violette / sarcelle (aucun bleu ni indigo).
 
+import {AgentWorkspace} from '@/components/missions/agent-workspace'
+import {useAppStore} from '@/store/app-store'
+import {allows} from '@/lib/tenant/matrix-policy'
 import { useEffect, useState } from "react"
 import {
   Camera, ClipboardCheck, ClipboardList, Fuel, Ghost, KeyRound, ListChecks, MousePointerClick,
@@ -61,7 +64,8 @@ const WORKFLOW: { icon: typeof KeyRound; title: string; text: string }[] = [
 
 const ASTUCE_AGENT = "AGIL-TUN-01 (Karim Ben Salah, Agil — Tunis) dispose de missions en cours : idéale pour tester un parcours complet."
 
-export function MobileAgentView() {
+export function MobileAgentView(){const session=useAppStore(s=>s.session),[legacy,setLegacy]=useState(false),canManage=allows(session?.matrix,'missions','manage');return <div className="p-4">{canManage&&<button className="mb-4 text-sm underline" onClick={()=>setLegacy(v=>!v)}>{legacy?'Revenir à mes affectations V2':'Ouvrir le simulateur historique (responsable)'}</button>}{legacy&&canManage?<LegacyMobileAgentView/>:<AgentWorkspace/>}</div>}
+function LegacyMobileAgentView() {
   // Codes de démonstration : agents réels du seed avec leur charge de missions.
   const [agents, setAgents] = useState<AgentRow[] | null>(null)
   const [brandColors, setBrandColors] = useState<Record<string, string>>({})
@@ -104,7 +108,7 @@ export function MobileAgentView() {
                 Espace agents — application terrain
               </Badge>
               <h2 className="mt-3 text-2xl font-extrabold leading-tight tracking-tight text-foreground xl:text-[28px]">
-                CarbuScope Agents —
+                BLACK BARIL Agents —
                 <br />
                 le contrôle terrain, orchestré
               </h2>
@@ -148,7 +152,7 @@ export function MobileAgentView() {
           <div className="mb-4 text-center lg:hidden">
             <h2 className="flex items-center justify-center gap-2 text-xl font-extrabold tracking-tight text-foreground">
               <ClipboardCheck className="h-5 w-5 text-teal-600" />
-              CarbuScope Agents
+              BLACK BARIL Agents
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">Missions, relevés et rapports — aperçu interactif</p>
           </div>

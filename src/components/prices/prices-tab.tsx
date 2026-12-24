@@ -1,4 +1,5 @@
 "use client"
+import {ModuleHeader} from '@/components/shell/module-page'
 
 // T22 — Onglet « Prix & marges » (observatoire B2B) : le carburant est un marché
 // réglementé — prix pompe et marge détaillant fixés par décret ministériel,
@@ -74,7 +75,7 @@ const NUM = new Intl.NumberFormat("fr-FR")
 
 // ---------- Onglet ----------
 
-export function PricesTab() {
+export function PricesTab({embedded=false}:{embedded?:boolean}={}) {
   const [data, setData] = useState<FuelPricesResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -119,22 +120,8 @@ export function PricesTab() {
   }
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
-      {/* En-tête de l'onglet */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-lg font-bold leading-tight">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
-              <Banknote className="h-5 w-5" aria-hidden />
-            </span>
-            Prix &amp; marges — marché réglementé tunisien
-          </h1>
-          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            Prix pompe et marge détaillant fixés par décret ministériel, identiques sur tout le territoire.
-            Historique des décrets, variations et impact sur la marge de vos stations.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+    <div className={embedded?"bb-module-embedded space-y-4":"bb-module-page space-y-4"}>
+      <ModuleHeader title="Prix & marges" category="Marché réglementé tunisien" headingLevel={embedded?2:1} description="Prix pompe et marge détaillant, historique des décrets et impact sur les stations." actions={<>        <div className="flex items-center gap-2">
           {data?.totals.lastChangeAt && (
             <Badge variant="outline" className="gap-1.5 border-border/70 bg-muted/40">
               <CalendarClock className="h-3 w-3" aria-hidden />
@@ -154,8 +141,7 @@ export function PricesTab() {
               : <RefreshCw className="h-3.5 w-3.5 transition-transform hover:rotate-180" aria-hidden />}
             Rafraîchir
           </Button>
-        </div>
-      </div>
+        </div></>}/>
 
       {/* Bandeau pédagogique */}
       <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50/80 to-transparent px-4 py-3 text-xs leading-relaxed text-amber-800 dark:border-amber-900 dark:from-amber-950/40 dark:text-amber-300">
@@ -768,7 +754,7 @@ function DecreesTable({ data }: { data: FuelPricesResponse }) {
     grows.reduce<DecreeRow | null>((acc, r) => (!acc || r.effectiveAt > acc.effectiveAt ? r : acc), null)
 
   return (
-    <Card>
+    <Card className="bb-module-table-section">
       <CardHeader className="pb-3">
         <CardTitle className="text-base">Registre des décrets</CardTitle>
         <CardDescription className="text-xs">

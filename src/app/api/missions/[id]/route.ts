@@ -1,3 +1,6 @@
+import {requireLegacyMissionPilot} from '@/lib/missions-v2/legacy-access'
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { serializeMission } from "@/lib/missions"
@@ -14,7 +17,8 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T.*)?$/
 const TASK_STATUSES = new Set(["TODO", "FAITE", "ANOMALIE"])
 const MISSION_STATUSES = new Set(["PLANIFIEE", "EN_COURS", "TERMINEE", "ANNULEE"])
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleGET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  await requireLegacyMissionPilot()
   const { id } = await params
   const mission = await db.mission.findUnique({
     where: { id },
@@ -78,7 +82,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   })
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  await requireLegacyMissionPilot()
   const { id } = await params
   const body = await req.json().catch(() => null)
   if (!body) return NextResponse.json({ error: "Corps JSON requis." }, { status: 400 })
@@ -105,7 +110,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (body.agentId === null || body.agentId === "") {
       data.agentId = null
     } else {
-      const agent = await db.fieldAgent.findUnique({ where: { id: body.agentId } })
+      const agent = await db.fieldAgent.findFirst({ where: { id: body.agentId } })
       if (!agent) return NextResponse.json({ error: "Agent introuvable." }, { status: 404 })
       if (!agent.active) return NextResponse.json({ error: "Agent inactif." }, { status: 409 })
       data.agentId = agent.id
@@ -148,7 +153,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   return NextResponse.json({ mission: await serializeMission(updated) })
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleDELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  await requireLegacyMissionPilot()
   const { id } = await params
   const existing = await db.mission.findUnique({
     where: { id },
@@ -171,3 +177,9 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   await db.mission.delete({ where: { id } })
   return NextResponse.json({ deleted: true })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))
+
+export const PATCH=withMatrix(withTenantErrors(handlePATCH))
+
+export const DELETE=withMatrix(withTenantErrors(handleDELETE))

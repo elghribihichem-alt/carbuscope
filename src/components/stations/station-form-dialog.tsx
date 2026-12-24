@@ -4,10 +4,12 @@
 // Deux modes : création (POST, statut « En projet » par défaut, GPS Tunis par défaut)
 // et modification (PATCH, envoi des seuls champs modifiés → historique auto).
 
-import { useState } from "react"
+import { useEffect,useState } from "react"
+import {ROAD_REFERENCES,ROAD_RELATIONS,type StationRoadLink} from '@/lib/station-roads'
 import { Loader2, Save } from "lucide-react"
 import { toast } from "sonner"
 import type { StationDTO, StationStatus } from "@/lib/types"
+import {stationFieldKnown} from '@/lib/station-source'
 import { SERVICE_LABELS } from "@/lib/types"
 import { ROLE_LABELS, useAppStore } from "@/store/app-store"
 import { SERVICE_ICONS } from "@/components/map/tunisia-map"
@@ -21,10 +23,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { GOVERNORATS } from "./station-utils"
+import { useLieux } from "@/components/territoire/lieux"
+import { codeGouvStation } from "@/lib/territoire/station"
 
 const SERVICE_KEYS = Object.keys(SERVICE_ICONS)
-const STATUS_VALUES: StationStatus[] = ["ACTIVE", "RENOVATION", "PROJECT", "CLOSED"]
+const STATUS_VALUES: StationStatus[] = ["UNKNOWN", "ACTIVE", "RENOVATION", "PROJECT", "CLOSED"]
 
 function numOrUndef(raw: string): number | undefined {
   const t = raw.trim().replace(",", ".")
@@ -48,17 +51,25 @@ function StationFormBody({
   const role = useAppStore((s) => s.role)
 
   const [name, setName] = useState(station?.name ?? "")
+  const [photoUrl,setPhotoUrl] = useState(station?.photoUrl ?? "")
+  const [closureConfirmed,setClosureConfirmed] = useState(false)
   const [address, setAddress] = useState(station?.address ?? "")
-  const [gouvernorat, setGouvernorat] = useState(station?.gouvernorat ?? "Tunis")
-  const [delegation, setDelegation] = useState(station?.delegation ?? "")
+  // Lieu choisi dans les listes du référentiel (R4c) ; envoyé sous les noms de l'enseigne, que le serveur reconnaît.
+  // La position, quand elle est fiable, garde le dernier mot (règle commune du rattachement).
+  const { nom: nomLieu, gouvernorats: listeGouv, delegations: listeDeleg } = useLieux()
+  const [gouvernorat, setGouvernorat] = useState(station ? codeGouvStation(station) ?? "" : "TN-11")
+  const [delegation, setDelegation] = useState(station?.delegationCode ?? "")
   const [status, setStatus] = useState<StationStatus>(station?.status ?? "PROJECT")
-  const [traffic, setTraffic] = useState(station ? String(station.traffic) : "")
+  const [traffic, setTraffic] = useState(station&&stationFieldKnown(station,'traffic') ? String(station.traffic) : "")
   const [open24, setOpen24] = useState(station?.open24 ?? false)
   const [open7j, setOpen7j] = useState(station?.open7j ?? false)
   const [services, setServices] = useState<string[]>(station?.services ?? [])
   const [lat, setLat] = useState(station ? String(station.lat) : "36.8")
   const [lng, setLng] = useState(station ? String(station.lng) : "10.18")
   const [saving, setSaving] = useState(false)
+  const [roadLinks,setRoadLinks]=useState<StationRoadLink[]>(station?.roadLinks??[])
+  const [roadReferences,setRoadReferences]=useState<string[]>([...ROAD_REFERENCES])
+  useEffect(()=>{const ctrl=new AbortController();fetch('/api/tenant/road-references',{signal:ctrl.signal}).then(async r=>{if(!r.ok)throw Error('Référentiel routier indisponible.');return r.json()}).then(data=>setRoadReferences(data.references)).catch(e=>{if(e.name!=='AbortError')toast.error(e.message)});return()=>ctrl.abort()},[])
 
   const toggleService = (slug: string, checked: boolean) => {
     setServices((prev) => (checked ? [...prev, slug] : prev.filter((s) => s !== slug)))
@@ -72,6 +83,8 @@ function StationFormBody({
       toast.error("Le nom de la station est obligatoire.")
       return
     }
+    if(photoUrl.trim() !== (station?.photoUrl ?? '') && photoUrl.trim() && !/^https?:\/\//i.test(photoUrl.trim())){toast.error('La photo doit être une URL HTTP ou HTTPS.');return}
+    if(isEdit && status==='CLOSED' && station?.status!=='CLOSED' && !closureConfirmed){toast.error('Confirmez la fermeture avant de continuer.');return}
     const trafficNum = numOrUndef(traffic)
     if (trafficNum !== undefined && Number.isNaN(trafficNum)) {
       toast.error("Le trafic captif doit être un nombre (véhicules/jour).")
@@ -83,19 +96,24 @@ function StationFormBody({
     }
 
     let body: Record<string, unknown>
+    const latitude=numOrUndef(lat),longitude=numOrUndef(lng)
+    if(latitude===undefined||!Number.isFinite(latitude)||latitude<30||latitude>38||longitude===undefined||!Number.isFinite(longitude)||longitude<7||longitude>13){toast.error('Coordonnées invalides pour une station en Tunisie.');return}
     if (isEdit && station) {
       const diff: Record<string, unknown> = {}
+      if(latitude!==station.lat)diff.lat=latitude
+      if(longitude!==station.lng)diff.lng=longitude
+      if(JSON.stringify(roadLinks)!==JSON.stringify(station.roadLinks??[]))diff.roadLinks=roadLinks
+      if(photoUrl.trim() !== (station.photoUrl??"")) diff.photoUrl=photoUrl.trim()
       if (trimmedName !== station.name) diff.name = trimmedName
       if (address.trim() !== station.address) diff.address = address.trim()
-      if (gouvernorat.trim() !== station.gouvernorat) diff.gouvernorat = gouvernorat.trim()
-      if (delegation.trim() !== station.delegation) diff.delegation = delegation.trim()
+      if (gouvernorat !== (codeGouvStation(station) ?? "") || delegation !== (station.delegationCode ?? "")) { diff.gouvernorat = nomLieu(gouvernorat); diff.delegation = nomLieu(delegation) }
       if (status !== station.status) diff.status = status
-      if (trafficNum !== undefined && trafficNum !== station.traffic) diff.traffic = trafficNum
+      if (trafficNum !== undefined && (trafficNum !== station.traffic||!stationFieldKnown(station,'traffic'))) diff.traffic = trafficNum
       if (open24 !== station.open24) diff.open24 = open24
       if (open7j !== station.open7j) diff.open7j = open7j
       const sameServices = station.services.length === services.length && station.services.every((x) => services.includes(x))
       if (!sameServices) diff.services = services
-      body = { ...diff, verifiedBy: ROLE_LABELS[role] ?? "Portail enseigne" }
+      body = { ...diff,expectedVersion:station.editVersion, verifiedBy: ROLE_LABELS[role] ?? "Portail enseigne" }
     } else {
       const latNum = numOrUndef(lat)
       const lngNum = numOrUndef(lng)
@@ -109,9 +127,11 @@ function StationFormBody({
       }
       body = {
         name: trimmedName,
+        roadLinks,
+        photoUrl:photoUrl.trim() || null,
         brandSlug,
-        gouvernorat: gouvernorat.trim() || "Tunis",
-        delegation: delegation.trim(),
+        gouvernorat: nomLieu(gouvernorat),
+        delegation: nomLieu(delegation),
         address: address.trim(),
         lat: latNum,
         lng: lngNum,
@@ -180,13 +200,13 @@ function StationFormBody({
 
         <div className="space-y-1.5">
           <Label htmlFor="st-gov">Gouvernorat</Label>
-          <Select value={gouvernorat} onValueChange={setGouvernorat}>
+          <Select value={gouvernorat} onValueChange={v => { setGouvernorat(v); setDelegation("") }}>
             <SelectTrigger id="st-gov" className="w-full">
               <SelectValue placeholder="Sélectionner un gouvernorat" />
             </SelectTrigger>
             <SelectContent className="max-h-72">
-              {GOVERNORATS.map((g) => (
-                <SelectItem key={g} value={g}>{g}</SelectItem>
+              {listeGouv.map((g) => (
+                <SelectItem key={g.code} value={g.code}>{g.nom}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -194,13 +214,13 @@ function StationFormBody({
 
         <div className="space-y-1.5">
           <Label htmlFor="st-deleg">Délégation</Label>
-          <Input
-            id="st-deleg"
-            value={delegation}
-            onChange={(e) => setDelegation(e.target.value)}
-            placeholder="Ex. Soukra"
-            maxLength={80}
-          />
+          <Select value={delegation || "__aucune"} onValueChange={v => setDelegation(v === "__aucune" ? "" : v)} disabled={!gouvernorat}>
+            <SelectTrigger id="st-deleg" className="w-full"><SelectValue placeholder="Sélectionner une délégation" /></SelectTrigger>
+            <SelectContent className="max-h-72">
+              <SelectItem value="__aucune">À établir</SelectItem>
+              {listeDeleg(gouvernorat).map((d) => <SelectItem key={d.code} value={d.code}>{d.nom}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="space-y-1.5">
@@ -225,7 +245,7 @@ function StationFormBody({
             id="st-traffic"
             type="number"
             min={0}
-            step={50}
+            step={1}
             inputMode="numeric"
             value={traffic}
             onChange={(e) => setTraffic(e.target.value)}
@@ -234,14 +254,14 @@ function StationFormBody({
           />
         </div>
 
-        {!isEdit && (
+        {(
           <>
             <div className="space-y-1.5">
               <Label htmlFor="st-lat">Latitude</Label>
               <Input
                 id="st-lat"
                 type="number"
-                step={0.0001}
+                step="any"
                 value={lat}
                 onChange={(e) => setLat(e.target.value)}
                 className="tabular-nums"
@@ -252,19 +272,20 @@ function StationFormBody({
               <Input
                 id="st-lng"
                 type="number"
-                step={0.0001}
+                step="any"
                 value={lng}
                 onChange={(e) => setLng(e.target.value)}
                 className="tabular-nums"
               />
             </div>
             <p className="text-[11px] text-muted-foreground sm:col-span-2">
-              Coordonnées par défaut : Tunis (36,8 — 10,18). Ajustez-les pour positionner la station sur la carte.
+              {isEdit?'Une correction des coordonnées déplace la station dans votre espace et sera historisée.':'Coordonnées initiales : Tunis (36,8 — 10,18). Renseignez la position réelle de la station.'}
             </p>
           </>
         )}
       </div>
 
+      <fieldset className="bb-road-editor"><legend>Rattachement au réseau routier</legend><p>Références de travail sélectionnées · associations à confirmer sur le terrain, sans déduction automatique.</p><div>{roadReferences.map(code=>{const link=roadLinks.find(row=>row.code===code);return <div className="bb-road-option" key={code}><label><Checkbox checked={Boolean(link)} onCheckedChange={checked=>setRoadLinks(rows=>checked?[...rows,{code,relation:'NEARBY'}]:rows.filter(row=>row.code!==code))}/>{code}</label>{link&&<select aria-label={`Relation avec ${code}`} value={link.relation} onChange={event=>setRoadLinks(rows=>rows.map(row=>row.code===code?{...row,relation:event.target.value as StationRoadLink['relation']}:row))}>{Object.entries(ROAD_RELATIONS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>}</div>})}</div></fieldset>
       {/* Horaires */}
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5">
@@ -311,6 +332,8 @@ function StationFormBody({
         </div>
       </div>
 
+      <div className="space-y-1.5"><Label htmlFor="st-photo">Photo de la station (URL)</Label><Input id="st-photo" type="text" inputMode="url" value={photoUrl} onChange={e=>setPhotoUrl(e.target.value)} placeholder="https://…"/><p className="text-xs text-muted-foreground">Utilisez une photo correspondant réellement à cette station.</p></div>
+      {isEdit && status==='CLOSED' && station?.status!=='CLOSED' && <label className="flex items-start gap-2 rounded border p-3 text-sm"><Checkbox checked={closureConfirmed} onCheckedChange={value=>setClosureConfirmed(value===true)}/>Je confirme la fermeture de cette station ; cette modification sera enregistrée dans son historique.</label>}
       <DialogFooter className="gap-2">
         <Button type="button" variant="outline" size="sm" disabled={saving} onClick={onClose}>
           Annuler
@@ -337,15 +360,16 @@ export function StationFormDialog({
   onClose: () => void
   onSaved: (station: StationDTO, created: boolean) => void
 }) {
+  const isPlatform = useAppStore(s=>s.session?.role==='SUPER_ADMIN')
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="bb-station-edit-modal max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{station ? "Modifier la fiche station" : "Ajouter une station"}</DialogTitle>
           <DialogDescription>
             {station
-              ? `${station.name} · ${station.code} — les modifications sont tracées dans l'historique.`
-              : `Nouvelle station du réseau « ${brandSlug} » — créée au statut « En projet » avec validation possible ensuite.`}
+              ? `${station.name} · ${station.code} — ${isPlatform?'modification du socle commun partagé par les enseignes.':'modifications privées à votre enseigne, tracées dans son historique.'}`
+              : `${isPlatform?'Nouvelle référence commune':'Nouvelle station privée de votre espace'} · ${brandSlug} — enregistrement avec traçabilité.`}
           </DialogDescription>
         </DialogHeader>
         {open && (

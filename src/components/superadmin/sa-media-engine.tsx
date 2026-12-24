@@ -409,7 +409,7 @@ export function SaMediaEngine() {
       <Card>
         <CardHeader className="gap-1.5 pb-3">
           <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-            <Coins className="h-4.5 w-4.5 text-[#b0563b] dark:text-[#e0957a]" aria-hidden /> {t("cout.title")}
+            <Coins className="h-4.5 w-4.5 text-primary" aria-hidden /> {t("cout.title")}
             {coutDirty ? (
               <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-400">
                 {t("dirty")}

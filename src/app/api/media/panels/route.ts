@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // GET /api/media/panels — référentiel complet panneaux→faces (SA UNIQUEMENT).
 // POST — création d'un panneau (+ faces initiales optionnelles), audit CREATE.
 
@@ -5,10 +7,11 @@ import { NextRequest, NextResponse } from "next/server"
 import { requireMedia, json400, json403, logMediaAudit } from "../_lib"
 import { MEDIA_CAPS } from "@/lib/media/shared"
 import { db } from "@/lib/db"
+import { codesLieu, LieuInconnuError, reponseLieuInconnu } from "@/lib/territoire/rattacher"
 
 export const dynamic = "force-dynamic"
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
   const { ctx } = guard
@@ -43,7 +46,7 @@ type FaceInput = {
   tmja?: number; audienceJournaliere?: number; odvJournalieres?: number; prixSemaine?: number
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
   const { ctx } = guard
@@ -62,13 +65,19 @@ export async function POST(req: NextRequest) {
   const gouvernorat = typeof b.governorat === "string" ? b.governorat.trim() : ""
   const ville = typeof b.ville === "string" ? b.ville.trim() : ""
   const delegation = typeof b.delegation === "string" ? b.delegation.trim() : ""
-  if (!gouvernorat || !ville || !delegation) return json400("Gouvernorat, délégation et ville requis.")
+  const governorateCode = typeof b.governorateCode === "string" ? b.governorateCode : null
+  const delegationCode = typeof b.delegationCode === "string" ? b.delegationCode : null
+  if ((!gouvernorat && !governorateCode) || !ville) return json400("Gouvernorat, délégation et ville requis.")
+  // Référentiel territorial (R4a) : la position fait foi ; sinon le nom ou le code choisi, refusé s'il est inconnu.
+  let codes
+  try { codes = await codesLieu({ gouvernorat, delegation, governorateCode, delegationCode, lat, lng }) }
+  catch (e) { if (e instanceof LieuInconnuError) return NextResponse.json(reponseLieuInconnu(e), { status: 400 }); throw e }
   const owner = await db.mediaOwner.findUnique({ where: { id: ownerId } })
   if (!owner) return json400("Propriétaire introuvable.")
   const dup = await db.mediaPanel.findUnique({ where: { code } })
   if (dup) return json400("Ce code panneau existe déjà.")
 
-  const mediaType = b.mediaType === "MOBILE" || b.mediaType === "FERROVIAIRE" ? b.mediaType : "URBAIN"
+  const mediaType = b.mediaType === "MOBILE" ? b.mediaType : "URBAIN" // ferroviaire retiré le 16/12/2026 : la cible est le conducteur sur la route
   const facesInput = Array.isArray(b.faces) ? (b.faces as FaceInput[]).slice(0, 6) : []
 
   const panel = await db.mediaPanel.create({
@@ -82,6 +91,7 @@ export async function POST(req: NextRequest) {
       heightAboveGroundM: numOr(b.heightAboveGroundM, 4),
       illumination: typeof b.illumination === "string" ? b.illumination : "AUCUNE",
       lat, lng, governorat: gouvernorat, delegation, ville,
+      governorateCode: codes.governorateCode, delegationCode: codes.delegationCode,
       rue: strOrNull(b.rue),
       photos: Array.isArray(b.photos) ? b.photos : [],
       status: b.status === "MAINTENANCE" || b.status === "RETIRE" ? b.status : "ACTIF",
@@ -129,3 +139,7 @@ const dateOrNull = (v: unknown) => {
   const d = new Date(v)
   return Number.isNaN(d.getTime()) ? null : d
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))
+
+export const POST=withMatrix(withTenantErrors(handlePOST))

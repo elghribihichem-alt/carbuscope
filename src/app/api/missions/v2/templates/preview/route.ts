@@ -1,0 +1,13 @@
+import {NextRequest,NextResponse} from 'next/server'
+import {z} from 'zod'
+import {getSessionUser} from '@/lib/auth'
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
+import {missionActor} from '@/lib/missions-v2/access'
+import {db} from '@/lib/db'
+import {campaignVisibility} from '@/lib/missions-v2/access'
+import {campaignForm} from '@/lib/missions-v2/template-storage'
+import {checkTemplateAnswers,type MissionTemplate} from '@/lib/missions-v2/templates'
+import {tenantTemplate} from '@/lib/missions-v2/library'
+export const dynamic='force-dynamic'
+export const POST=withMatrix(withTenantErrors(async(req:NextRequest)=>{const actor=missionActor(await getSessionUser());const input=z.object({campaignId:z.string().max(150).optional(),templateVersionId:z.string().max(100),answers:z.array(z.unknown()).max(30)}).strict().safeParse(await req.json().catch(()=>null));if(!input.success)return NextResponse.json({error:'Aperçu invalide.'},{status:400});let snapshot:MissionTemplate|null=null;if(input.data.campaignId){const campaign=await db.missionCampaignV2.findFirst({where:{...campaignVisibility(actor),id:input.data.campaignId}});if(!campaign)return NextResponse.json({error:'Campagne introuvable.'},{status:404});snapshot=await campaignForm(actor.tenantId,campaign.id)}const template=snapshot?.id===input.data.templateVersionId?snapshot:await tenantTemplate(actor.tenantId,input.data.templateVersionId);if(!template)return NextResponse.json({error:'Version de formulaire inconnue.'},{status:400});const result=checkTemplateAnswers(template,input.data.answers);return NextResponse.json({...result,previewOnly:true},{status:result.valid?200:400})}))

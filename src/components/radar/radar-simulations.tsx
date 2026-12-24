@@ -67,6 +67,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts"
+import { useNomLieu } from "@/components/territoire/lieux"
+import { cleGouvernorat } from "@/lib/territoire/gouvernorats"
 import { cn } from "@/lib/utils"
 import { useAppStore } from "@/store/app-store"
 import type { GovernoratScore, ScoringWeights } from "@/lib/radar/scoring"
@@ -427,6 +429,7 @@ function parseHandoff(raw: string): Handoff | null {
 /* ============================== Volet ============================== */
 
 export function RadarSimulations({ prefill }: { prefill: string }) {
+  const lieu = useNomLieu()
   const setNav = useAppStore(s => s.setNav)
 
   // ---- Handoff : lu UNE fois à la monture (le volet est remonté à chaque
@@ -698,7 +701,7 @@ export function RadarSimulations({ prefill }: { prefill: string }) {
 
   // ---- Sauvegarde / chargement / suppression ----
 
-  const defaultLabel = `Simulation ${FORMAT_BY_ID[formatId].nom} — ${currentGov?.name ?? "gouvernorat"}`
+  const defaultLabel = `Simulation ${FORMAT_BY_ID[formatId].nom} — ${lieu.gouv(currentGov?.name) || "gouvernorat"}`
 
   const saveScenario = async () => {
     setSaving(true)
@@ -757,7 +760,7 @@ export function RadarSimulations({ prefill }: { prefill: string }) {
   const loadScenario = (s: SimScenarioDTO) => {
     const p = s.params ?? {}
     const govName = typeof p.gouvernorat === "string" ? p.gouvernorat : s.gouvernorat
-    const known = govs.find(x => x.name === govName)
+    const known = govs.find(x => cleGouvernorat(x.name) === cleGouvernorat(govName))
     if (known) {
       setSelectedGov(known.name)
     } else if (govs.length > 0) {
@@ -860,7 +863,7 @@ export function RadarSimulations({ prefill }: { prefill: string }) {
             <ChevronRight className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
             <p className="min-w-0 flex-1 text-xs leading-snug">
               Pré-rempli depuis <strong>Formats recommandés</strong> — gouvernorat{" "}
-              <strong>{handoff.gouvernorat}</strong>, format{" "}
+              <strong>{lieu.gouv(handoff.gouvernorat)}</strong>, format{" "}
               <strong>{FORMAT_BY_ID[handoff.format].nom}</strong> (CAPEX, charges et volume
               suggéré).
             </p>
@@ -907,7 +910,7 @@ export function RadarSimulations({ prefill }: { prefill: string }) {
                   {govs.map(g => (
                     <SelectItem key={g.name} value={g.name}>
                       <span className="flex items-center justify-between gap-2">
-                        <span className="truncate">{g.name}</span>
+                        <span className="truncate">{lieu.gouv(g.name)}</span>
                         <span className="text-[10px] text-muted-foreground tabular-nums">
                           trafic {Math.max(0, Math.round(g.trafic))} · parc {Math.max(0, Math.round(g.parc))}
                         </span>
@@ -1406,7 +1409,7 @@ export function RadarSimulations({ prefill }: { prefill: string }) {
                 </Button>
               </div>
               <p className="text-[11px] leading-snug text-muted-foreground">
-                Enregistrement dans vos calculs (connexion requise) — gouvernorat {currentGov?.name ?? "—"},{" "}
+                Enregistrement dans vos calculs (connexion requise) — gouvernorat {lieu.gouv(currentGov?.name) || "—"},{" "}
                 {FORMAT_BY_ID[formatId].nom}, {fmtInt(litres)} L/j.
               </p>
 
@@ -1444,7 +1447,7 @@ export function RadarSimulations({ prefill }: { prefill: string }) {
                                 {fmtDateFr(s.createdAt)}
                               </span>
                             </TableCell>
-                            <TableCell className="hidden text-xs sm:table-cell">{s.gouvernorat}</TableCell>
+                            <TableCell className="hidden text-xs sm:table-cell">{lieu.gouv(s.gouvernorat)}</TableCell>
                             <TableCell className="hidden text-xs tabular-nums md:table-cell">
                               {paybackText(s.result.paybackMois != null && s.result.paybackMois > 0 ? s.result.paybackMois : null)}
                             </TableCell>
@@ -1492,7 +1495,7 @@ export function RadarSimulations({ prefill }: { prefill: string }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Supprimer ce scénario ?</AlertDialogTitle>
             <AlertDialogDescription>
-              « {deleteTarget?.label} » ({deleteTarget?.gouvernorat}) sera définitivement retiré de
+              « {deleteTarget?.label} » ({lieu.gouv(deleteTarget?.gouvernorat)}) sera définitivement retiré de
               vos scénarios sauvegardés. Cette action est irréversible.
             </AlertDialogDescription>
           </AlertDialogHeader>

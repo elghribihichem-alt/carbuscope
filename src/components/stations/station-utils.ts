@@ -1,16 +1,11 @@
 // CarbuScope — utilitaires du module « Mes stations » (A.4)
 // Exports CSV/Excel, helpers de formatage FR, référentiel des 24 gouvernorats.
 
+import { nomGouvStation, nomDelegStation } from '@/lib/territoire/station'
+import {stationFieldKnown} from '@/lib/station-source'
 import { STATUS_LABELS } from "@/lib/types"
 import type { StationDTO } from "@/lib/types"
-
-/** Les 24 gouvernorats tunisiens (ordre alphabétique FR). */
-export const GOVERNORATS = [
-  "Ariana", "Béja", "Ben Arous", "Bizerte", "Gabès", "Gafsa", "Jendouba",
-  "Kairouan", "Kasserine", "Kébili", "Le Kef", "Mahdia", "Manouba", "Médenine",
-  "Monastir", "Nabeul", "Sfax", "Sidi Bouzid", "Siliana", "Sousse", "Tataouine",
-  "Tozeur", "Tunis", "Zaghouan",
-] as const
+import {ROAD_RELATIONS} from '@/lib/station-roads'
 
 /** Libellés lisibles des champs d'historique de fiche station. */
 export const FIELD_LABELS: Record<string, string> = {
@@ -43,25 +38,38 @@ export function todayStamp(): string {
 }
 
 function csvCell(v: unknown): string {
-  const s = v == null ? "" : String(v)
+  const s = exportCell(v)
   return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
+/** Spreadsheet formula prefixes are neutralized on text; numeric cells stay numeric in XLSX. */
+export function exportCell(value:unknown):string {
+  const text=value==null?'':String(value)
+  return typeof value==='string'&&/^[\s]*[=+@-]/.test(text)?"'"+text:text
+}
+
 /** Construit le CSV (séparateur « ; », pour tableurs FR). */
-export function buildStationsCsv(stations: StationDTO[]): string {
+export function stationExportRows(stations: StationDTO[]): (string|number)[][] {
   const header = [
-    "Code", "Nom", "Gouvernorat", "Délégation", "Adresse", "Latitude", "Longitude",
+    "Code", "Nom", "Gouvernorat", "Délégation", "Code gouvernorat", "Code délégation", "Adresse", "Latitude", "Longitude",
     "Statut", "Trafic captif", "24h/24", "7j/7", "Note", "Avis", "Services",
-    "Dernière vérification", "Vérifié par",
+    "Dernière vérification", "Vérifié par", "Enseigne", "Catégorie", "Score / 100", "Date du constat",
+    "Réseau routier",
+    "Fichier source", "Ligne source", "Date de livraison", "Date de source déclarée",
   ]
   const rows = stations.map((s) => [
-    s.code, s.name, s.gouvernorat, s.delegation, s.address,
-    s.lat, s.lng, STATUS_LABELS[s.status] ?? s.status, s.traffic,
-    s.open24 ? "Oui" : "Non", s.open7j ? "Oui" : "Non",
-    s.rating, s.reviewsCount, s.services.map((x) => x).join(" | "),
-    formatDateFr(s.lastVerified), s.verifiedBy,
+    s.code, s.name, nomGouvStation(s), nomDelegStation(s), s.governorateCode ?? '', s.delegationCode ?? '', s.address,
+    s.lat, s.lng, STATUS_LABELS[s.status] ?? s.status, stationFieldKnown(s,'traffic')?s.traffic:'Non renseigné',
+    stationFieldKnown(s,'open24')?(s.open24?'Oui':'Non'):'Non renseigné', stationFieldKnown(s,'open7j')?(s.open7j?'Oui':'Non'):'Non renseigné',
+    s.reviewsCount?s.rating:'Non renseignée', s.reviewsCount, s.services.map((x) => x).join(" | "),
+    formatDateFr(s.lastVerified), s.verifiedBy,s.brandName,s.classification?.category??'Non évaluée',s.classification?.score??'',s.classification?.assessedAt??'',
+    (s.roadLinks??[]).map(link=>`${link.code} · ${ROAD_RELATIONS[link.relation]}`).join(' | '),
+    s.source?.file??'',s.source?.row??'',s.source?.deliveryDate??'',s.source?.declaredSourceDate??'',
   ])
-  return [header, ...rows].map((r) => r.map(csvCell).join(";")).join("\r\n")
+  return [header, ...rows]
+}
+export function buildStationsCsv(stations:StationDTO[]):string {
+  return stationExportRows(stations).map(r=>r.map(csvCell).join(';')).join('\r\n')
 }
 
 /** Télécharge un contenu texte en pièce jointe (BOM UTF-8 pour Excel). */

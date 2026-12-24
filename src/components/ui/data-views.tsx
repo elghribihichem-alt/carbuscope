@@ -196,7 +196,7 @@ export function DataViews<T>({
     a === "right" ? "text-right" : a === "center" ? "text-center" : "text-left"
 
   return (
-    <div className={cn("space-y-3", className)}>
+    <div className={cn("bb-data-views space-y-3", className)}>
       {/* ---------- Barre d'outils : commutateur de vues ---------- */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div

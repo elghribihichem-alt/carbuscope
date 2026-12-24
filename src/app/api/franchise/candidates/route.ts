@@ -1,3 +1,7 @@
+import {allows} from '@/lib/tenant/matrix-policy'
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
+import { withPlatformWritePolicy } from '@/lib/tenant/platform-write-route'
 // CarbuScope — T54-B3b — /api/franchise/candidates : pipeline de candidatures
 // franchise (saisie INTERNE enseigne V1 — formulaire public = V2). Route
 // STRICTEMENT ADDITIVE (gel T52/T53, schéma T54-A1 inchangé) :
@@ -17,12 +21,15 @@
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { logAudit } from "@/lib/sa-server"
+import { codesLieu, LieuInconnuError, reponseLieuInconnu } from "@/lib/territoire/rattacher"
+import { nomsEnseigne } from "@/lib/territoire/referentiel"
 import { getSessionUser } from "@/lib/auth"
-import { GOV_REGION } from "@/lib/radar/scoring"
+import { regionGouvernorat } from "@/lib/radar/scoring"
 import {
   CANDIDATE_STATUS_LABELS,
   CANDIDATE_TRANSITIONS,
   FRANCHISE_WRITE_ROLES,
+  lieuCandidat,
   resolveBrandSession,
 } from "../_lib"
 
@@ -36,6 +43,9 @@ const PHONE_RE = /^\+216[\s.\-()]*(?:\d[\s.\-()]*){8}$/
 
 type CandidateRow = {
   id: string
+  tenantId?: string | null
+  governorateCode?: string | null
+  delegationCode?: string | null
   brandSlug: string
   fullName: string
   email: string
@@ -51,14 +61,13 @@ type CandidateRow = {
   updatedAt: Date
 }
 
-const serialize = (c: CandidateRow) => ({
+const serialize = async (c: CandidateRow) => ({
   id: c.id,
   brandSlug: c.brandSlug,
   fullName: c.fullName,
   email: c.email,
   phone: c.phone,
-  gouvernorat: c.gouvernorat,
-  delegation: c.delegation,
+  ...(await lieuCandidat(c)),
   city: c.city,
   experience: c.experience,
   investmentRange: c.investmentRange,
@@ -70,7 +79,7 @@ const serialize = (c: CandidateRow) => ({
 
 /* ----------------------------- GET : liste ----------------------------- */
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const session = await resolveBrandSession(req.nextUrl.searchParams.get("brand"))
   if (!session.ok) {
     return NextResponse.json({ error: session.error }, { status: session.status })
@@ -82,13 +91,13 @@ export async function GET(req: NextRequest) {
   })
   return NextResponse.json({
     brand: session.brand,
-    candidates: rows.map(serialize),
+    candidates: await Promise.all(rows.map(serialize)),
   })
 }
 
 /* ----------------------------- POST : création ----------------------------- */
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null
   // Enseigne : celle de la session en priorité ; pour les comptes plateforme,
   // brandSlug explicite du corps (résolu par resolveBrandSession → 400 sinon).
@@ -97,7 +106,7 @@ export async function POST(req: NextRequest) {
   if (!session.ok) {
     return NextResponse.json({ error: session.error }, { status: session.status })
   }
-  if (!FRANCHISE_WRITE_ROLES.has(session.role)) {
+  if (!session.canWrite) {
     return NextResponse.json(
       { error: "Action réservée aux profils de développement réseau (admin, expansion, commercial, DG)." },
       { status: 403 },
@@ -108,8 +117,11 @@ export async function POST(req: NextRequest) {
   const fullName = typeof body?.fullName === "string" ? body.fullName.trim() : ""
   const email = typeof body?.email === "string" ? body.email.trim() : ""
   const phone = typeof body?.phone === "string" ? body.phone.trim() : ""
-  const gouvernorat = typeof body?.gouvernorat === "string" ? body.gouvernorat.trim() : ""
-  const delegation = typeof body?.delegation === "string" ? body.delegation.trim() : null
+  // Les listes envoient les codes officiels ; un nom reste accepté et reconnu par le référentiel.
+  const governorateCode = typeof body?.governorateCode === "string" ? body.governorateCode.trim() : ""
+  const delegationCode = typeof body?.delegationCode === "string" ? body.delegationCode.trim() : ""
+  const gouvernoratSaisi = typeof body?.gouvernorat === "string" ? body.gouvernorat.trim() : ""
+  const delegationSaisie = typeof body?.delegation === "string" ? body.delegation.trim() : null
   const city = typeof body?.city === "string" ? body.city.trim() : null
   const experience = typeof body?.experience === "string" ? body.experience : ""
   const investmentRange = typeof body?.investmentRange === "string" ? body.investmentRange : ""
@@ -133,7 +145,7 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     )
   }
-  if (!gouvernorat || !(gouvernorat in GOV_REGION)) {
+  if (!regionGouvernorat(governorateCode || gouvernoratSaisi)) {
     return NextResponse.json(
       { error: "Gouvernorat inconnu — choisissez parmi les 24 gouvernorats." },
       { status: 400 },
@@ -155,6 +167,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Notes trop longues (2 000 caractères max)." }, { status: 400 })
   }
 
+  // Référentiel territorial (R4a) : gouvernorat et délégation (facultative) reconnus, sinon refus avec les candidats.
+  let lieu
+  try { lieu = await codesLieu({ gouvernorat: gouvernoratSaisi, delegation: delegationSaisie, governorateCode, delegationCode }, { tenantId: (await getSessionUser())?.tenantId ?? null, delegation: "facultative" }) }
+  catch (e) { if (e instanceof LieuInconnuError) return NextResponse.json(reponseLieuInconnu(e), { status: 400 }); throw e }
+  // Anciennes colonnes (jusqu'au lot R5) : noms par défaut du référentiel, comme les autres écritures.
+  const { noms } = await nomsEnseigne(null)
+  const gouvernorat = noms.get(lieu.governorateCode) ?? gouvernoratSaisi, delegation = lieu.delegationCode ? noms.get(lieu.delegationCode) ?? delegationSaisie : null
   const created = await db.franchiseCandidate.create({
     data: {
       brandSlug: brand,
@@ -163,6 +182,7 @@ export async function POST(req: NextRequest) {
       phone,
       gouvernorat,
       delegation: delegation || null,
+      governorateCode: lieu.governorateCode, delegationCode: lieu.delegationCode,
       city: city || null,
       experience,
       investmentRange,
@@ -179,12 +199,12 @@ export async function POST(req: NextRequest) {
     cibleLabel: `${fullName} (${brand}, ${gouvernorat})`,
   })
 
-  return NextResponse.json({ candidate: serialize(created) }, { status: 201 })
+  return NextResponse.json({ candidate: await serialize(created) }, { status: 201 })
 }
 
 /* ----------------------------- PATCH : statut / notes ----------------------------- */
 
-export async function PATCH(req: NextRequest) {
+async function handlePATCH(req: NextRequest) {
   const sessionUser = await getSessionUser()
   if (!sessionUser) {
     return NextResponse.json(
@@ -192,7 +212,7 @@ export async function PATCH(req: NextRequest) {
       { status: 401 },
     )
   }
-  if (!FRANCHISE_WRITE_ROLES.has(sessionUser.role)) {
+  if (!(sessionUser.matrix?allows(sessionUser.matrix,'radar','update'):FRANCHISE_WRITE_ROLES.has(sessionUser.role))) {
     return NextResponse.json(
       { error: "Action réservée aux profils de développement réseau (admin, expansion, commercial, DG)." },
       { status: 403 },
@@ -257,7 +277,7 @@ export async function PATCH(req: NextRequest) {
     if (notes.length > 2000) {
       return NextResponse.json({ error: "Notes trop longues (2 000 caractères max)." }, { status: 400 })
     }
-    newNotes = notes || null
+    newNotes = notes
   }
 
   if (newStatus === undefined && newNotes === undefined) {
@@ -287,5 +307,11 @@ export async function PATCH(req: NextRequest) {
         : "notes internes actualisées",
   })
 
-  return NextResponse.json({ candidate: serialize(updated) })
+  return NextResponse.json({ candidate: await serialize(updated) })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))
+
+export const POST=withMatrix(withTenantErrors(withPlatformWritePolicy(handlePOST)))
+
+export const PATCH=withMatrix(withTenantErrors(withPlatformWritePolicy(handlePATCH)))

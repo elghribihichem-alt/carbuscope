@@ -33,7 +33,7 @@ export function ServiceChips({
   className?: string
 }) {
   if (services.length === 0) {
-    return <span className={cn("text-[10px] italic text-muted-foreground", className)}>Aucun service</span>
+    return <span className={cn("text-[10px] italic text-muted-foreground", className)}>Aucun service renseigné</span>
   }
   const shown = services.slice(0, max)
   const rest = services.slice(max)

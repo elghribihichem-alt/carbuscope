@@ -1,302 +1,101 @@
 'use client'
-
-// CarbuScope — Module A.7 « Veille »
-// Objectif (cahier des charges) : détecter et suivre les mouvements du marché.
-// Alertes actives (timeline), graphique des mouvements 12 mois, historique + export CSV.
-
-import { useCallback, useEffect, useMemo, useState } from "react"
-import { motion } from "framer-motion"
-import {
-  ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
-} from "recharts"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { KpiCard } from "@/components/shell/kpi-card"
-import { TabSkeleton, ErrorState } from "@/components/shell/loading"
-import { tooltipStyle, num } from "@/lib/chart"
-import { useChartPalette } from "@/hooks/use-chart-palette"
-import { cn } from "@/lib/utils"
-import type { AlertDTO, BrandDTO, MovementDTO, MovementsStats } from "@/lib/types"
-import { Siren, Bell, Info, Radar, Building2, TrendingUp, TrendingDown } from "lucide-react"
-import { useAppStore } from "@/store/app-store"
-import { AlertsTimeline } from "./alerts-timeline"
-import { MovementsHistory } from "./movements-history"
-import { RelancesCard } from "./relances-card"
-
-const TICK = { fontSize: 10, fill: "var(--muted-foreground)" }
-
-type VeilleData = {
-  alerts: AlertDTO[]
-  movements: MovementDTO[]
-  stats: MovementsStats
-  brands: BrandDTO[]
+import {Fragment,useCallback,useContext,useEffect,useMemo,useState} from 'react'
+import dynamic from 'next/dynamic'
+import {BarChart3,Bell,ChevronRight,Download,FileText,Map,Maximize,Minimize,Plus,RefreshCw,Table2} from 'lucide-react'
+import {toast} from 'sonner'
+import {useAppStore} from '@/store/app-store'
+import {ModuleTabs} from '@/components/shell/module-tabs'
+import {Button} from '@/components/ui/button'
+import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog'
+import {BrandLogo} from '@/components/shell/brand-logo'
+import {NetworkFullscreenContext,useNetworkFullscreen} from '@/components/stations/network-fullscreen'
+import {WATCH_TYPES,VERIFICATIONS,TREATMENTS,selectEvents,similarEvents,ruleMatches,eventSchema,type WatchEvent,type EventInput,type WatchFilters} from '@/lib/watch-workspace'
+import {NETWORK_BRANDS} from '@/lib/competition'
+import type {watchWorkspace} from '@/lib/tenant/watch-workspace'
+import {canPrepareWatchMission,usableWatchIntent,type WatchMissionIntent} from '@/lib/missions-v2/watch-handoff'
+import {ChoixLieu,useLieux} from '@/components/territoire/lieux'
+import {codeGouvStation,nomDelegStation} from '@/lib/territoire/station'
+import {NOM_GOUVERNORAT_DEFAUT} from '@/lib/territoire/gouvernorats'
+import styles from './watch.module.css'
+type Data=Awaited<ReturnType<typeof watchWorkspace>>
+const NetworkMap=dynamic(()=>import('@/components/stations/network-map-workspace').then(m=>m.NetworkMapWorkspace),{ssr:false})
+const tabs=[{id:'overview',label:'Synthèse',icon:BarChart3},{id:'events',label:'Événements',icon:Table2},{id:'map',label:'Carte de veille',icon:Map},{id:'rules',label:'Surveillances',icon:Bell},{id:'reports',label:'Analyses & rapports',icon:FileText}]
+const initialFilters=():WatchFilters=>({search:'',brand:'all',district:'all',governorate:'all',delegation:'all',type:'all',verification:'all',treatment:'all',from:'2020-01-01',to:new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Tunis'})})
+type EmbeddedProps={tab?:string;stationId?:string;onChanged?:()=>void;filters?:WatchFilters;onFilters?:(patch:Partial<WatchFilters>)=>void;onTab?:(tab:string)=>void;onCase?:(id:string,stationId:string,title:string)=>void;embedded?:boolean;fullscreen:ReturnType<typeof useNetworkFullscreen>}
+/** Gouvernorats des districts autorisés, au nom de l'enseigne : [code, nom]. */
+function useGouvernorats(districts:{id:string;codes?:string[]}[]|undefined,district='all'){
+ const {nom}=useLieux();return useMemo(()=>(districts??[]).filter(d=>district==='all'||d.id===district).flatMap(d=>d.codes??[]).map(c=>[c,nom(c,NOM_GOUVERNORAT_DEFAUT.get(c))] as const).sort((a,b)=>a[1].localeCompare(b[1],'fr')),[districts,district,nom])
 }
-
-export function VeilleTab() {
-  const palette = useChartPalette()
-  const myBrandSlug = useAppStore((s) => s.brandSlug)
-  const [data, setData] = useState<VeilleData | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  const load = useCallback(async (signal: AbortSignal) => {
-    try {
-      const get = async <T,>(url: string): Promise<T> => {
-        const r = await fetch(url, { signal })
-        if (!r.ok) throw new Error(`API ${url} [${r.status}]`)
-        return (await r.json()) as T
-      }
-      const [alertsRes, movementsRes, statsRes, brandsRes] = await Promise.all([
-        get<{ alerts: AlertDTO[] }>("/api/alerts?limit=60"),
-        get<{ movements: MovementDTO[] }>("/api/movements?limit=200"),
-        get<MovementsStats>("/api/stats/movements"),
-        get<{ brands: BrandDTO[] }>("/api/brands"),
-      ])
-      setData({
-        alerts: alertsRes.alerts,
-        movements: movementsRes.movements,
-        stats: statsRes,
-        brands: brandsRes.brands,
-      })
-      setError(null)
-    } catch (e) {
-      if (signal.aborted) return
-      setError(e instanceof Error ? e.message : "Erreur inconnue")
-    }
-  }, [])
-
-  useEffect(() => {
-    const ac = new AbortController()
-    const t = setTimeout(() => { void load(ac.signal) }, 0)
-    return () => { clearTimeout(t); ac.abort() }
-  }, [load])
-
-  const retry = useCallback(() => {
-    void load(new AbortController().signal)
-  }, [load])
-
-  const brandColors = useMemo(() => {
-    const map: Record<string, string> = {}
-    for (const b of data?.brands ?? []) map[b.name] = b.color
-    return map
-  }, [data])
-
-  // T53-T3 : nom de l'enseigne connectée (pour distinguer « votre réseau » dans les
-  // tableaux de veille) — résolu via le slug, aucune donnée inventée.
-  const myBrandName = useMemo(
-    () => data?.brands.find((b) => b.slug === myBrandSlug)?.name ?? null,
-    [data, myBrandSlug],
-  )
-
-  if (error && !data) {
-    return (
-      <div className="p-4 md:p-6">
-        <ErrorState message={error} retry={retry} />
-      </div>
-    )
-  }
-  if (!data) return <TabSkeleton title="Chargement de la veille…" />
-
-  const counts = {
-    CRITICAL: data.alerts.filter(a => a.severity === "CRITICAL").length,
-    MEDIUM: data.alerts.filter(a => a.severity === "MEDIUM").length,
-    INFO: data.alerts.filter(a => a.severity === "INFO").length,
-  }
-
-  // Données du graphique des mouvements (A.7.2) : aires empilées + courbe re-brandings
-  const chartData = data.stats.months.map((m, i) => ({
-    mois: m,
-    "Ouvertures": data.stats.openings[i] ?? 0,
-    "Rénovations": data.stats.renovations[i] ?? 0,
-    "Fermetures": data.stats.closures[i] ?? 0,
-    "Rebrandings": data.stats.rebrands[i] ?? 0,
-  }))
-
-  return (
-    <motion.div
-      className="space-y-4 p-4 md:p-6"
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: "easeOut" }}
-    >
-      {/* ---------- En-tête ---------- */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold tracking-tight md:text-2xl">
-            Veille concurrentielle
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Détecter et suivre les mouvements du marché : ouvertures, rénovations, fermetures et re-brandings.
-          </p>
-        </div>
-        <Badge variant="outline" className="gap-1.5 whitespace-nowrap">
-          <Radar className="h-3.5 w-3.5 text-muted-foreground" />
-          {num(data.alerts.length)} alertes actives
-        </Badge>
-      </div>
-
-      {/* ---------- Résumé par sévérité ---------- */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <KpiCard label="Alertes critiques" value={num(counts.CRITICAL)} sub="Action immédiate requise" icon={Siren} tone="danger" />
-        <KpiCard label="Alertes moyennes" value={num(counts.MEDIUM)} sub="À surveiller de près" icon={Bell} tone="warning" />
-        <KpiCard label="Alertes info" value={num(counts.INFO)} sub="Pour information" icon={Info} tone="success" />
-      </div>
-
-      {/* ---------- Alertes actives (A.7.1) ---------- */}
-      <AlertsTimeline alerts={data.alerts} brandColors={brandColors} />
-
-      {/* ---------- Relances de fraîcheur J+7 (T43, cahier §3.2) ---------- */}
-      <RelancesCard />
-
-      {/* ---------- Mouvements 12 mois (A.7.2) ---------- */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Mouvements du marché — 12 derniers mois</CardTitle>
-          <CardDescription>
-            Ouvertures, rénovations et fermetures (aires empilées) · re-brandings (courbe)
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="h-72" role="img" aria-label="Mouvements du marché sur les 12 derniers mois">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={chartData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
-                <CartesianGrid vertical={false} strokeDasharray="3 3" stroke={palette.grid} />
-                <XAxis dataKey="mois" tick={{ ...TICK, fill: palette.axis }} interval={0} axisLine={false} tickLine={false} />
-                <YAxis tick={{ ...TICK, fill: palette.axis }} axisLine={false} tickLine={false} width={38} allowDecimals={false} />
-                <Tooltip contentStyle={tooltipStyle()} formatter={(v, n) => [num(Number(v)), String(n)]} />
-                <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} iconType="circle" iconSize={8} />
-                <Area type="monotone" dataKey="Ouvertures" stackId="mv" stroke={palette.color(1)} fill={palette.color(1)} fillOpacity={0.5} />
-                <Area type="monotone" dataKey="Rénovations" stackId="mv" stroke={palette.color(2)} fill={palette.color(2)} fillOpacity={0.5} />
-                <Area type="monotone" dataKey="Fermetures" stackId="mv" stroke={palette.color(4)} fill={palette.color(4)} fillOpacity={0.5} />
-                <Line type="monotone" dataKey="Rebrandings" stroke={palette.color(3)} strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* ---------- Mouvements par enseigne (T53-T3, stats.byBrand réelles) ---------- */}
-      <MovementsByBrand stats={data.stats} brandColors={brandColors} myBrandName={myBrandName} />
-
-      {/* ---------- Historique des mouvements (A.7.3) ---------- */}
-      <MovementsHistory movements={data.movements} brandColors={brandColors} />
-    </motion.div>
-  )
+function WatchTabs({embedded,children,...props}:Parameters<typeof ModuleTabs>[0]&{embedded:boolean}){return embedded?<>{children}</>:<ModuleTabs {...props}>{children}</ModuleTabs>}
+export function VeilleTab(){const session=useAppStore(s=>s.session),fullscreen=useNetworkFullscreen();return <WatchView fullscreen={fullscreen} key={session?.id+':'+session?.matrix?.revision}/>}
+export function EmbeddedWatch(props:Omit<EmbeddedProps,'embedded'|'fullscreen'>){const fullscreen=useContext(NetworkFullscreenContext);return <WatchView {...props} embedded fullscreen={fullscreen}/>}
+function WatchView(props:EmbeddedProps){
+ const session=useAppStore(s=>s.session)
+ const fullscreen=props.fullscreen,[data,setData]=useState<Data|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[ownTab,setOwnTab]=useState('overview'),[ownFilters,setFilters]=useState(initialFilters)
+ const tab=props.tab??ownTab,filters=props.filters??ownFilters,setTab=(value:string)=>props.onTab?props.onTab(value):setOwnTab(value)
+ const [editor,setEditor]=useState<WatchEvent|'new'|null>(null),[expanded,setExpanded]=useState<string|null>(null),[page,setPage]=useState(0),[selected,setSelected]=useState<string[]>([]),[sort,setSort]=useState('date'),[focus,setFocus]=useState<string|null>(null)
+ const load=useCallback(async()=>{try{const r=await fetch('/api/alerts/workspace',{cache:'no-store'}),body=await r.json();if(!r.ok)throw Error(body.error??'Veille indisponible.');setData(body);setError('')}catch(e){setError(e instanceof Error?e.message:'Chargement impossible.')}},[])
+ useEffect(()=>{let active=true;const t=setTimeout(()=>{if(active)void load()},0);return()=>{active=false;clearTimeout(t)}},[load])
+ const rows=useMemo(()=>data?selectEvents(data.events,filters,data.reference.districts).filter(e=>!props.stationId||e.stationId===props.stationId):[],[data,filters,props.stationId])
+ const ordered=useMemo(()=>[...rows].sort((a,b)=>sort==='title'?a.title.localeCompare(b.title,'fr'):sort==='priority'?Number(b.priority==='HIGH')-Number(a.priority==='HIGH')||b.observedAt.localeCompare(a.observedAt):b.observedAt.localeCompare(a.observedAt)),[rows,sort])
+ const maxPage=Math.max(1,Math.ceil(ordered.length/20)),safePage=Math.min(page,maxPage-1),visible=ordered.slice(safePage*20,safePage*20+20),confirmed=rows.filter(e=>e.verification==='CONFIRMED')
+ const gouvernorats=useGouvernorats(data?.reference.districts,filters.district)
+ const delegations=useMemo(()=>[...new globalThis.Map((data?.reference.stations??[]).filter(s=>s.delegationCode&&(filters.governorate==='all'||codeGouvStation(s)===filters.governorate)).map(s=>[s.delegationCode!,nomDelegStation(s)]))].sort((a,b)=>a[1].localeCompare(b[1],'fr')),[data,filters.governorate])
+ const mapStations=useMemo(()=>data?data.reference.stations.filter(s=>rows.some(e=>e.stationId===s.id)):[],[data,rows])
+ function update(patch:Partial<WatchFilters>){if(props.onFilters)props.onFilters(patch);else setFilters(f=>({...f,...patch}));setPage(0);setExpanded(null);setSelected([])}
+ function openEvent(id:string){const index=ordered.findIndex(e=>e.id===id);setPage(Math.max(0,Math.floor(index/20)));setExpanded(id);setTab('events')}
+ async function mutate(body:any,create=false){if(busy)return false;setBusy(true);try{const r=await fetch('/api/alerts/workspace',{method:create?'POST':'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j=await r.json();if(!r.ok)throw Error(j.error??(r.status===409?'Ce dossier a changé. Actualisez avant de réessayer.':'Enregistrement refusé.'));await load();props.onChanged?.();return true}catch(e){toast.error(e instanceof Error?e.message:'Action impossible.');return false}finally{setBusy(false)}}
+ async function exportJson(reportId?:string,ids?:string[]){try{const r=await fetch('/api/alerts/workspace/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(reportId?{reportId}:{filters,...(ids?{ids}:{})})});if(!r.ok)throw Error((await r.json()).error??'Export refusé.');const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download='black-baril-veille.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}catch(e){toast.error(e instanceof Error?e.message:'Export impossible.')}}
+ async function action(e:WatchEvent,a:string){let reason='';if(a==='REJECT'){reason=window.prompt('Motif du retour ou de l’écartement (5 caractères minimum)')??'';if(!reason)return}await mutate({resource:'event',id:e.id,version:e.version,action:a,reason})}
+ async function prepareMission(ids:string[]){
+  if(busy)return;setBusy(true)
+  try{const params=new URLSearchParams();ids.forEach(id=>params.append('id',id));const response=await fetch('/api/alerts/workspace/mission-proposal?'+params,{cache:'no-store'}),body=await response.json();if(!response.ok)throw Error(body.error??'Préparation impossible.');const intent=body.intent as WatchMissionIntent,store=useAppStore.getState();if(!usableWatchIntent(intent,store.session))throw Error('Votre session a changé. Reprenez la sélection.');if((store.watchMissionIntent||store.louageMissionIntent)&&!window.confirm('Remplacer la proposition terrain déjà en attente ?'))return;store.setWatchMissionIntent(intent);store.setNav('espace','portail');store.setNav('portail','terrain')}
+  catch(e){toast.error(e instanceof Error?e.message:'Préparation impossible.')}
+  finally{setBusy(false)}
+ }
+ return <NetworkFullscreenContext.Provider value={fullscreen}><section className={`bb-register ${styles.root} ${fullscreen.fullScreen?styles.full:''}`} aria-label="Veille concurrentielle documentée">
+  {!props.embedded&&<header className={`bb-page-heading ${styles.heading}`}><div><div className="bb-register-title-line"><h1>Veille concurrentielle<span className="bb-title-dot" aria-hidden/></h1><p className="bb-eyebrow">FAITS · SOURCES · SUIVIS</p></div><p className="bb-breadcrumb">Comprendre les changements documentés et organiser leur suivi dans votre enseigne.</p></div><div className="bb-heading-actions"><Button variant="outline" size="sm" onClick={()=>void load()}><RefreshCw/>Actualiser</Button><Button variant="outline" size="sm" disabled={!data?.permissions.export} onClick={()=>void exportJson()}><Download/>Exporter JSON</Button><Button size="sm" disabled={!data?.permissions.create} onClick={()=>setEditor('new')}><Plus/>Ajouter un signal</Button><Button size="sm" variant="outline" onClick={fullscreen.toggle}><Maximize/>Plein écran</Button></div></header>}
+  {!props.embedded&&fullscreen.fullScreen&&<Button className={styles.exit} variant="outline" size="sm" onClick={fullscreen.toggle}><Minimize/>Quitter</Button>}
+  {error&&<p role="alert" className={styles.error}>{error}<button onClick={()=>void load()}>Réessayer</button></p>}
+  <WatchTabs embedded={Boolean(props.embedded)} value={tab} onChange={setTab} items={tabs} label="Volets de Veille concurrentielle">
+   {!data?<p role="status" className={styles.notice}>Chargement de votre veille privée…</p>:<>
+    {!props.embedded&&<div className={styles.filters} role="group" aria-label="Filtres de veille">
+     <label>Du<input type="date" aria-label="Début de période" value={filters.from} onChange={e=>update({from:e.target.value})}/></label><label>Au<input type="date" aria-label="Fin de période" value={filters.to} onChange={e=>update({to:e.target.value})}/></label>
+     <label>Enseigne<select aria-label="Enseigne étudiée" value={filters.brand} onChange={e=>update({brand:e.target.value})}><option value="all">Toutes les enseignes</option>{Object.entries(NETWORK_BRANDS).map(([id,name])=><option key={id} value={id}>{name}{id===data.reference.ownBrand?' · mon enseigne':''}</option>)}</select></label>
+     <label>District<select aria-label="District" value={filters.district} onChange={e=>update({district:e.target.value,governorate:'all',delegation:'all'})}><option value="all">Tous les districts</option>{data.reference.districts.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+     <label>Gouvernorat<select aria-label="Gouvernorat" value={filters.governorate} onChange={e=>update({governorate:e.target.value,delegation:'all'})}><option value="all">Tous les gouvernorats</option>{gouvernorats.map(([code,nom])=><option key={code} value={code}>{nom}</option>)}</select></label>
+     <label>Délégation<select aria-label="Délégation" value={filters.delegation} onChange={e=>update({delegation:e.target.value})}><option value="all">Toutes les délégations</option>{delegations.map(([code,nom])=><option key={code} value={code}>{nom}</option>)}</select></label>
+     <label>Type<select aria-label="Type d’événement" value={filters.type} onChange={e=>update({type:e.target.value})}><option value="all">Tous les types</option>{Object.entries(WATCH_TYPES).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+     <label>Vérification<select aria-label="Niveau de vérification" value={filters.verification} onChange={e=>update({verification:e.target.value})}><option value="all">Tous les niveaux</option>{Object.entries(VERIFICATIONS).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+     <label>Traitement<select aria-label="État du traitement" value={filters.treatment} onChange={e=>update({treatment:e.target.value})}><option value="all">Tous les traitements</option>{Object.entries(TREATMENTS).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label>Recherche<input aria-label="Recherche dans la veille" placeholder="Fait, source, constat…" value={filters.search} onChange={e=>update({search:e.target.value})}/></label>
+    </div>}<div className={styles.caption}><span>{rows.length} dossiers filtrés · {confirmed.length} confirmés · dates d’observation · votre périmètre Matrice</span><button onClick={()=>update(initialFilters())}>Réinitialiser</button></div>
+    {tab==='overview'&&<div className={styles.body}><div className={styles.metrics}>{[['Faits confirmés',confirmed.length],['À vérifier',rows.filter(e=>e.verification==='SUBMITTED').length],['Confirmés à prendre en charge',confirmed.filter(e=>e.treatment==='TODO').length],['En suivi',confirmed.filter(e=>e.treatment==='FOLLOWING').length]].map(([label,value])=><article key={label}><span>{label}</span><strong>{value}</strong><small>Sur le périmètre filtré</small></article>)}</div><p className={styles.notice}>Les anciens flux de démonstration sont exclus de cet espace. L’absence de remontées ne démontre pas une absence de changements sur le terrain.</p><div className={styles.overview}><article className={styles.panel}><h2>Dossiers à examiner</h2>{rows.filter(e=>e.verification==='SUBMITTED'||e.priority==='HIGH'&&e.treatment!=='CLOSED').slice(0,8).map(e=><p key={e.id}><button onClick={()=>{openEvent(e.id)}}>{e.title} · {VERIFICATIONS[e.verification]}</button></p>)}{!rows.length&&<p className={styles.help}>Ajoutez un signal documenté ou retrouvez les observations de votre équipe. Aucun événement n’est inventé pour remplir les graphiques.</p>}</article><article className={styles.panel}><h2>Une information, deux lectures</h2><p className={styles.help}>Vérification : le fait est-il confirmé ? Traitement : qui s’en occupe et où en est le suivi ? La lecture d’un dossier ne confirme jamais automatiquement son contenu.</p><p className={styles.help}>Source, date, avant/après et responsable sont conservés. Les corrections et décisions alimentent l’historique du tenant.</p></article></div></div>}
+    {tab==='events'&&<div className={styles.body}><div className={styles.tableTools}><h2>Registre des événements</h2>{props.embedded&&data.permissions.create&&<Button size="sm" onClick={()=>setEditor('new')}><Plus/>Ajouter un événement</Button>}<label>Trier<select value={sort} onChange={e=>setSort(e.target.value)} aria-label="Trier les événements"><option value="date">Observation récente</option><option value="priority">Priorité attribuée</option><option value="title">Titre</option></select></label></div><div className={styles.scroll}><table className={styles.table}><thead><tr><th>Sélection</th><th/><th>Fait observé</th><th>Territoire</th><th>Vérification</th><th>Traitement</th></tr></thead><tbody>{visible.map(e=><Fragment key={e.id}><tr><td><input className={styles.check} type="checkbox" aria-label={`Sélectionner ${e.title}`} checked={selected.includes(e.id)} onChange={ev=>setSelected(ids=>ev.target.checked?[...ids,e.id]:ids.filter(id=>id!==e.id))}/></td><td><button aria-label={`Développer ${e.title}`} aria-expanded={expanded===e.id} onClick={()=>setExpanded(expanded===e.id?null:e.id)}><ChevronRight className={expanded===e.id?styles.rotated:''}/></button></td><td><span className={styles.stationLabel}><BrandLogo slug={e.brand} name={e.brand} decorative/><strong>{e.title}</strong></span><small>{WATCH_TYPES[e.type]} · {new Date(e.observedAt).toLocaleString('fr-FR',{timeZone:'Africa/Tunis'})}</small></td><td>{e.governorate}<small>{e.delegation}</small></td><td>{VERIFICATIONS[e.verification]}<small>{e.priority==='HIGH'?'Priorité haute attribuée':'Priorité normale'}</small></td><td>{TREATMENTS[e.treatment]}</td></tr>{expanded===e.id&&<tr className={styles.nested}><td colSpan={6}><div className={styles.detail}><section><h3>Constat documenté</h3><p>Avant : {e.before||'Non renseigné'}</p><p>Après / constat : {e.after}</p><p className={styles.help}>Source : {e.sourceKind} · {e.source}</p><p className={styles.help}>Signalé par {e.author} · reçu le {new Date(e.createdAt).toLocaleString('fr-FR')}</p>{e.reason&&<p>Motif : {e.reason}</p>}</section><section><h3>Qualification & suivi</h3>{props.onCase&&e.stationId&&data.permissions.create&&<Button size="sm" variant="outline" onClick={()=>props.onCase?.(e.id,e.stationId,e.title)}>Ouvrir un dossier de suivi</Button>}{canPrepareWatchMission(session)&&e.stationId&&<Button size="sm" variant="outline" disabled={busy} onClick={()=>void prepareMission([e.id])}>Préparer un contrôle terrain</Button>}<p>{e.reviewer?`Examiné par ${e.reviewer}`:'Confirmation attendue par une autre personne habilitée.'}</p><p>Responsable : {data.members.find(m=>m.id===e.ownerId)?.name??'À affecter'}</p><div className={styles.chips}>
+      {data.permissions.update&&e.authorId===data.actorId&&['DRAFT','REJECTED'].includes(e.verification)&&<><Button size="sm" variant="outline" onClick={()=>setEditor(e)}>Compléter</Button><Button size="sm" disabled={busy} onClick={()=>void action(e,'SUBMIT')}>Soumettre</Button></>}
+      {data.permissions.manage&&e.authorId!==data.actorId&&e.verification==='SUBMITTED'&&<><Button size="sm" disabled={busy} onClick={()=>void action(e,'CONFIRM')}>Confirmer</Button><Button size="sm" variant="outline" disabled={busy} onClick={()=>void action(e,'REJECT')}>Écarter / retourner</Button></>}
+      {data.permissions.update&&e.verification==='CONFIRMED'&&<><Button size="sm" variant="outline" disabled={busy} onClick={()=>void action(e,'FOLLOW')}>Prendre en suivi</Button><Button size="sm" variant="outline" disabled={busy} onClick={()=>void action(e,'CLOSE')}>Clôturer le suivi</Button></>}
+      {data.permissions.delete&&['DRAFT','REJECTED'].includes(e.verification)&&<Button size="sm" variant="outline" disabled={busy} onClick={()=>void action(e,'ARCHIVE')}>Archiver</Button>}
+     </div></section><section><h3>Localisation & preuves</h3><p>{data.reference.stations.find(s=>s.id===e.stationId)?.name??'Événement territorial, sans point inventé.'}</p>{e.stationId&&<Button variant="outline" size="sm" onClick={()=>{setFocus(data.reference.stations.find(s=>s.id===e.stationId)?.code??null);setTab('map')}}>Localiser sur la carte</Button>}<p className={styles.help}>Référence documentaire conservée ci-contre. Les pièces jointes restent à raccorder. Le contrôle terrain peut être préparé depuis le dossier sélectionné.</p></section></div></td></tr>}</Fragment>)}</tbody></table>{!visible.length&&<p className={styles.empty}>Aucun événement documenté dans ce périmètre.</p>}</div><div className={styles.pagination}><span>{ordered.length} événements · page {safePage+1} / {maxPage}</span><Button size="sm" variant="outline" disabled={!safePage} onClick={()=>setPage(safePage-1)}>Précédente</Button><Button size="sm" variant="outline" disabled={safePage+1>=maxPage} onClick={()=>setPage(safePage+1)}>Suivante</Button></div>{selected.length>0&&<div className={styles.selection}><strong>{selected.length} dossiers sélectionnés</strong>{canPrepareWatchMission(session)&&<Button size="sm" disabled={busy||selected.length>20} onClick={()=>void prepareMission(selected)}>Préparer une mission</Button>}{data.permissions.export&&<Button size="sm" onClick={()=>void exportJson(undefined,selected)}>Exporter la sélection</Button>}<span>Les décisions de qualification s’effectuent dossier par dossier, avec leurs preuves.</span><Button size="sm" variant="ghost" onClick={()=>setSelected([])}>Vider</Button></div>}</div>}
+    {tab==='map'&&<><p className={styles.help}>{rows.filter(e=>!e.stationId).length} événements territoriaux sans point station restent consultables dans le registre.</p><div className={styles.map}><NetworkMap stations={mapStations} ownBrandSlug={data.reference.ownBrand} focusCode={focus} selected={[]} onToggleSelection={s=>{update({search:''});const found=rows.find(e=>e.stationId===s.id);if(found){openEvent(found.id)}}} onSelectMany={()=>toast.info('Utilisez le registre pour sélectionner les dossiers.')} onDetail={id=>{const found=rows.find(e=>e.stationId===id);if(found){openEvent(found.id)}}}/></div></>}
+    {tab==='rules'&&<Rules data={data} busy={busy} mutate={mutate}/>}
+    {tab==='reports'&&<div className={styles.body}><div className={styles.overview}><article className={styles.panel}><h2>Événements confirmés par type</h2>{Object.entries(WATCH_TYPES).map(([type,label])=>{const count=confirmed.filter(e=>e.type===type).length;return <div key={type} className={styles.brandRow}><strong>{count}</strong><span>{label}</span><div className={styles.track}><i style={{width:`${confirmed.length?100*count/confirmed.length:0}%`,background:'var(--bb-accent)'}}/></div></div>})}<p className={styles.help}>Comptage des faits confirmés sur la même période et les mêmes filtres. Un changement d’enseigne ne crée pas une station physique supplémentaire.</p></article><article className={styles.panel}><h2>Rapports datés</h2><Button size="sm" disabled={!data.permissions.create||busy} onClick={()=>{const title=window.prompt('Titre du rapport');if(title)void mutate({resource:'report',title,filters},true)}}>Créer un brouillon de synthèse</Button><p className={styles.help}>Instantané des événements confirmés. Après finalisation, contenu conservé ; archivage sans effacement. Export JSON ; PDF de synthèse à raccorder.</p>{data.reports.map(r=><div key={r.id} style={{padding:'12px 0',borderBottom:'1px solid var(--border)'}}><strong>{r.title}</strong><p className={styles.help}>{r.status} · {r.events?.length??0} faits · {new Date(r.generatedAt).toLocaleString('fr-FR')}</p>{data.permissions.export&&<Button size="sm" variant="outline" onClick={()=>void exportJson(r.id)}>Télécharger JSON</Button>}{data.permissions.update&&r.status!=='ARCHIVED'&&<Button size="sm" variant="outline" disabled={busy} onClick={()=>void mutate({resource:'report',id:r.id,version:r.version,action:r.status==='DRAFT'?'FINALIZE':'ARCHIVE'})}>{r.status==='DRAFT'?'Finaliser':'Archiver'}</Button>}</div>)}</article></div></div>}
+   </>}
+  </WatchTabs>
+  {data&&editor&&<EventEditor data={data} existing={editor==='new'?null:editor} busy={busy} onClose={()=>setEditor(null)} onSave={async values=>{if(await mutate({resource:'event',...(editor==='new'?{}:{id:editor.id,version:editor.version}),values},editor==='new'))setEditor(null)}}/>}
+ </section></NetworkFullscreenContext.Provider>
 }
-
-// ---------- Mouvements par enseigne — 12 derniers mois (T53-T3) ----------
-
-/** Solde net (ouvertures − fermetures) : émeraude si positif, rouge si négatif. */
-function NetCell({ value }: { value: number }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 text-xs font-semibold tabular-nums",
-        value > 0
-          ? "text-emerald-700 dark:text-emerald-400"
-          : value < 0
-            ? "text-red-700 dark:text-red-400"
-            : "text-muted-foreground",
-      )}
-    >
-      {value > 0 ? <TrendingUp className="h-3 w-3" aria-hidden /> : value < 0 ? <TrendingDown className="h-3 w-3" aria-hidden /> : null}
-      {value > 0 ? "+" : ""}{num(value)}
-    </span>
-  )
+function EventEditor({data,existing,busy,onClose,onSave}:{data:Data;existing:WatchEvent|null;busy:boolean;onClose:()=>void;onSave:(v:EventInput)=>Promise<void>}){
+ const [draft,setDraft]=useState<EventInput>(()=>existing?eventSchema.parse({...Object.fromEntries(Object.keys(eventSchema.shape).map(k=>[k,existing[k as keyof WatchEvent]])),governorate:existing.governorateCode??existing.governorate,delegation:existing.delegationCode??''}):{title:'',type:'REFERENCE',stationId:'',brand:data.reference.ownBrand as EventInput['brand'],governorate:'',delegation:'',observedAt:new Date().toISOString(),sourceKind:'DOCUMENT',source:'',before:'',after:'',priority:'NORMAL',ownerId:''})
+ const patch=(p:Partial<EventInput>)=>setDraft(d=>({...d,...p})),similar=similarEvents(draft,data.events).filter(e=>e.id!==existing?.id)
+ const localDate=new Date(Date.parse(draft.observedAt)-new Date(draft.observedAt).getTimezoneOffset()*60000).toISOString().slice(0,16)
+ return <Dialog open onOpenChange={open=>{if(!open)onClose()}}><DialogContent className="max-h-[90dvh] overflow-auto sm:max-w-3xl"><DialogHeader><DialogTitle>{existing?'Compléter le signal':'Nouveau signal documenté'}</DialogTitle><DialogDescription>Un import récent ou un attribut complété ne prouvent pas une nouveauté sur le terrain.</DialogDescription></DialogHeader><form onSubmit={e=>{e.preventDefault();void onSave(draft)}} className={styles.filters} style={{gridTemplateColumns:'1fr 1fr'}}>
+  <label>Titre<input required minLength={5} maxLength={140} value={draft.title} onChange={e=>patch({title:e.target.value})}/></label><label>Type<select value={draft.type} onChange={e=>patch({type:e.target.value as EventInput['type']})}>{Object.entries(WATCH_TYPES).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+  <label>Station<select value={draft.stationId} onChange={e=>{const s=data.reference.stations.find(s=>s.id===e.target.value);patch({stationId:e.target.value,...(s?{brand:s.brandSlug as EventInput['brand'],governorate:codeGouvStation(s)??'',delegation:s.delegationCode??''}:{})})}}><option value="">Événement territorial / réglementaire</option>{data.reference.stations.map(s=><option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}</select></label><label>Enseigne<select value={draft.brand} disabled={Boolean(draft.stationId)} onChange={e=>patch({brand:e.target.value as EventInput['brand']})}>{Object.entries(NETWORK_BRANDS).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+  <div style={{gridColumn:'1 / -1'}}><ChoixLieu idPrefixe="veille-lieu" delegation="facultative" desactive={Boolean(draft.stationId)} valeur={{governorateCode:draft.governorate||null,delegationCode:draft.delegation||null}} onChange={v=>patch({governorate:v.governorateCode??'',delegation:v.delegationCode??''})}/></div>
+  <label>Observation<input required type="datetime-local" value={localDate} onChange={e=>{if(e.target.value)patch({observedAt:new Date(e.target.value).toISOString()})}}/></label><label>Origine<select value={draft.sourceKind} onChange={e=>patch({sourceKind:e.target.value as EventInput['sourceKind']})}><option value="DOCUMENT">Document</option><option value="FIELD">Observation terrain</option><option value="OFFICIAL">Source officielle</option></select></label>
+  <label>Référence de la preuve<input required minLength={8} maxLength={300} placeholder="Document, lien ou référence de rapport…" value={draft.source} onChange={e=>patch({source:e.target.value})}/></label><label>Responsable<select value={draft.ownerId} onChange={e=>patch({ownerId:e.target.value})}><option value="">À affecter</option>{data.members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+  <label>Situation antérieure<input maxLength={300} value={draft.before} onChange={e=>patch({before:e.target.value})}/></label><label>Constat / situation nouvelle<input required minLength={3} maxLength={500} value={draft.after} onChange={e=>patch({after:e.target.value})}/></label><label>Priorité attribuée<select value={draft.priority} onChange={e=>patch({priority:e.target.value as EventInput['priority']})}><option value="NORMAL">Normale</option><option value="HIGH">Haute — appréciation de votre équipe</option></select></label>
+  {similar.length>0&&<p role="status" className={styles.notice}>{similar.length} signalement(s) similaire(s) dans une fenêtre de sept jours. Vérifiez les dossiers existants avant de créer un doublon.</p>}<Button type="submit" disabled={busy}>Enregistrer le brouillon</Button>
+ </form></DialogContent></Dialog>
 }
-
-/** Cumuls par enseigne servis par /api/stats/movements (champ byBrand, 12 mois). */
-function MovementsByBrand({
-  stats, brandColors, myBrandName,
-}: {
-  stats: MovementsStats
-  brandColors: Record<string, string>
-  myBrandName: string | null
-}) {
-  const rows = [...stats.byBrand].sort(
-    (a, b) => (b.openings + b.renovations + b.closures) - (a.openings + a.renovations + a.closures),
-  )
-  const totals = rows.reduce(
-    (acc, r) => ({
-      openings: acc.openings + r.openings,
-      renovations: acc.renovations + r.renovations,
-      closures: acc.closures + r.closures,
-    }),
-    { openings: 0, renovations: 0, closures: 0 },
-  )
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Building2 className="h-4 w-4 text-muted-foreground" aria-hidden />
-          Mouvements par enseigne — 12 derniers mois
-        </CardTitle>
-        <CardDescription>
-          Ouvertures, rénovations et fermetures cumulées par enseigne · solde net = ouvertures − fermetures
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-hidden rounded-xl border">
-          {/* Défilement vertical (max-h-96) ET horizontal (mobile ≤ 420px) du tableau. */}
-          <div className="max-h-96 overflow-auto">
-            <table className="w-full min-w-[420px] text-sm">
-              <caption className="sr-only">Mouvements du marché cumulés par enseigne sur les 12 derniers mois</caption>
-              <thead className="sticky top-0 z-10 bg-background">
-                <tr className="border-b text-left text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  <th scope="col" className="px-2.5 py-2">Enseigne</th>
-                  <th scope="col" className="px-2.5 py-2 text-right">Ouvertures</th>
-                  <th scope="col" className="px-2.5 py-2 text-right">Rénovations</th>
-                  <th scope="col" className="px-2.5 py-2 text-right">Fermetures</th>
-                  <th scope="col" className="px-2.5 py-2 text-right">Solde net</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => {
-                  const mine = myBrandName !== null && r.brand === myBrandName
-                  return (
-                    <tr
-                      key={r.brand}
-                      className={cn(
-                        "border-b transition-colors last:border-0 hover:bg-muted/40",
-                        mine && "bg-emerald-50/60 dark:bg-emerald-950/30",
-                      )}
-                    >
-                      <td className="px-2.5 py-2">
-                        <span className="flex items-center gap-2">
-                          <span
-                            className="h-2 w-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: brandColors[r.brand] ?? "#94a3b8" }}
-                            aria-hidden
-                          />
-                          <span className="font-medium">{r.brand}</span>
-                          {mine && (
-                            <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-[10px] text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400">
-                              Votre réseau
-                            </Badge>
-                          )}
-                        </span>
-                      </td>
-                      <td className="px-2.5 py-2 text-right text-xs font-medium tabular-nums">{num(r.openings)}</td>
-                      <td className="px-2.5 py-2 text-right text-xs tabular-nums text-muted-foreground">{num(r.renovations)}</td>
-                      <td className="px-2.5 py-2 text-right text-xs tabular-nums text-muted-foreground">{num(r.closures)}</td>
-                      <td className="px-2.5 py-2 text-right"><NetCell value={r.openings - r.closures} /></td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-              <tfoot className="border-t bg-muted/40">
-                <tr className="text-xs font-semibold">
-                  <th scope="row" className="px-2.5 py-2 text-left">Ensemble du marché</th>
-                  <td className="px-2.5 py-2 text-right tabular-nums">{num(totals.openings)}</td>
-                  <td className="px-2.5 py-2 text-right tabular-nums">{num(totals.renovations)}</td>
-                  <td className="px-2.5 py-2 text-right tabular-nums">{num(totals.closures)}</td>
-                  <td className="px-2.5 py-2 text-right"><NetCell value={totals.openings - totals.closures} /></td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
+function Rules({data,busy,mutate}:{data:Data;busy:boolean;mutate:(b:any,c?:boolean)=>Promise<boolean>}){const [name,setName]=useState(''),[brand,setBrand]=useState('all'),[type,setType]=useState('all'),[governorate,setGov]=useState(''),gouvernorats=useGouvernorats(data.reference.districts);return <div className={styles.body}><p className={styles.notice}>Surveillances privées à consultation manuelle : les correspondances sont calculées sur les faits confirmés. Aucun email ni envoi automatique n’est annoncé actif.</p>{data.permissions.create&&<form className={styles.filters} onSubmit={e=>{e.preventDefault();void mutate({resource:'rule',values:{name,brand,type,governorate,enabled:true}},true).then(ok=>{if(ok)setName('')})}}><label>Nom<input required minLength={3} maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label><label>Enseigne<select value={brand} onChange={e=>setBrand(e.target.value)}><option value="all">Toutes</option>{Object.entries(NETWORK_BRANDS).map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label><label>Type<select value={type} onChange={e=>setType(e.target.value)}><option value="all">Tous</option>{Object.entries(WATCH_TYPES).map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label><label>Gouvernorat<select value={governorate} onChange={e=>setGov(e.target.value)}><option value="">Tous les territoires autorisés</option>{gouvernorats.map(([code,nom])=><option key={code} value={code}>{nom}</option>)}</select></label><Button disabled={busy} type="submit">Créer la surveillance</Button></form>}<div className={styles.scroll}><table className={styles.table}><thead><tr><th>Surveillance</th><th>Périmètre</th><th>Faits confirmés correspondants</th><th>Actions</th></tr></thead><tbody>{data.rules.filter(r=>!r.archived).map(r=><tr key={r.id}><td>{r.name}<small>{r.enabled?'Active en consultation':'En pause'}</small></td><td>{r.brand} · {r.governorate||'Territoires autorisés'} · {r.type==='all'?'Tous types':WATCH_TYPES[r.type as keyof typeof WATCH_TYPES]}</td><td>{data.events.filter(e=>ruleMatches(r,e)).length}</td><td>{data.permissions.update&&<Button size="sm" variant="outline" disabled={busy} onClick={()=>void mutate({resource:'rule',id:r.id,version:r.version,values:{name:r.name,brand:r.brand,type:r.type,governorate:r.governorateCode??r.governorate,enabled:!r.enabled}})}>{r.enabled?'Mettre en pause':'Activer'}</Button>}{data.permissions.delete&&<Button size="sm" variant="ghost" disabled={busy} onClick={()=>void mutate({resource:'rule',id:r.id,version:r.version,action:'ARCHIVE'})}>Archiver</Button>}</td></tr>)}</tbody></table>{!data.rules.length&&<p className={styles.empty}>Aucune surveillance privée enregistrée.</p>}</div></div>}

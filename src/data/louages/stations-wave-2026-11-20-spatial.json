@@ -1,0 +1,557 @@
+{
+  "deliveryId": "LOUAGE-STATIONS-2026-11-20",
+  "checkedOn": "2026-11-20",
+  "reference": {
+    "id": "f086cae4ee616580e890afdd22ebd67dbee548c48d2616f4dac4baf5951c49cf",
+    "source": "tunisia-delegations.geojson",
+    "receivedOn": "2026-11-13"
+  },
+  "stations": [
+    {
+      "id": "ST-001",
+      "candidates": [
+        {
+          "code": "DIS-03-TN-53-DE-07",
+          "name": "El Jem",
+          "level": "delegation",
+          "parentCode": "TN-53",
+          "inside": true,
+          "boundaryDistanceMeters": 5663.4995657
+        },
+        {
+          "code": "TN-53",
+          "name": "Mahdia",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 5663.4995657
+        }
+      ]
+    },
+    {
+      "id": "ST-002",
+      "candidates": [
+        {
+          "code": "DIS-04-TN-42-DE-05",
+          "name": "Sbeitla",
+          "level": "delegation",
+          "parentCode": "TN-42",
+          "inside": true,
+          "boundaryDistanceMeters": 6226.11170465
+        },
+        {
+          "code": "TN-42",
+          "name": "Kasserine",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 6226.11170465
+        }
+      ]
+    },
+    {
+      "id": "ST-003",
+      "candidates": [
+        {
+          "code": "DIS-05-TN-82-DE-07",
+          "name": "Djerba Midoun",
+          "level": "delegation",
+          "parentCode": "TN-82",
+          "inside": true,
+          "boundaryDistanceMeters": 2849.973854
+        },
+        {
+          "code": "TN-82",
+          "name": "Medenine",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 3393.63626727
+        }
+      ]
+    },
+    {
+      "id": "ST-004",
+      "candidates": [
+        {
+          "code": "DIS-03-TN-61-DE-01",
+          "name": "Sfax Ville",
+          "level": "delegation",
+          "parentCode": "TN-61",
+          "inside": true,
+          "boundaryDistanceMeters": 72.41023377
+        },
+        {
+          "code": "TN-61",
+          "name": "Sfax",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 1517.64519732
+        }
+      ]
+    },
+    {
+      "id": "ST-005",
+      "candidates": [
+        {
+          "code": "DIS-01-TN-21-DE-05",
+          "name": "Menzel Temime",
+          "level": "delegation",
+          "parentCode": "TN-21",
+          "inside": true,
+          "boundaryDistanceMeters": 1807.960548
+        },
+        {
+          "code": "TN-21",
+          "name": "Nabeul",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 1807.960548
+        }
+      ]
+    },
+    {
+      "id": "ST-006",
+      "candidates": [
+        {
+          "code": "DIS-01-TN-21-DE-14",
+          "name": "Grombalia",
+          "level": "delegation",
+          "parentCode": "TN-21",
+          "inside": true,
+          "boundaryDistanceMeters": 3725.00184944
+        },
+        {
+          "code": "TN-21",
+          "name": "Nabeul",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 11418.17864244
+        }
+      ]
+    },
+    {
+      "id": "ST-007",
+      "candidates": [
+        {
+          "code": "DIS-03-TN-53-DE-01",
+          "name": "Mahdia",
+          "level": "delegation",
+          "parentCode": "TN-53",
+          "inside": true,
+          "boundaryDistanceMeters": 794.21814198
+        },
+        {
+          "code": "TN-53",
+          "name": "Mahdia",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 794.21814198
+        }
+      ]
+    },
+    {
+      "id": "ST-008",
+      "candidates": [
+        {
+          "code": "DIS-01-TN-22-DE-01",
+          "name": "Zaghouan",
+          "level": "delegation",
+          "parentCode": "TN-22",
+          "inside": true,
+          "boundaryDistanceMeters": 1890.5388312
+        },
+        {
+          "code": "TN-22",
+          "name": "Zaghouan",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 11074.73606846
+        }
+      ]
+    },
+    {
+      "id": "ST-009",
+      "candidates": [
+        {
+          "code": "DIS-05-TN-83-DE-07",
+          "name": "Remada",
+          "level": "delegation",
+          "parentCode": "TN-83",
+          "inside": true,
+          "boundaryDistanceMeters": 23431.2097394
+        },
+        {
+          "code": "TN-83",
+          "name": "Tataouine",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 44616.21252053
+        }
+      ]
+    },
+    {
+      "id": "ST-010",
+      "candidates": [
+        {
+          "code": "DIS-06-TN-72-DE-04",
+          "name": "Nefta",
+          "level": "delegation",
+          "parentCode": "TN-72",
+          "inside": true,
+          "boundaryDistanceMeters": 9110.79403053
+        },
+        {
+          "code": "TN-72",
+          "name": "Tozeur",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 30705.06533161
+        }
+      ]
+    },
+    {
+      "id": "ST-011",
+      "candidates": [
+        {
+          "code": "DIS-03-TN-61-DE-01",
+          "name": "Sfax Ville",
+          "level": "delegation",
+          "parentCode": "TN-61",
+          "inside": true,
+          "boundaryDistanceMeters": 883.71884251
+        },
+        {
+          "code": "TN-61",
+          "name": "Sfax",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 1333.94445606
+        }
+      ]
+    },
+    {
+      "id": "ST-012",
+      "candidates": [
+        {
+          "code": "DIS-04-TN-41-DE-02",
+          "name": "Kairouan Sud",
+          "level": "delegation",
+          "parentCode": "TN-41",
+          "inside": true,
+          "boundaryDistanceMeters": 237.54448304
+        },
+        {
+          "code": "TN-41",
+          "name": "Kairouan",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 11668.40380955
+        }
+      ]
+    },
+    {
+      "id": "ST-013",
+      "candidates": [
+        {
+          "code": "DIS-02-TN-33-DE-02",
+          "name": "Kef Est",
+          "level": "delegation",
+          "parentCode": "TN-33",
+          "inside": true,
+          "boundaryDistanceMeters": 717.33196187
+        },
+        {
+          "code": "TN-33",
+          "name": "Kef",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 24139.33805106
+        }
+      ]
+    },
+    {
+      "id": "ST-014",
+      "candidates": [
+        {
+          "code": "DIS-02-TN-32-DE-05",
+          "name": "Aïn Draham",
+          "level": "delegation",
+          "parentCode": "TN-32",
+          "inside": true,
+          "boundaryDistanceMeters": 4531.05959849
+        },
+        {
+          "code": "TN-32",
+          "name": "Jendouba",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 4531.05959849
+        }
+      ]
+    },
+    {
+      "id": "ST-015",
+      "candidates": [
+        {
+          "code": "DIS-02-TN-32-DE-04",
+          "name": "Tabarka",
+          "level": "delegation",
+          "parentCode": "TN-32",
+          "inside": true,
+          "boundaryDistanceMeters": 385.8908085
+        },
+        {
+          "code": "TN-32",
+          "name": "Jendouba",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 385.8908085
+        }
+      ]
+    },
+    {
+      "id": "ST-016",
+      "candidates": [
+        {
+          "code": "DIS-02-TN-31-DE-01",
+          "name": "Béja Nord",
+          "level": "delegation",
+          "parentCode": "TN-31",
+          "inside": true,
+          "boundaryDistanceMeters": 93.78385474
+        },
+        {
+          "code": "TN-31",
+          "name": "Béja",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 13413.97580955
+        }
+      ]
+    },
+    {
+      "id": "ST-017",
+      "candidates": [
+        {
+          "code": "DIS-05-TN-83-DE-01",
+          "name": "Tataouine Nord",
+          "level": "delegation",
+          "parentCode": "TN-83",
+          "inside": true,
+          "boundaryDistanceMeters": 629.77722367
+        },
+        {
+          "code": "TN-83",
+          "name": "Tataouine",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 20559.24451846
+        }
+      ]
+    },
+    {
+      "id": "ST-018",
+      "candidates": [
+        {
+          "code": "DIS-01-TN-21-DE-04",
+          "name": "Korba",
+          "level": "delegation",
+          "parentCode": "TN-21",
+          "inside": true,
+          "boundaryDistanceMeters": 891.33403818
+        },
+        {
+          "code": "TN-21",
+          "name": "Nabeul",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 891.33403818
+        }
+      ]
+    },
+    {
+      "id": "ST-019",
+      "candidates": [
+        {
+          "code": "DIS-01-TN-23-DE-06",
+          "name": "Mateur",
+          "level": "delegation",
+          "parentCode": "TN-23",
+          "inside": true,
+          "boundaryDistanceMeters": 5841.18211216
+        },
+        {
+          "code": "TN-23",
+          "name": "Bizerte",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 15381.46474791
+        }
+      ]
+    },
+    {
+      "id": "ST-020",
+      "candidates": [
+        {
+          "code": "DIS-03-TN-52-DE-01",
+          "name": "Al Munastir",
+          "level": "delegation",
+          "parentCode": "TN-52",
+          "inside": true,
+          "boundaryDistanceMeters": 973.73468839
+        },
+        {
+          "code": "TN-52",
+          "name": "Monastir",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 973.73468839
+        }
+      ]
+    },
+    {
+      "id": "ST-021",
+      "candidates": [
+        {
+          "code": "DIS-06-TN-73-DE-04",
+          "name": "Douz Nord",
+          "level": "delegation",
+          "parentCode": "TN-73",
+          "inside": true,
+          "boundaryDistanceMeters": 2360.8328169
+        },
+        {
+          "code": "TN-73",
+          "name": "Kebili",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 41428.44428839
+        }
+      ]
+    },
+    {
+      "id": "ST-022",
+      "candidates": [
+        {
+          "code": "DIS-05-TN-81-DE-10",
+          "name": "Mareth",
+          "level": "delegation",
+          "parentCode": "TN-81",
+          "inside": true,
+          "boundaryDistanceMeters": 9315.19418281
+        },
+        {
+          "code": "TN-81",
+          "name": "Gabès",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 9315.19418281
+        }
+      ]
+    },
+    {
+      "id": "ST-023",
+      "candidates": [
+        {
+          "code": "DIS-04-TN-41-DE-05",
+          "name": "El Ouslatia",
+          "level": "delegation",
+          "parentCode": "TN-41",
+          "inside": true,
+          "boundaryDistanceMeters": 6181.22670785
+        },
+        {
+          "code": "TN-41",
+          "name": "Kairouan",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 6181.22670785
+        }
+      ]
+    },
+    {
+      "id": "ST-024",
+      "candidates": [
+        {
+          "code": "DIS-05-TN-82-DE-05",
+          "name": "Zarzis",
+          "level": "delegation",
+          "parentCode": "TN-82",
+          "inside": true,
+          "boundaryDistanceMeters": 390.72643557
+        },
+        {
+          "code": "TN-82",
+          "name": "Medenine",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 390.72643557
+        }
+      ]
+    },
+    {
+      "id": "ST-025",
+      "candidates": [
+        {
+          "code": "DIS-05-TN-81-DE-01",
+          "name": "Gabès Ville",
+          "level": "delegation",
+          "parentCode": "TN-81",
+          "inside": true,
+          "boundaryDistanceMeters": 581.20330579
+        },
+        {
+          "code": "TN-81",
+          "name": "Gabès",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 2492.83047328
+        }
+      ]
+    },
+    {
+      "id": "ST-026",
+      "candidates": [
+        {
+          "code": "DIS-01-TN-21-DE-07",
+          "name": "Kélibia",
+          "level": "delegation",
+          "parentCode": "TN-21",
+          "inside": true,
+          "boundaryDistanceMeters": 1339.0759133
+        },
+        {
+          "code": "TN-21",
+          "name": "Nabeul",
+          "level": "governorate",
+          "parentCode": null,
+          "inside": true,
+          "boundaryDistanceMeters": 1626.44434735
+        }
+      ]
+    }
+  ]
+}

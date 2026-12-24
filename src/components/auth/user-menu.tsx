@@ -20,6 +20,7 @@ import { toast } from "sonner"
 import { useAppStore, ROLE_LABELS, type Mode, type Role } from "@/store/app-store"
 import type { DemoAccount, SessionUser } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { MOT_DE_PASSE_DEMO } from "@/lib/demo-password"
 
 const roleLabel = (r: string) => ROLE_LABELS[r as Role] ?? r
 
@@ -161,7 +162,7 @@ function SecurityDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
               <li>3. Saisissez le code à 6 chiffres proposé.</li>
             </ol>
             <div className="flex justify-center rounded-xl border bg-white p-3">
-              <img src={qr.qrDataUrl} alt="QR code de configuration TOTP CarbuScope" className="h-52 w-52" />
+              <img src={qr.qrDataUrl} alt="QR code de configuration TOTP BLACK BARIL" className="h-52 w-52" />
             </div>
             <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-2.5">
               <code className="min-w-0 flex-1 truncate font-mono text-[11px]">{qr.secret}</code>
@@ -231,7 +232,7 @@ function SecurityDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
 
 // ---------- Menu utilisateur (popover en-tête) ----------
 
-export function UserMenu() {
+export function UserMenu({compact=false}:{compact?:boolean}) {
   const session = useAppStore(s => s.session)
   const { setSession, setAuthStatus, setMode, setTab, setRole, setBrandSlug, stopImpersonating } = useAppStore()
   const [open, setOpen] = useState(false)
@@ -263,7 +264,7 @@ export function UserMenu() {
     setMode("portail")
     setTab("dashboard")
     setOpen(false)
-    toast.info("Vous êtes déconnecté", { description: "À bientôt sur CarbuScope." })
+    toast.info("Vous êtes déconnecté", { description: "À bientôt sur BLACK BARIL." })
   }
 
   const changer = async (c: DemoAccount) => {
@@ -273,7 +274,7 @@ export function UserMenu() {
     try {
       const r = await fetch("/api/auth/login", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: c.email, password: "carbuscope" }),
+        body: JSON.stringify({ email: c.email, password: MOT_DE_PASSE_DEMO }),
       })
       const body = (await r.json().catch(() => ({}))) as { user?: SessionUser; twoFactor?: boolean; error?: string }
       if (r.status === 200 && body.user) {
@@ -302,6 +303,8 @@ export function UserMenu() {
           <button
             className="flex items-center gap-2 rounded-lg border bg-card px-2 py-1.5 text-left transition-colors hover:bg-accent"
             aria-label="Menu utilisateur"
+            data-compact={compact}
+            title={session.name}
           >
             <span
               className={cn(
@@ -362,6 +365,7 @@ export function UserMenu() {
           </div>
 
           {/* Sécurité */}
+          {compact&&<button type="button" className="flex w-full items-center gap-2.5 border-b px-3.5 py-2.5 text-left text-[13px] font-medium hover:bg-accent" onClick={()=>{setOpen(false);useAppStore.getState().setNav('workspace-panel','open')}}><UserRound className="h-4 w-4" aria-hidden/>Mon espace et préférences</button>}
           <button
             className="flex w-full items-center gap-2.5 border-b px-3.5 py-2.5 text-left text-[13px] font-medium transition-colors hover:bg-accent"
             onClick={() => { setOpen(false); setSecOpen(true) }}

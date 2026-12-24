@@ -12,7 +12,6 @@ import type { LucideIcon } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ErrorState } from "@/components/shell/loading"
@@ -65,13 +64,12 @@ function exportPendingCsv(rows: ContributionDTO[]) {
     const s = v === null ? "" : String(v)
     return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
-  const header = ["Type", "Station", "Auteur", "Commentaire", "Validations", "Statut", "Déposé le"]
+  const header = ["Type", "Station", "Auteur", "Commentaire", "Statut", "Déposé le"]
   const lines = rows.map(c => [
     esc(CONTRIBUTION_TYPE_LABELS[c.type] ?? c.type),
     esc(c.stationCode),
     esc(c.author),
     esc(c.comment),
-    `${c.validationCount}/3`,
     c.status,
     esc(fmtDateTime(c.createdAt)),
   ].join(";"))
@@ -117,32 +115,20 @@ export function BoModeration({
   }, [pending])
 
   const act = async (c: ContributionDTO, action: "VALIDATE" | "REJECT") => {
+    const reason=window.prompt("Motif de l’examen du signalement (5 à 300 caractères). La fiche station ne sera pas modifiée automatiquement.")
+    if(reason===null)return
+    if(reason.trim().length<5||reason.length>300){toast.error("Précisez un motif de 5 à 300 caractères.");return}
     setBusyIds(prev => [...prev, c.id])
     try {
       const res = await fetch("/api/contributions", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: c.id, action }),
+        body: JSON.stringify({ id: c.id, action, reason:reason.trim() }),
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const j = (await res.json()) as { ok: boolean; status: string; validationCount: number }
 
-      if (action === "REJECT") {
-        toast.warning("Signalement rejeté", {
-          description: "Le contributeur en sera informé ; la fiche reste inchangée.",
-        })
-      } else if (j.status === "VALIDATED") {
-        toast.success("Signalement confirmé : fiche mise à jour", {
-          description:
-            c.type === "CLOSED"
-              ? "3 concordances atteintes — la station est passée au statut « Fermée »."
-              : "3 concordances atteintes — la donnée est appliquée à la fiche.",
-        })
-      } else {
-        toast.info(`Validation enregistrée (${j.validationCount}/3)`, {
-          description: "Le signalement sera appliqué dès 3 validations concordantes.",
-        })
-      }
+      toast.success(j.status==="VALIDATED"?"Signalement examiné":"Signalement écarté",{description:"Décision enregistrée. Aucune modification automatique du référentiel ; le citoyen retrouve le statut dans ses contributions."})
       await onRefresh()
     } catch {
       toast.error("Action impossible — réessayez dans un instant.")
@@ -221,7 +207,7 @@ export function BoModeration({
                 {pending ? (
                   <>
                     <span className="font-semibold text-foreground tabular-nums">{filtered.length}</span>{" "}
-                    signalement(s) en attente sur {pending.length} — validation à 3 concordances.
+                    signalement(s) en attente sur {pending.length} — examen humain, sans modification automatique des fiches.
                   </>
                 ) : (
                   "Chargement de la file…"
@@ -304,17 +290,7 @@ export function BoModeration({
                         )}
                       </div>
 
-                      <div className="mt-auto space-y-1.5 pt-1">
-                        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                          <span>{c.validationCount}/3 validations concordantes</span>
-                          <span className="tabular-nums">{Math.round((c.validationCount / 3) * 100)} %</span>
-                        </div>
-                        <Progress
-                          value={(c.validationCount / 3) * 100}
-                          className="h-1.5 [&_[data-slot=progress-indicator]]:bg-amber-500"
-                          aria-label={`${c.validationCount} validations sur 3`}
-                        />
-                      </div>
+                      <p className="text-xs text-muted-foreground">Examen humain requis · aucune publication automatique.</p>
 
                       <div className="flex gap-2 pt-1">
                         {/* T53-T6b : cibles tactiles h-11 (convention 44 px,

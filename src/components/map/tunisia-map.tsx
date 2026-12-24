@@ -40,9 +40,9 @@ const OSMMap = dynamic(() => import("./osm-map").then(m => m.OSMMap), {
 const OSM_BG_LABELS: [OsmBackground, string][] = [
   ["auto", "Automatique (suit le thème)"],
   ["street", "Plan détaillé (Esri)"],
-  ["clair", "Clair minimal (Esri)"],
-  ["noir", "Nuit (Esri)"],
-  ["topo", "Relief (OpenTopoMap)"],
+  ["clair", "Esri Canvas Light"],
+  ["noir", "Esri Canvas Dark"],
+  ["topo", "Topographique (Esri)"],
   ["osm", "Plan communautaire OSM"],
 ]
 
@@ -63,6 +63,11 @@ export interface MapLayers {
 }
 
 export interface TunisiaMapProps {
+  proximityLinks?: {origin:StationDTO;stations:StationDTO[];animated:boolean}|null
+  geographicOnly?: boolean
+  borderless?: boolean
+  radius?: {lat:number;lng:number;meters:number}|null
+  onToggleSelection?: (station:StationDTO)=>void
   stations: StationDTO[]
   ownBrandSlug?: string | null
   selectedCode?: string | null
@@ -92,10 +97,9 @@ interface StaticLayers {
   services: ServiceDTO[]
 }
 
-let staticPromise: Promise<StaticLayers> | null = null
-function loadStatic(): Promise<StaticLayers> {
-  if (!staticPromise) {
-    staticPromise = (async () => {
+// Fetch within each mounted workspace: a module-wide promise could retain a
+// previous tenant's project layers after logout or a Matrice refresh.
+async function loadStatic(): Promise<StaticLayers> {
       const safe = async (url: string, key: string) => {
         try {
           const r = await fetch(url)
@@ -111,9 +115,6 @@ function loadStatic(): Promise<StaticLayers> {
         safe("/api/services", "services"),
       ])
       return { roads, projects, governorats, services }
-    })()
-  }
-  return staticPromise
 }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
@@ -129,7 +130,7 @@ export function TunisiaMap({
   stations, ownBrandSlug, selectedCode, onSelect, onViewDetail,
   layers, showLayerControl = true, tools = false, showLegend = true,
   className = "h-[560px]", focusCode, fitTo, autoFitOnLoad = false, govStationCounts,
-  onCompare, compareCodes,
+  onCompare, compareCodes, geographicOnly=false, borderless=false, radius, onToggleSelection, proximityLinks,
 }: TunisiaMapProps) {
   const compareSet = useMemo(() => new Set(compareCodes ?? []), [compareCodes])
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -138,7 +139,8 @@ export function TunisiaMap({
 
   const [view, setView] = useState({ k: 1, x: 0, y: 0 })
   const [hoverCode, setHoverCode] = useState<string | null>(null)
-  const [selCode, setSelCode] = useState<string | null>(selectedCode ?? null)
+  const [localSelCode, setSelCode] = useState<string | null>(selectedCode ?? null)
+  const selCode=selectedCode===undefined?localSelCode:selectedCode
   const [layerState, setLayerState] = useState<MapLayers>({
     stations: true, roads: true, traffic: false, zones: false, projects: false, fleet: false,
     ...(layers ?? {}),
@@ -158,7 +160,7 @@ export function TunisiaMap({
     const id = setTimeout(() => {
       try {
         const stored = localStorage.getItem("carbuscope-map-bg")
-        setRealMap(stored ? stored === "real" : true) // fond réel activé par défaut
+        setRealMap(geographicOnly || (stored ? stored === "real" : true)) // fond réel activé par défaut
       } catch { /* ignore */ }
       try {
         const b = localStorage.getItem("carbuscope-map-osmbg")
@@ -167,7 +169,7 @@ export function TunisiaMap({
       setBgPrefsLoaded(true)
     }, 0)
     return () => clearTimeout(id)
-  }, [])
+  }, [geographicOnly])
   useEffect(() => {
     if (!bgPrefsLoaded) return
     try { localStorage.setItem("carbuscope-map-bg", realMap ? "real" : "schema") } catch { /* ignore */ }
@@ -185,7 +187,11 @@ export function TunisiaMap({
   const [polygonPts, setPolygonPts] = useState<[number, number][]>([])
   const [polygonClosed, setPolygonClosed] = useState(false)
 
-  useEffect(() => { loadStatic().then(setStaticData).catch(() => {}) }, [])
+  useEffect(() => {
+    let active=true
+    loadStatic().then(data=>{if(active)setStaticData(data)}).catch(()=>{})
+    return()=>{active=false}
+  }, [])
 
   // ---------- Conversions écran ↔ SVG (letterbox-safe) ----------
   // métriques de conteneur suivies par ResizeObserver (accessibles au rendu)
@@ -496,7 +502,7 @@ export function TunisiaMap({
   const invK = 1 / view.k
 
   return (
-    <div ref={wrapRef} className={`relative overflow-hidden rounded-xl border bg-[radial-gradient(ellipse_at_center,var(--secondary)_0%,var(--background)_75%)] ${className}`}>
+    <div ref={wrapRef} className={`relative overflow-hidden ${borderless?'':'rounded-xl border'} bg-[radial-gradient(ellipse_at_center,var(--secondary)_0%,var(--background)_75%)] ${className}`}>
       {realMap ? (
         <OSMMap
           stations={stations}
@@ -507,12 +513,16 @@ export function TunisiaMap({
           selectedCode={selCode}
           onSelect={selectStation}
           onViewDetail={(s) => onViewDetail?.(s)}
-          background={osmBg}
+          background={osmBg} onBackgroundChange={setOsmBg}
           focusCode={focusCode}
           fitTo={fitTo}
           onCompare={onCompare}
           compareCodes={compareCodes}
           detail={activeDetail}
+          stationLogos={geographicOnly}
+          radius={radius}
+          proximityLinks={proximityLinks}
+          onToggleSelection={onToggleSelection}
         />
       ) : (
       <svg ref={svgRef} viewBox={`0 0 ${MAP_W} ${MAP_H}`} preserveAspectRatio="xMidYMid meet"
@@ -579,10 +589,13 @@ export function TunisiaMap({
           )}
 
           {/* Couche : axes routiers */}
-          {layerState.roads && roads.map(rd => {
-            const pts = rd.segments.map(s => project(s[0], s[1]))
-            const d = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ")
-            const mid = pts[Math.floor(pts.length / 2)]
+          {/* Vue nationale : axes structurants seulement (autoroutes, nationales) ; les RR et RL saturent la carte. */}
+          {layerState.roads && roads.filter(rd => !rd.famille || rd.famille === "A" || rd.famille === "RN").map(rd => {
+            const lignes = rd.lignes.map(l => l.map(s => project(s[0], s[1])))
+            if (!lignes.length) return null
+            const d = lignes.map(pts => pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ")).join(" ")
+            const longue = lignes.reduce((a, b) => (b.length > a.length ? b : a))
+            const mid = longue[Math.floor(longue.length / 2)]
             const color = rd.type === "AUTOROUTE" ? "#d97706" : rd.type === "RN" ? "#e07856" : "#9ca3af"
             const w = rd.type === "AUTOROUTE" ? 2.6 : rd.type === "RN" ? 1.7 : 1.2
             return (
@@ -594,16 +607,19 @@ export function TunisiaMap({
           })}
 
           {/* Couche : heatmap trafic */}
+          {/* Trafic : uniquement les axes dont le TMJ est sourcé. */}
           {layerState.traffic && roads.map(rd => {
             const circles: React.ReactNode[] = []
-            rd.segments.slice(0, -1).forEach((s, i) => {
-              const n = rd.segments[i + 1]
+            const tmj = rd.tmj
+            if (tmj == null) return null
+            rd.lignes.forEach((ligne, li) => ligne.slice(0, -1).forEach((s, i) => {
+              const n = ligne[i + 1]
               for (let t = 0.25; t < 1; t += 0.25) {
                 const lng = s[0] + (n[0] - s[0]) * t, lat = s[1] + (n[1] - s[1]) * t
                 const p = project(lng, lat)
-                circles.push(<circle key={`${rd.id}-${i}-${t}`} cx={p.x} cy={p.y} r={(rd.tmj / 1400) * 2.6} fill={rd.tmj > 15000 ? "#dc2626" : rd.tmj > 9000 ? "#ea580c" : "#d9a514"} opacity={0.3} filter="url(#heat-blur)" />)
+                circles.push(<circle key={`${rd.id}-${li}-${i}-${t}`} cx={p.x} cy={p.y} r={(tmj / 1400) * 2.6} fill={tmj > 15000 ? "#dc2626" : tmj > 9000 ? "#ea580c" : "#d9a514"} opacity={0.3} filter="url(#heat-blur)" />)
               }
-            })
+            }))
             return <g key={`t-${rd.id}`}>{circles}</g>
           })}
 
@@ -716,7 +732,7 @@ export function TunisiaMap({
             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={resetView} aria-label="Réinitialiser la vue"><Maximize className="h-4 w-4" /></Button>
           </div>
         )}
-        <Button
+        {!geographicOnly && <Button
           variant={realMap ? "secondary" : "outline"}
           size="icon"
           className="h-8 w-8 rounded-lg shadow-sm"
@@ -725,7 +741,7 @@ export function TunisiaMap({
           aria-label="Basculer entre fond cartographique réel et schéma"
           title={realMap ? "Revenir au schéma vectoriel" : "Afficher le fond cartographique réel (OSM)"}>
           <Globe className="h-4 w-4" />
-        </Button>
+        </Button>}
         {showLayerControl && (
           <Popover>
             <PopoverTrigger asChild>
@@ -925,7 +941,7 @@ function StationPopup({
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant={station.status === "ACTIVE" ? "default" : station.status === "RENOVATION" ? "secondary" : "outline"}
               className={station.status === "RENOVATION" ? "border-amber-500 text-amber-600" : station.status === "PROJECT" ? "border-dashed" : ""}>
-              {station.status === "ACTIVE" ? "Active" : station.status === "RENOVATION" ? "Rénovation" : station.status === "PROJECT" ? "Projet" : "Fermée"}
+              {station.status === "ACTIVE" ? "Active" : station.status === "RENOVATION" ? "Rénovation" : station.status === "PROJECT" ? "Projet" : station.status === "CLOSED" ? "Fermée" : "État non renseigné"}
             </Badge>
             {station.traffic > 0 && (
               <Badge variant="outline" className="gap-1"><Gauge className="h-3 w-3" />{new Intl.NumberFormat("fr-FR").format(station.traffic)} véh/j</Badge>

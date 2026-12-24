@@ -8,6 +8,7 @@
 // Tuiles Esri jour / nuit (suit le thème — même socle que hub-map).
 
 import { useEffect, useMemo } from "react"
+import '@/lib/leaflet-canvas-guard' // carte démontée pendant un dessin : évite un plantage
 import * as L from "leaflet"
 import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet"
 import "leaflet/dist/leaflet.css"

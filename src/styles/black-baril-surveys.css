@@ -1,0 +1,12 @@
+.bb-quantitative-form { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px; }
+.bb-quantitative-form .bb-mission-preview-question { margin:0;padding:12px;min-width:0; }
+.bb-quantitative-form .bb-mission-preview-question>p { font-size:11px;line-height:1.5;margin:6px 0; }
+.bb-quantitative-form label>strong { font-size:10px;color:var(--muted-foreground);font-weight:400; }
+.bb-quantitative-input { display:flex;gap:7px;align-items:center;flex-wrap:wrap;min-width:0; }
+.bb-missions .bb-quantitative-input>input { flex:1;min-width:110px;width:auto; }
+.bb-missions .bb-quantitative-input>select { flex:0 1 150px;width:auto;font-size:11px;padding:7px; }
+.bb-quantitative-input>small { font-size:10px;color:var(--muted-foreground); }
+.bb-quantitative-comment { padding-top:5px;border-top:1px solid var(--border);font-size:11px; }
+.bb-quantitative-comment summary { cursor:pointer;color:var(--muted-foreground); }
+.bb-quantitative-comment label { margin-top:6px; }
+@media(max-width:700px) { .bb-quantitative-form { grid-template-columns:1fr; } }

@@ -1,0 +1,11 @@
+/* Stations écartées : filtre unique des lectures. Sans base ni réseau.   node --test tooling/check-stations-ecartees.cjs */
+const fs=require('node:fs'),path=require('node:path'),ts=require('typescript'),assert=require('node:assert/strict'),{test}=require('node:test')
+require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,f)
+const {filtreStations,changerEcart}=require('../src/lib/tenant/stations-ecartees.ts')
+test('toute lecture de liste écarte ces stations, sans perdre le filtre demandé',()=>{for(const op of ['findMany','findFirst','count','aggregate','groupBy']){assert.deepEqual(filtreStations(op,undefined),{where:{ecarteeLe:null}});assert.deepEqual(filtreStations(op,{where:{brandId:'x'},take:2}),{where:{AND:[{brandId:'x'},{ecarteeLe:null}]},take:2})}})
+test('la console et les accès par identifiant passent',()=>{const w={where:{ecarteeLe:{not:null}}};assert.equal(filtreStations('findMany',w),w);for(const op of ['findUnique','update','create']){const a={where:{id:'1'}};assert.equal(filtreStations(op,a),a)}})
+test('écarter puis réintégrer laisse deux traces ; deux fois de suite est refusé',async()=>{const s={id:'1',name:'X',ecarteeLe:null,ecarteeMotif:null},h=[],a=[]
+ const tx={station:{findUnique:async()=>({...s}),update:async({data})=>Object.assign(s,data)},stationHistory:{create:async({data})=>h.push(data)},auditEvent:{create:async({data})=>a.push(data)}},c={$transaction:f=>f(tx)},qui={name:'N',email:'e'}
+ await changerEcart(c,qui,'X1','Litige à voir');assert.ok(s.ecarteeLe);await assert.rejects(changerEcart(c,qui,'X1','Encore une fois'),e=>e.status===409)
+ await changerEcart(c,qui,'X1',null);assert.equal(s.ecarteeLe,null);await assert.rejects(changerEcart(c,qui,'X1',null),e=>e.status===409);assert.equal(h.length,2);assert.equal(a.length,2);assert.equal(h[1].oldValue,'Litige à voir')})
+test('aucun compte de stations par enseigne sans ce filtre',()=>{const fautes=[];(function voir(d){for(const f of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,f.name);if(f.isDirectory())voir(p);else if(/\.tsx?$/.test(p)&&/_count[^\n]*stations: ?true/.test(fs.readFileSync(p,'utf8')))fautes.push(p)}})('src');assert.deepEqual(fautes,[])})

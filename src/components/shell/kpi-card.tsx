@@ -28,7 +28,7 @@ export interface KpiCardProps {
 
 export function KpiCard({ label, value, icon: Icon, sub, trend, tone = "default", className, onClick }: KpiCardProps) {
   return (
-    <Card className={cn("transition-shadow", onClick && "cursor-pointer hover:shadow-md", className)} onClick={onClick}>
+    <Card className={cn("bb-kpi-card transition-shadow", onClick && "cursor-pointer hover:shadow-md", className)} onClick={onClick} data-tone={tone}>
       <CardContent className="flex items-start gap-3 p-4">
         {Icon && (
           <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", TONES[tone].icon)}>

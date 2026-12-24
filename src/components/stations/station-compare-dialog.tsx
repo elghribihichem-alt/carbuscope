@@ -1,324 +1,57 @@
 'use client'
-
-// CarbuScope — Comparateur de stations (extension A.4 « Mes stations »)
-// Compare 2 à 3 stations côte à côte : trafic captif, note communautaire,
-// horaires, services (matrice des différenciants), fraîcheur — avec mise en
-// avant du meilleur profil et scores par critère.
-
-import { Check, Crosshair, Eye, Minus, Star, Trophy } from "lucide-react"
-import type { StationDTO } from "@/lib/types"
-import { SERVICE_LABELS } from "@/lib/types"
-import { num } from "@/lib/chart"
-import { cn } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import {
-  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { StatusBadge } from "@/components/shell/badges"
-import { formatDateFr } from "./station-utils"
-
-const SERVICE_SLUGS = Object.keys(SERVICE_LABELS)
-const CRITERIA_COUNT = 4 // trafic, note, services, fraîcheur
-
-const cellCls = "border-b px-3 py-2.5 align-middle"
-const labelCls = cn(cellCls, "bg-muted/40 text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground")
-
-function WinnerMark() {
-  return (
-    <span
-      className="ml-1 inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-1.5 py-px text-[9px] font-bold uppercase tracking-wide text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400"
-      title="Meilleur score sur ce critère"
-    >
-      <Trophy className="h-2.5 w-2.5" aria-hidden />
-      Top
-    </span>
-  )
-}
-
-function Stars({ rating }: { rating: number }) {
-  return (
-    <span className="inline-flex items-center gap-0.5" aria-label={`Note ${rating.toFixed(1).replace(".", ",")} sur 5`}>
-      {Array.from({ length: 5 }).map((_, i) => (
-        <Star
-          key={i}
-          className={cn("h-3.5 w-3.5", i < Math.round(rating) ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40")}
-          aria-hidden
-        />
-      ))}
-    </span>
-  )
-}
-
-export const MAX_COMPARE_STATIONS = 4 // nombre maximal de stations comparables côte à côte
-
-export function StationCompareDialog({
-  open, stations, onClose, onOpenDetail, onLocate,
-}: {
-  open: boolean
-  stations: StationDTO[]
-  onClose: () => void
-  onOpenDetail: (id: string) => void
-  onLocate?: (code: string) => void
-}) {
-  const n = stations.length
-  if (n === 0) return null
-
-  // ---- Meilleurs scores par critère ----
-  const bestTraffic = Math.max(...stations.map(s => s.traffic))
-  const bestRating = Math.max(...stations.map(s => s.rating))
-  const bestServices = Math.max(...stations.map(s => s.services.length))
-  const bestVerified = Math.max(...stations.map(s => new Date(s.lastVerified).getTime()))
-  const maxTraffic = bestTraffic || 1
-
-  const wins = stations.map(s => {
-    let w = 0
-    if (s.traffic === bestTraffic) w += 1
-    if (s.rating === bestRating) w += 1
-    if (s.services.length === bestServices) w += 1
-    if (new Date(s.lastVerified).getTime() === bestVerified) w += 1
-    return w
-  })
-  const maxWins = Math.max(...wins)
-  const championIdx = maxWins > 0 ? wins.indexOf(maxWins) : -1
-  const champion = championIdx >= 0 ? stations[championIdx] : null
-
-  // ---- Matrice des services (différenciants) ----
-  const matrixServices = SERVICE_SLUGS.filter(slug => stations.some(s => s.services.includes(slug)))
-  const gridCols = {
-    gridTemplateColumns: `150px repeat(${n}, minmax(160px, 1fr))`,
-    minWidth: `${Math.max(520, 160 + n * 180)}px`,
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="gap-0 p-0 sm:max-w-4xl max-w-[calc(100vw-2rem)]">
-        <DialogHeader className="border-b px-5 py-4">
-          <DialogTitle className="flex items-center gap-2 text-base">
-            Comparateur de stations
-            <Badge variant="secondary" className="font-mono text-[10px]">{n}/{MAX_COMPARE_STATIONS}</Badge>
-          </DialogTitle>
-          <DialogDescription>
-            Comparaison côte à côte sur {CRITERIA_COUNT} critères — trafic captif, note communautaire, services et fraîcheur des données.
-          </DialogDescription>
-        </DialogHeader>
-
-        <ScrollArea className="max-h-[70vh]">
-          <div className="px-5 py-4">
-            {/* Défilement horizontal sur petits écrans */}
-            <div className="overflow-x-auto">
-              <div className="grid text-sm" style={gridCols} role="table" aria-label="Comparaison des stations">
-
-                {/* En-têtes : identité des stations */}
-                <div className={labelCls}>Station</div>
-                {stations.map((s, i) => (
-                  <div key={s.id} className={cn(cellCls, "min-w-0")}>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
-                        style={{ backgroundColor: s.brandColor }}
-                        aria-hidden
-                      >
-                        {i + 1}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate font-semibold leading-tight">{s.name}</span>
-                        <span className="block font-mono text-[10px] leading-tight text-muted-foreground">{s.code}</span>
-                      </span>
-                    </div>
-                  </div>
-                ))}
-
-                {/* Statut */}
-                <div className={labelCls}>Statut</div>
-                {stations.map(s => (
-                  <div key={s.id} className={cellCls}><StatusBadge status={s.status} /></div>
-                ))}
-
-                {/* Localisation */}
-                <div className={labelCls}>Localisation</div>
-                {stations.map(s => (
-                  <div key={s.id} className={cellCls}>
-                    <p className="text-[13px] font-medium leading-tight">{s.gouvernorat}</p>
-                    <p className="text-[11px] leading-tight text-muted-foreground">{s.delegation}</p>
-                  </div>
-                ))}
-
-                {/* Trafic captif */}
-                <div className={labelCls}>Trafic captif</div>
-                {stations.map(s => (
-                  <div key={s.id} className={cellCls}>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-semibold tabular-nums">{num(s.traffic)}</span>
-                      <span className="text-[11px] text-muted-foreground">véh./j</span>
-                      {s.traffic === bestTraffic && n > 1 && <WinnerMark />}
-                    </div>
-                    <div className="mt-1.5 h-1.5 w-full max-w-[140px] overflow-hidden rounded-full bg-muted" aria-hidden>
-                      <div
-                        className={cn("h-full rounded-full", s.traffic === bestTraffic && n > 1 ? "bg-emerald-500" : "bg-muted-foreground/40")}
-                        style={{ width: `${Math.min(100, Math.round((s.traffic / maxTraffic) * 100))}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-
-                {/* Note communautaire */}
-                <div className={labelCls}>Note</div>
-                {stations.map(s => (
-                  <div key={s.id} className={cellCls}>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Stars rating={s.rating} />
-                      {s.rating === bestRating && n > 1 && <WinnerMark />}
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
-                      {s.rating.toFixed(1).replace(".", ",")}/5 · {s.reviewsCount} avis
-                    </p>
-                  </div>
-                ))}
-
-                {/* Horaires */}
-                <div className={labelCls}>Horaires</div>
-                {stations.map(s => (
-                  <div key={s.id} className={cn(cellCls, "space-x-1.5")}>
-                    {s.open24 ? (
-                      <Badge className="bg-emerald-100 text-[10px] text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-400 dark:hover:bg-emerald-950">24h/24</Badge>
-                    ) : null}
-                    {s.open7j ? (
-                      <Badge className="bg-amber-100 text-[10px] text-amber-700 hover:bg-amber-100 dark:bg-amber-950 dark:text-amber-400 dark:hover:bg-amber-950">7j/7</Badge>
-                    ) : null}
-                    {!s.open24 && !s.open7j ? <span className="text-[12px] text-muted-foreground">Horaires classiques</span> : null}
-                  </div>
-                ))}
-
-                {/* Services */}
-                <div className={labelCls}>Services</div>
-                {stations.map(s => (
-                  <div key={s.id} className={cellCls}>
-                    <div className="flex flex-wrap items-center gap-1">
-                      <span className={cn("rounded-full px-1.5 py-px text-[10px] font-bold tabular-nums", s.services.length === bestServices && n > 1 ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400" : "bg-muted text-muted-foreground")}>
-                        {s.services.length}
-                      </span>
-                      {s.services.length === bestServices && n > 1 && <WinnerMark />}
-                    </div>
-                    <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
-                      {s.services.map(x => SERVICE_LABELS[x] ?? x).join(" · ") || "—"}
-                    </p>
-                  </div>
-                ))}
-
-                {/* Fraîcheur de la donnée */}
-                <div className={labelCls}>Vérification</div>
-                {stations.map(s => (
-                  <div key={s.id} className={cellCls}>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[13px] font-medium">{formatDateFr(s.lastVerified)}</span>
-                      {new Date(s.lastVerified).getTime() === bestVerified && n > 1 && <WinnerMark />}
-                    </div>
-                    <p className="max-w-[160px] truncate text-[11px] text-muted-foreground" title={s.verifiedBy}>
-                      {s.verifiedBy || "—"}
-                    </p>
-                  </div>
-                ))}
-
-                {/* Score global + fiche */}
-                <div className={labelCls}>Score comparatif</div>
-                {stations.map((s, i) => (
-                  <div key={s.id} className={cellCls}>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold",
-                          i === championIdx ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400" : "bg-muted text-muted-foreground"
-                        )}
-                      >
-                        <Trophy className="h-3 w-3" aria-hidden />
-                        {wins[i]}/{CRITERIA_COUNT}
-                      </span>
-                      {i === championIdx && <span className="text-[10px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400">Meilleur profil</span>}
-                    </div>
-                    <div className="mt-2 flex items-center gap-1.5">
-                      <Button
-                        variant="outline" size="sm" className="h-7 gap-1 text-[11px]"
-                        onClick={() => onOpenDetail(s.id)}
-                      >
-                        <Eye className="h-3 w-3" aria-hidden />
-                        Fiche
-                      </Button>
-                      {onLocate && (
-                        <Button
-                          variant="outline" size="sm" className="h-7 gap-1 text-[11px]"
-                          onClick={() => onLocate(s.code)}
-                          title="Centrer la carte sur cette station"
-                        >
-                          <Crosshair className="h-3 w-3" aria-hidden />
-                          Carte
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Matrice des services différenciants (A.5.3) */}
-            {matrixServices.length > 0 && (
-              <section className="mt-5" aria-label="Services différenciants">
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  Services différenciants
-                </p>
-                <div className="overflow-x-auto">
-                  <div className="grid text-sm" style={gridCols} role="table" aria-label="Matrice des services">
-                    {matrixServices.map(slug => {
-                      const common = stations.every(s => s.services.includes(slug))
-                      return (
-                        <div key={slug} className="contents">
-                          <div className={cn(labelCls, "flex items-center gap-1.5")}>
-                            <span
-                              aria-hidden
-                              className={cn("h-1.5 w-1.5 rounded-full", common ? "bg-muted-foreground/40" : "bg-amber-500")}
-                              title={common ? "Service commun" : "Service différenciant"}
-                            />
-                            {SERVICE_LABELS[slug]}
-                          </div>
-                          {stations.map(s => (
-                            <div key={`${s.id}-${slug}`} className={cn(cellCls, "text-center")}>
-                              {s.services.includes(slug) ? (
-                                <Check className="mx-auto h-4 w-4 text-emerald-600" aria-label="Disponible" />
-                              ) : (
-                                <Minus className="mx-auto h-4 w-4 text-muted-foreground/30" aria-label="Non disponible" />
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-                <p className="mt-2 text-[10px] leading-snug text-muted-foreground">
-                  Point ambre = service différenciant (présent chez certains concurrents seulement) · coche = disponible.
-                </p>
-              </section>
-            )}
-
-            {/* Synthèse */}
-            {champion && n > 1 && (
-              <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 dark:border-amber-900 dark:bg-amber-950/40">
-                <p className="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold text-amber-800 dark:text-amber-300">
-                  <Trophy className="h-4 w-4" aria-hidden />
-                  Analyse comparative — meilleur profil global : {champion.name}
-                </p>
-                <p className="mt-1 text-[12px] leading-relaxed text-amber-800/80 dark:text-amber-300/80">
-                  {champion.name} domine {wins[championIdx] ?? 0} critère{((wins[championIdx] ?? 0) > 1) ? "s" : ""} sur {CRITERIA_COUNT}
-                  {" "}({num(champion.traffic)} véh./j de trafic captif, note {champion.rating.toFixed(1).replace(".", ",")}/5,
-                  {" "}{champion.services.length} services, fiche vérifiée le {formatDateFr(champion.lastVerified)}).
-                  Les services différenciants ci-dessus signalent les axes d&apos;investissement pour combler l&apos;écart.
-                </p>
-              </div>
-            )}
-          </div>
-        </ScrollArea>
-      </DialogContent>
-    </Dialog>
-  )
+import {useEffect,useMemo,useState,type ReactNode} from 'react'
+import dynamic from 'next/dynamic'
+import {ArrowDownToLine,Check,Plus,ChevronLeft,ChevronRight,Crosshair,Eye,GitCompareArrows,Loader2,Minus,ShieldCheck,X} from 'lucide-react'
+import {toast} from 'sonner'
+import type {StationDTO} from '@/lib/types'
+import {comparisonRows,MAX_COMPARE_STATIONS,type ComparisonRow,type ServiceComparisonRow} from '@/lib/station-comparison'
+import {BrandLogo} from '@/components/shell/brand-logo'
+import {Button} from '@/components/ui/button'
+import {Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle} from '@/components/ui/dialog'
+import {lireComparaison} from '@/lib/lecture-comparaison'
+import {positionExploitable,type ProximiteStation} from '@/lib/proximite-stations'
+import {casseNomStation} from '@/lib/libelles-station'
+const MiniMap=dynamic(()=>import('./station-mini-map'),{ssr:false,loading:()=><div className="bb-compare-map-loading">Chargement de la carte…</div>})
+export {MAX_COMPARE_STATIONS} from '@/lib/station-comparison'
+const TABS=[{id:'lecture',label:'Lecture'},{id:'summary',label:'Synthèse'},{id:'services',label:'Services'},{id:'provenance',label:'Sources & qualité'}] as const
+const PAGE_SIZE=8
+type Tab=typeof TABS[number]['id']
+type Props={open:boolean;stations:StationDTO[];onClose:()=>void;onOpenDetail:(id:string)=>void;onLocate?:(code:string)=>void;onRemove?:(s:StationDTO)=>void;canExport?:boolean
+ /** Lecture enrichie (13 déc. 2026) : tout le référentiel chargé, sa proximité, l'espace connecté et l'ajout d'une station. */
+ reseau?:StationDTO[]|null;proximites?:Map<string,ProximiteStation>;espace?:{slug:string;nom:string};auteur?:string;onAdd?:(s:StationDTO)=>void}
+export function StationCompareDialog({open,stations,onClose,onOpenDetail,onLocate,onRemove,canExport=false,reseau=null,proximites,espace,auteur,onAdd}:Props){
+ const [tab,setTab]=useState<Tab>('lecture')
+ const [populations,setPopulations]=useState<Record<string,number>|null>(null)
+ useEffect(()=>{if(!open||populations)return;const c=new AbortController();fetch('/api/geography/population',{signal:c.signal}).then(r=>r.ok?r.json():null).then(j=>{if(j?.populations)setPopulations(j.populations)}).catch(()=>{});return()=>c.abort()},[open,populations])
+ const reference=espace??{slug:stations[0]?.brandSlug??'',nom:stations[0]?.brandName??''}
+ const lecture=useMemo(()=>stations.length?lireComparaison(stations,reseau??stations,reference,populations,proximites):null,[stations,reseau,reference.slug,populations,proximites])
+ const voisinsCarte=useMemo(()=>{if(!reseau)return [] as StationDTO[];const r=Math.PI/180,d=(a:StationDTO,b:StationDTO)=>{const dLat=(b.lat-a.lat)*r,dLng=(b.lng-a.lng)*r,h=Math.sin(dLat/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLng/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(h)))};const sit=stations.filter(positionExploitable);return reseau.filter(v=>positionExploitable(v)&&!stations.some(s=>s.id===v.id)&&sit.some(s=>s.brandSlug!==v.brandSlug&&d(s,v)<=2))},[stations,reseau]),[differences,setDifferences]=useState(false),[page,setPage]=useState(0),[exporting,setExporting]=useState(false)
+ const model=comparisonRows(stations),services=differences?model.services.filter(s=>s.documentedDifference):model.services,pages=Math.max(1,Math.ceil(services.length/PAGE_SIZE)),safePage=Math.min(page,pages-1)
+ const rows:ComparisonRow[]=tab==='lecture'?(lecture?.lignes.map((l,i)=>({key:`lecture-${i}`,label:`${l.groupe} · ${l.libelle}`,values:l.valeurs}))??[]):tab==='summary'?model.summary:tab==='provenance'?model.provenance:services.slice(safePage*PAGE_SIZE,(safePage+1)*PAGE_SIZE)
+ const valid=stations.length>=2&&stations.length<=MAX_COMPARE_STATIONS
+ async function downloadPdf(){
+  if(!canExport||exporting||!valid)return
+  setExporting(true)
+  try{
+   // Rapport enrichi, généré dans le navigateur (constats, lecture, carte, services, sources).
+   const {telechargerComparaison}=await import('@/lib/comparateur-pdf')
+   const r=await telechargerComparaison({stations,reseau:reseau??stations,auteur:auteur??'Utilisateur',espace:reference})
+   toast.success(`Comparaison exportée en PDF paysage · ${r.sizeKb} Ko`)
+  }catch(e){toast.error(e instanceof Error?e.message:'Export impossible.')}finally{setExporting(false)}
+ }
+ function renderValue(row:ComparisonRow,i:number):ReactNode{
+  if(tab!=='services')return <span data-missing={/^(Non renseign|Aucun avis|À classer)/.test(row.values[i])}>{row.values[i]}</span>
+  const state=(row as ServiceComparisonRow).states[i]
+  return <span className="bb-compare-service-state" data-state={state}>{state==='yes'?<Check aria-hidden/>:state==='no'?<Minus aria-hidden/>:<span aria-hidden>?</span>}<span>{state==='yes'?'Oui':state==='no'?'Non':'Non renseigné'}</span></span>
+ }
+ if(!stations.length)return null
+ return <Dialog open={open} onOpenChange={v=>{if(!v)onClose()}}><DialogContent className="bb-compare-dialog" showCloseButton={false} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='p'){e.preventDefault();e.stopPropagation();void downloadPdf()}}}>
+  <DialogHeader className="bb-compare-heading"><div><p className="bb-compare-eyebrow"><GitCompareArrows aria-hidden/>LECTURE DU RÉSEAU</p><DialogTitle>Comparateur de stations <span>{stations.length}/{MAX_COMPARE_STATIONS}</span></DialogTitle><DialogDescription>Les mêmes critères, côte à côte. Les informations manquantes restent visibles.</DialogDescription></div><div className="bb-compare-heading-actions"><Button variant="outline" disabled={!canExport||!valid||exporting} onClick={()=>void downloadPdf()} title={canExport?'Synthèse, tous les services et sources, en PDF paysage.':'Votre profil ne permet pas cet export.'}>{exporting?<Loader2 className="animate-spin" aria-hidden/>:<ArrowDownToLine aria-hidden/>}PDF complet · paysage</Button><button type="button" onClick={onClose} className="bb-compare-close" aria-label="Fermer le comparateur"><X aria-hidden/></button></div></DialogHeader>
+  <div className="bb-compare-toolbar"><div role="tablist" aria-label="Vues du comparateur" onKeyDown={e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const i=TABS.findIndex(t=>t.id===tab),n=TABS.length,next=TABS[e.key==='Home'?0:e.key==='End'?n-1:(i+(e.key==='ArrowRight'?1:-1)+n)%n].id;setTab(next);requestAnimationFrame(()=>document.getElementById(`compare-tab-${next}`)?.focus())}}}>{TABS.map(t=><button key={t.id} id={`compare-tab-${t.id}`} role="tab" type="button" aria-selected={tab===t.id} aria-controls="compare-panel" tabIndex={tab===t.id?0:-1} onClick={()=>setTab(t.id)}>{t.label}{t.id==='services'&&<span>{model.services.length}</span>}</button>)}</div>{tab==='services'&&<label className="bb-compare-differences"><input type="checkbox" checked={differences} onChange={e=>{setDifferences(e.target.checked);setPage(0)}}/>Écarts documentés uniquement</label>}</div>
+  <div className="bb-compare-body" id="compare-panel" role="tabpanel" aria-labelledby={`compare-tab-${tab}`} tabIndex={0}>
+   {valid&&tab==='lecture'&&lecture&&<div className="bb-compare-lecture"><section className="bb-compare-constats" aria-label="Constats"><p className="bb-compare-eyebrow">CE QU’IL FAUT RETENIR</p>{lecture.constats.length?<ul>{lecture.constats.map((c,i)=><li key={i} data-ton={c.ton}>{c.texte}</li>)}</ul>:<p>Aucun écart marquant entre les stations comparées.</p>}</section><section className="bb-compare-map" aria-label="Carte commune">{stations.some(positionExploitable)?<MiniMap station={stations.filter(positionExploitable)[0]} nearby={[...stations.filter(positionExploitable).slice(1),...voisinsCarte]} sansSelection/>:<p>Aucune position exploitable.</p>}<small>Stations comparées et concurrents à moins de 2 km ({voisinsCarte.length}).</small></section></div>}
+   {!valid?<p className="bb-compare-empty" role="status">Sélectionnez entre deux et six stations pour comparer leurs fiches.</p>:<div className="bb-compare-table-wrap"><table className="bb-compare-table" aria-label={tab==='services'?'Comparaison des services':tab==='provenance'?'Comparaison des sources et de la qualité':'Comparaison des stations'}><colgroup><col className="bb-compare-label-col"/>{stations.map(s=><col key={s.id}/>)}{tab==='lecture'&&<col className="bb-compare-moyenne-col"/>}</colgroup><thead><tr><th scope="col">{tab==='lecture'?'Lecture':tab==='services'?'Services renseignés':tab==='provenance'?'Traçabilité':'Critères de comparaison'}</th>{stations.map(s=><th scope="col" key={s.id}><div className="bb-compare-station-brand"><BrandLogo slug={s.brandSlug} name={s.brandName} decorative/><span>{s.brandName}</span>{onRemove&&<button type="button" aria-label={`Retirer ${s.name} du comparateur`} onClick={()=>onRemove(s)}><X aria-hidden/></button>}</div><strong title={s.name}>{s.name}</strong><small>{s.code}</small><div className="bb-compare-station-actions"><button type="button" onClick={()=>onOpenDetail(s.id)} aria-label={`Ouvrir la fiche de ${s.name}`}><Eye aria-hidden/>Fiche</button>{onLocate&&<button type="button" onClick={()=>onLocate(s.code)} aria-label={`Voir ${s.name} sur la carte`}><Crosshair aria-hidden/>Carte</button>}{(()=>{const c=lecture?.proximites.get(s.id)?.concurrent,cible=c&&reseau?.find(x=>x.id===c.id);return onAdd&&cible&&stations.length<MAX_COMPARE_STATIONS&&!stations.some(x=>x.id===cible.id)?<button type="button" onClick={()=>onAdd(cible)} title={`Ajouter ${casseNomStation(cible.name)} (${cible.brandName})`} aria-label={`Ajouter le concurrent le plus proche de ${s.name}`}><Plus aria-hidden/>Concurrent</button>:null})()}</div></th>)}{tab==='lecture'&&<th scope="col" className="bb-compare-moyenne"><strong>Moyenne</strong><small>réseau {lecture?.reference}</small></th>}</tr></thead><tbody>{rows.map(row=><tr key={row.key}><th scope="row">{row.label}{tab==='services'&&(row as ServiceComparisonRow).documentedDifference&&<i title="Présence et absence toutes deux renseignées" aria-label="Écart documenté"/>}</th>{stations.map((s,i)=><td key={s.id}>{renderValue(row,i)}</td>)}{tab==='lecture'&&<td className="bb-compare-moyenne">{lecture?.lignes[Number(row.key.split('-')[1])]?.moyenne??'—'}</td>}</tr>)}{!rows.length&&<tr><td colSpan={stations.length+1} className="bb-compare-empty">{differences?'Aucun écart de présence documenté dans cette sélection. Les données inconnues ne constituent pas des différences.':'Aucun service renseigné dans cette sélection.'}</td></tr>}</tbody></table></div>}
+  </div>
+  <footer className="bb-compare-footer"><p><ShieldCheck aria-hidden/>{tab==='services'?'Oui : présent · Non : absence renseignée · ? : non renseigné.':tab==='lecture'?'Distances à vol d’oiseau · états non établis comptés comme présents · aucun score de performance déduit.':'Comparaison descriptive · aucun score de performance déduit.'}</p>{tab==='services'&&<div className="bb-compare-pagination"><span>{services.length} services · page {safePage+1}/{pages}</span><button type="button" disabled={safePage===0} onClick={()=>setPage(safePage-1)} aria-label="Services précédents"><ChevronLeft aria-hidden/></button><button type="button" disabled={safePage>=pages-1} onClick={()=>setPage(safePage+1)} aria-label="Services suivants"><ChevronRight aria-hidden/></button></div>}</footer>
+ </DialogContent></Dialog>
 }

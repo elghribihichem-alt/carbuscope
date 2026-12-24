@@ -1,3 +1,4 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
 import { NextRequest, NextResponse } from "next/server"
 import { runAlertEngine, serializeRun } from "@/lib/alert-engine"
 
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic"
 // Évalue toutes les alertes actives de toutes les enseignes, honore les
 // fréquences, met à jour les compteurs, trace la passe dans AlertRun et
 // laisse une notification in-app par alerte déclenchée.
-export async function POST(req: NextRequest) {
+async function matrixHandlePOST(req: NextRequest) {
   let mode: "MANUAL" | "SCHEDULED" = "MANUAL"
   try {
     const body = await req.json() as { mode?: string }
@@ -26,3 +27,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "La passe de veille a échoué." }, { status: 500 })
   }
 }
+
+export const POST=withMatrix(matrixHandlePOST)

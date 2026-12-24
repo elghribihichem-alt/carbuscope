@@ -73,7 +73,7 @@ function SplashScreen() {
         <Fuel className="h-10 w-10" />
       </motion.div>
       <div className="text-center">
-        <p className="text-xl font-extrabold tracking-tight">CarbuScope</p>
+        <p className="text-xl font-extrabold tracking-tight">BLACK BARIL</p>
         <p className="text-[12px] text-emerald-100">{t("splash.tagline")}</p>
       </div>
       <div className="h-1 w-36 overflow-hidden rounded-full bg-white/20">

@@ -8,9 +8,11 @@
 import { createHmac, randomBytes, timingSafeEqual } from "crypto"
 import { cookies } from "next/headers"
 import bcrypt from "bcryptjs"
-import { db } from "@/lib/db"
+import { db, platformDb } from "@/lib/db"
 import { logAudit } from "@/lib/sa-server"
 import type { SessionUser } from "@/lib/types"
+import { contractAllowsSession } from "./tenant/contract-access"
+import { allowLocalPlatformWrites } from "./tenant/platform-write-policy"
 
 export const SESSION_COOKIE = "cs_session"
 export const SESSION_TTL_S = 12 * 3600 // 12 h
@@ -21,14 +23,14 @@ const SECRET = process.env.AUTH_SECRET || "carbuscope-dev-secret-v7"
 
 const sign = (data: string) => createHmac("sha256", SECRET).update(data).digest("base64url")
 
-export function signSessionToken(uid: string): string {
+export function signSessionToken(uid: string, iat = Date.now(), mfa = false): string {
   const payload = Buffer.from(
-    JSON.stringify({ uid, iat: Date.now(), exp: Date.now() + SESSION_TTL_S * 1000 }),
+    JSON.stringify({ uid, iat, exp: iat + SESSION_TTL_S * 1000, mfa }),
   ).toString("base64url")
   return `${payload}.${sign(payload)}`
 }
 
-export function verifySessionToken(token: string): { uid: string } | null {
+export function verifySessionToken(token: string): { uid: string; iat?: number; mfa: boolean } | null {
   const idx = token.lastIndexOf(".")
   if (idx <= 0) return null
   const payload = token.slice(0, idx)
@@ -37,9 +39,9 @@ export function verifySessionToken(token: string): { uid: string } | null {
   const got = Buffer.from(mac)
   if (expected.length !== got.length || !timingSafeEqual(expected, got)) return null
   try {
-    const data = JSON.parse(Buffer.from(payload, "base64url").toString()) as { uid?: unknown; exp?: unknown }
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString()) as { uid?: unknown; exp?: unknown; iat?: unknown; mfa?: unknown }
     if (typeof data.uid !== "string" || typeof data.exp !== "number" || data.exp < Date.now()) return null
-    return { uid: data.uid }
+    return { uid: data.uid, iat: typeof data.iat === "number" ? data.iat : undefined, mfa: data.mfa === true }
   } catch {
     return null
   }
@@ -48,7 +50,8 @@ export function verifySessionToken(token: string): { uid: string } | null {
 // ---------- Espaces autorisés par profil ----------
 
 export function spacesForUser(role: string, brandSlug: string | null): string[] {
-  if (role === "SUPER_ADMIN") return ["observatoire", "portail", "mobile", "backoffice", "superadmin"]
+  // Chacun son espace : la plateforme a sa console. Sans enseigne rattachée, l'espace enseigne n'a rien à lui montrer.
+  if (role === "SUPER_ADMIN") return brandSlug ? ["observatoire", "portail", "mobile", "backoffice", "superadmin"] : ["mobile", "superadmin"]
   if (brandSlug) return ["observatoire", "portail", "mobile"] // compte enseigne cliente
   return ["observatoire", "backoffice", "mobile"] // personnel plateforme (non éditeur)
 }
@@ -68,22 +71,33 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   if (!token) return null
   const claims = verifySessionToken(token)
   if (!claims) return null
-  const u = await db.user.findUnique({ where: { id: claims.uid } })
+  const u = await platformDb.user.findUnique({ where: { id: claims.uid } })
   if (!u || !u.active) return null
   let brandName: string | null = null
-  if (u.brandSlug) {
-    const b = await db.brand.findUnique({ where: { slug: u.brandSlug }, select: { name: true } })
+  let tenantId: string | null = u.tenantId
+  let resolvedSlug=u.brandSlug
+  if (u.tenantId || u.brandSlug) {
+    const b=await platformDb.brand.findUnique({where:u.tenantId?{id:u.tenantId}:{slug:u.brandSlug!},select:{id:true,name:true,slug:true}})
     brandName = b?.name ?? u.brandSlug
+    tenantId = b?.id ?? null
+    resolvedSlug=b?.slug??null
+    if(b && !u.tenantId)await platformDb.user.update({where:{id:u.id},data:{tenantId:b.id}})
   }
+  if (u.role !== 'SUPER_ADMIN' && !await contractAllowsSession(platformDb, tenantId, resolvedSlug, claims.iat ?? 0)) return null
+  const platformMfa = u.role === 'SUPER_ADMIN' && claims.mfa && u.totpEnabled && Boolean(u.totpSecret)
   return {
+    platformMfa,
+    platformCanWrite: u.role === 'SUPER_ADMIN' && (platformMfa || allowLocalPlatformWrites()),
+    matrix: tenantId && u.role!=='SUPER_ADMIN' ? await (await import('./tenant/request-cache')).requestCatalog('matrix:'+u.id,async()=> (await import('./tenant/matrix')).resolveMatrixAccess(platformDb,{id:u.id,tenantId,role:u.role})) : null,
     id: u.id,
+    tenantId,
     email: u.email,
     name: u.name,
     role: u.role,
-    brandSlug: u.brandSlug,
+    brandSlug: resolvedSlug,
     brandName,
     totpEnabled: u.totpEnabled,
-    spaces: spacesForUser(u.role, u.brandSlug),
+    spaces: spacesForUser(u.role, resolvedSlug),
   }
 }
 
@@ -203,6 +217,10 @@ export async function auditAuth(
   severite: "NORMALE" | "SENSIBLE" = "NORMALE",
   ip = "127.0.0.1",
 ) {
+  if(user){
+    const identity=await platformDb.user.findUnique({where:{email:user.email},select:{id:true,name:true,tenantId:true}})
+    if(identity?.tenantId)await platformDb.tenantDataAudit.create({data:{tenantId:identity.tenantId,actorId:identity.id,actorName:identity.name,entityType:'AUTHENTICATION',entityId:identity.id,action,before:{},after:{severity:severite}}})
+  }
   await logAudit({
     acteur: user
       ? { nom: user.name, email: user.email, role: user.role }

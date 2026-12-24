@@ -1,3 +1,4 @@
+import {withPlatformSession} from '@/lib/tenant/route-errors'
 import { NextRequest, NextResponse } from "next/server"
 import ZAI from "z-ai-web-dev-sdk"
 import { db } from "@/lib/db"
@@ -118,7 +119,7 @@ async function executeAiTask(taskId: string, actor: string | undefined) {
 // ---- Routes ----
 
 // GET /api/super/ai-tasks — tâches de l'agent IA, plus récentes d'abord.
-export async function GET() {
+async function platformGET() {
   const tasks = await db.aiTask.findMany({
     orderBy: { createdAt: "desc" },
     take: 200,
@@ -127,7 +128,7 @@ export async function GET() {
 }
 
 // POST /api/super/ai-tasks — 3 actions : creer / executer / supprimer.
-export async function POST(req: NextRequest) {
+async function platformPOST(req: NextRequest) {
   const body = await req.json().catch(() => null)
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Corps de requête invalide" }, { status: 400 })
@@ -196,3 +197,7 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ error: "Action inconnue" }, { status: 400 })
 }
+
+export const GET=withPlatformSession(platformGET)
+
+export const POST=withPlatformSession(platformPOST)

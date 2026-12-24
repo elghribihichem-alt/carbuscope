@@ -140,7 +140,7 @@ const ACTION_META: Record<string, { labelKey: string; className: string }> = {
   CREATE: { labelKey: "a.CREATE", className: "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400" },
   DELETE: { labelKey: "a.DELETE", className: "border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-400" },
   IMPORT: { labelKey: "a.IMPORT", className: "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-400" },
-  PERMISSION: { labelKey: "a.PERMISSION", className: "border-[#d8a08c] bg-[#fdeee8] text-[#b0563b] dark:border-[#7a3c2a] dark:bg-[#2a1a13] dark:text-[#e0957a]" },
+  PERMISSION: { labelKey: "a.PERMISSION", className: "border-red-300 bg-red-50 text-red-700" },
   SIMULATION: { labelKey: "a.SIMULATION", className: "border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400" },
   SHARE: { labelKey: "a.SHARE", className: "border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400" },
   MEMBRE: { labelKey: "a.MEMBRE", className: "border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400" },

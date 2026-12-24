@@ -9,7 +9,6 @@
 
 import * as React from "react"
 import { useEffect, useMemo, useState } from "react"
-import { AnimatePresence, motion } from "framer-motion"
 import {
   LayoutDashboard, Map, Fuel, Banknote, Radar, Crosshair, Target, Calculator, Users, FileText,
   Settings, Lock, Star, Store, PlugZap, Footprints,
@@ -17,9 +16,9 @@ import {
   Route, Plus, List, RefreshCw, CircleCheck, Camera, TrendingDown, Landmark, Scale, TrendingUp,
   SlidersHorizontal, Building2, CalendarRange, Share2, KeyRound, Ruler, Tags, Bell,
   FileSignature, Layers, Receipt, UsersRound, Bot, MapPinned, ScrollText, Database, TimerReset,
-  UserCog, ShieldAlert, Tag, Gift, UserRound, GitCompare, LogIn, Home, ChevronRight,
+  UserCog, ShieldAlert, ShieldCheck, History, Tag, Gift, UserRound, GitCompare, LogIn, Home, ChevronRight,
   PanelLeftClose, PanelLeftOpen, Search, LineChart, Building, Smartphone, ClipboardCheck,
-  Crown, Ghost, LocateFixed, Megaphone,
+  Crown, Ghost, Wrench, Megaphone, Bus, Activity,
 } from "lucide-react"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -29,6 +28,8 @@ import { useI18n, type DictKey } from "@/lib/i18n"
 import { DEMO_ACCOUNTS_MAP } from "@/lib/demo-accounts"
 import { CALC_DEFS } from "@/components/calculators/calc-shared"
 import { CarbuscopeLogo } from "./carbuscope-logo"
+import {BlackBarilBrand} from "./workspace-controls"
+import {allows,navigationModule,type MatrixModule} from '@/lib/tenant/matrix-policy'
 
 // ---------------------------------------------------------------------------
 // Types du menu
@@ -69,6 +70,7 @@ interface NavGroup {
 }
 
 interface MenuModel {
+  flat?: boolean
   title: string
   icon: IconType
   groups: NavGroup[]
@@ -103,12 +105,14 @@ export const NAV_DEFAULTS: Record<string, string> = {
 // ---------------------------------------------------------------------------
 
 function useMenu(mode: Mode): MenuModel {
+  const session=useAppStore(s=>s.session)
   const { t } = useI18n()
   const tab = useAppStore(s => s.tab)
   const role = useAppStore(s => s.role)
   const userId = useAppStore(s => s.userId)
   const nav = useAppStore(s => s.nav)
   const setTab = useAppStore(s => s.setTab)
+  const setMode = useAppStore(s => s.setMode)
   const setNav = useAppStore(s => s.setNav)
   const setMobileNavOpen = useAppStore(s => s.setMobileNavOpen)
 
@@ -163,219 +167,52 @@ function useMenu(mode: Mode): MenuModel {
       active: boolean, onSelect: () => void, extra?: Partial<NavItem>,
     ): NavItem => ({ id, icon, label, active, onSelect, ...extra })
 
-    const branch = (
-      id: string, icon: IconType, label: string,
-      parentActive: boolean, parentSelect: () => void,
-      navKey: string, children: { id: string; icon: IconType; label: string }[],
-      locked?: boolean,
-    ): NavItem => ({
-      id, icon, label, active: parentActive, locked,
-      onSelect: parentSelect,
-      children: children.map(c => ({
-        id: c.id,
-        icon: c.icon,
-        label: c.label,
-        active: parentActive && cur(navKey) === c.id,
-        onSelect: () => {
-          if (locked) return
-          parentSelect()
-          setNav(navKey, c.id)
-          closeMobile()
-        },
-      })),
-    })
-
-    // -- ESPACE ENSEIGNE FUSIONNÉ (T50 — blueprint 8 groupes) -------------------
-    // Un seul espace « portail » embarque : observatoire (G1, G2, G5, G8),
-    // portail enseigne (G3), veille terrain + agents (G4), Shadow Market (G6),
-    // back-office plateforme (G7). Le module actif est porté par nav.espace.
+    // Une entrée par module ; les volets sont accessibles dans les pages.
     if (mode === "portail") {
+      const can=(module:MatrixModule)=>session?.role==='SUPER_ADMIN'||allows(session?.matrix,module)
       const espace = cur("espace")
-      const locked = (tb: Tab) => !TAB_ACCESS[tb].includes(role)
-      const allowed = (tb: Tab) => !locked(tb)
-      const go = (tb: Tab) => () => { setNav("espace", "observatoire"); setTab(tb); closeMobile() }
-
       const obsTab = (tb: Tab, icon: IconType, labelKey: DictKey): NavItem =>
-        leaf(tb, icon, t(labelKey), espace === "observatoire" && tab === tb, allowed(tb) ? go(tb) : () => {}, { locked: locked(tb) })
-
-      const obsBranch = (
-        tb: Tab, icon: IconType, labelKey: DictKey, navKey: string,
-        children: { id: string; icon: IconType; label: string }[],
-      ): NavItem => {
-        const isLocked = locked(tb)
-        const select = () => { if (!isLocked) { setNav("espace", "observatoire"); setTab(tb); closeMobile() } }
-        return branch(tb, icon, t(labelKey), espace === "observatoire" && tab === tb && !isLocked, select, navKey, children, isLocked)
-      }
-
-      // G3 — onglets internes du Portail enseigne.
+        leaf(tb, icon, t(labelKey), (espace === "observatoire" && (tab === tb || tb === "stations" && tab === "map") || espace === "portail" && (tb === "stations" || tb === "dashboard") && cur("portail") === tb), () => { setNav("espace", "observatoire"); setTab(tb); closeMobile() }, {locked: !TAB_ACCESS[tb].includes(role)})
       const pTab = (id: string, icon: IconType, label: string): NavItem =>
-        leaf(id, icon, label, espace === "portail" && cur("portail") === id, () => { setNav("espace", "portail"); setNav("portail", id); closeMobile() })
-
-      // T57 — Allègement du menu : les 2 modules T54 (« Opportunity Radar » et
-      // « Mobility Hub Operations ») deviennent des ENTRÉES DIRECTES du groupe
-      // G3 (pTab « radar » / « hubs »). Leurs volets vivent déjà en onglets
-      // DANS la page du module (TabsList de radar-module.tsx / hub-module.tsx,
-      // pilotés par nav.radar / nav.hubs) — les ex-sous-menus sidebar (6 + 5
-      // items) étaient une double navigation redondante, supprimés. Le clic sur
-      // le nom du module ouvre la page à onglets sur le dernier volet visité
-      // (défauts NAV_DEFAULTS : « zones » / « carte »). Le gating par rôles
-      // (RADAR/HUBS_MODULE_ROLES) est conservé à l'identique, les liens
-      // profonds nav.* et les outils terrain du volet « zones » (isochrones /
-      // comparateur / cannibalisation) restent inchangés.
-
-      // G6 — sections Shadow Market (accordéons).
-      const sBranch = (
-        id: string, icon: IconType, label: string,
-        children: { id: string; icon: IconType; label: string }[],
-      ): NavItem =>
-        branch(
-          id, icon, label, espace === "shadow" && cur("shadow") === id,
-          () => { setNav("espace", "shadow"); setNav("shadow", id); closeMobile() },
-          `shadow-${id}`, children,
-        )
-
-      // G7 — outils du back-office plateforme.
-      const boItem = (id: string, icon: IconType, label: string, extra?: Partial<NavItem>): NavItem =>
-        leaf(id, icon, label, espace === "backoffice" && cur("backoffice") === id, () => { setNav("espace", "backoffice"); setNav("backoffice", id); closeMobile() }, extra)
-
-      const analyseItems: NavItem[] = [
-        obsTab("competition", Crosshair, "rm.tabs.competition"),
-        // T54-A2 : la branche « implantation » (G5) est ABSORBÉE par le module
-        // « Opportunity Radar » (arbitrage n°1 de T54-A0) — les 4 outils vivent
-        // désormais dans le volet « Zones blanches » du Radar. ImplantationTab
-        // reste fonctionnel en deep-link (observatoire), la sidebar n'y mène plus.
-        obsBranch("calculators", Calculator, "rm.tabs.calculators", "calculators",
-          CALC_DEFS.map(def => ({
-            id: def.id,
-            icon: def.icon,
-            label: t(`sb.sub.calculators.${def.id}` as DictKey),
-          })),
-        ),
-      ]
-      if (hasDemographie && email) {
-        analyseItems.push(obsTab("demographie", Users, "rm.tabs.demographie"))
-      }
-
-      // Blueprint 8 groupes — G6 et G7 sont conditionnés aux rôles (T50).
+        leaf(id, icon, label, espace === "portail" && cur("portail") === id, () => {setNav("espace", "portail"); setNav("portail", id); closeMobile()})
       const groups: NavGroup[] = [
-        {
-          id: "f-pilotage", label: t("sb.groups.pilotage"), items: [
-            obsTab("dashboard", LayoutDashboard, "rm.tabs.dashboard"),
-            obsTab("map", Map, "rm.tabs.map"),
-          ],
-        },
-        {
-          id: "f-reseau", label: t("sb.groups.reseau"), items: [
-            obsTab("stations", Fuel, "rm.tabs.stations"),
-            obsTab("prices", Banknote, "rm.tabs.prices"),
-            obsTab("veille", Radar, "rm.tabs.veille"),
-          ],
-        },
-        {
-          id: "f-enseigne", label: t("sb.groups.enseigne"), items: [
-            pTab("dashboard", LayoutDashboard, t("sb.espace.dashboard")),
-            pTab("stations", Store, t("sb.espace.stations")),
-            pTab("reviews", Star, t("sb.espace.reviews")),
-            pTab("api", PlugZap, t("sb.espace.api")),
-            // T57 — modules T54 en entrées directes (volets en onglets dans la
-            // page, plus de sous-menus sidebar). Gating rôles inchangé.
-            ...(RADAR_MODULE_ROLES.includes(role) ? [pTab("radar", Radar, t("sb.radar.title"))] : []),
-            ...(HUBS_MODULE_ROLES.includes(role) ? [pTab("hubs", LocateFixed, t("sb.hubs.title"))] : []),
-            // T60 — module Média (panneaux urbains) : entrée directe, volets en onglets in-page
-            ...(MEDIA_MODULE_ROLES.includes(role) ? [pTab("media", Megaphone, t("sb.media.title"))] : []),
-          ],
-        },
-        {
-          id: "f-terrain", label: t("sb.groups.terrain"), items: [
-            // T62 — Allègement (pattern T57 Radar/Hubs) : « Veille terrain »
-            // devient une ENTRÉE DIRECTE du groupe. Les 3 volets (Mes
-            // missions / Fiche propriétaire / Fiches concurrents) vivent en
-            // onglets DANS la page (TabsList de portal-terrain.tsx, pilotés
-            // par nav["portal-terrain"], défaut NAV_DEFAULTS « missions ») —
-            // les ex-sous-entrées sidebar étaient une double navigation
-            // redondante, supprimées. Les deep-links internes (alerte qualité
-            // → onOpenMission → setSection) restent inchangés.
-            pTab("terrain", Footprints, t("sb.terrain.missions")),
-            leaf("agents", Smartphone, t("sb.terrain.app"), espace === "agents", () => { setNav("espace", "agents"); closeMobile() }),
-          ],
-        },
-        { id: "f-analyse", label: t("sb.groups.analyse"), items: analyseItems },
+        {id:"f-pilotage",label:"Pilotage",icon:LayoutDashboard,items:[
+          obsTab("dashboard",LayoutDashboard,"rm.tabs.dashboard"),
+          obsTab("reports",FileText,"rm.tabs.reports"),
+          obsTab("calculators",Calculator,"rm.tabs.calculators"),
+          ...(hasDemographie && email ? [obsTab("demographie",Users,"rm.tabs.demographie")] : []),
+        ]},
+        {id:"f-reseau",label:"Réseau et expérience client",icon:Fuel,items:[
+          obsTab("stations",Fuel,"rm.tabs.stations"),
+          obsTab("competition",Crosshair,"rm.tabs.competition"),
+          obsTab("traffic",Route,"rm.tabs.traffic"),
+        ]},
+        {id:"f-territoires",label:"Territoires et développement",icon:MapPinned,items:[
+          pTab('louages',Bus,'Flux de louages'),
+          ...((session?.matrix?can('radar'):RADAR_MODULE_ROLES.includes(role))?[pTab("radar",Radar,t("sb.radar.title"))]:[]),
+          ...((session?.matrix?can('shadow'):SHADOW_MODULE_ROLES.includes(role))?[leaf("shadow",Ghost,"Shadow Market",espace==="shadow",()=>{setNav("espace","shadow")})]:[]),
+          ...((session?.matrix?can('hubs'):HUBS_MODULE_ROLES.includes(role))?[pTab("hubs",Wrench,t("sb.hubs.title"))]:[]),
+        ]},
+        {id:"f-terrain",label:"Terrain et retours clients",icon:Footprints,items:[
+          pTab("terrain",ClipboardList,t("sb.terrain.missions")),
+          leaf("agents",Smartphone,t("sb.terrain.app"),espace==="agents",()=>{setNav("espace","agents");closeMobile()}),
+          ...(session?.spaces.includes('mobile')?[leaf('public-mobile',UsersRound,'Application grand public',false,()=>{setMode('mobile');closeMobile()})]:[]),
+          leaf('intelligence',Bell,'Veille & réputation',espace==='observatoire'&&tab==='veille'||espace==='portail'&&['reviews','intelligence'].includes(cur('portail')),()=>{setNav('espace','portail');setNav('portail','intelligence');closeMobile()}),
+        ]},
+        {id:"f-marketing",label:"Marketing et communication",icon:Megaphone,items:[
+          ...((session?.matrix?can('media'):MEDIA_MODULE_ROLES.includes(role))?[pTab("media",Megaphone,"Affichage urbain")]:[]),
+        ]},
+        {id:"f-administration",label:"Administration",icon:Settings,items:[
+          pTab('matrix',ShieldCheck,'Matrice'),
+          pTab("api",PlugZap,"Données et intégrations"),
+          ...((session?.matrix?can('integrations'):PLATFORM_MODULE_ROLES.includes(role))?[leaf("data-quality",Database,"Qualité des données",espace==="backoffice",()=>{setNav("espace","backoffice");closeMobile()},{badge:boPending,badgeTone:"danger"})]:[]),
+          obsTab("settings",Settings,"rm.tabs.settings"),
+          pTab('lieux',MapPinned,'Noms des lieux'),
+          pTab('history',History,'Historiques'),
+        ]},
       ]
-
-      if (SHADOW_MODULE_ROLES.includes(role)) {
-        groups.push({
-          id: "f-shadow", label: t("sb.groups.shadow"), items: [
-            sBranch("overview", BarChart3, t("sb.shadow.overview"), [
-              { id: "kpis", icon: BarChart3, label: t("sb.shadow.overview.kpis") },
-              { id: "alerts", icon: TriangleAlert, label: t("sb.shadow.overview.alerts") },
-              { id: "top", icon: Trophy, label: t("sb.shadow.overview.top") },
-              { id: "calendar", icon: CalendarDays, label: t("sb.shadow.overview.calendar") },
-            ]),
-            sBranch("cartography", Map, t("sb.shadow.carto"), [
-              { id: "national", icon: Globe, label: t("sb.shadow.carto.national") },
-              { id: "district", icon: Target, label: t("sb.shadow.carto.district") },
-              { id: "station", icon: MapPin, label: t("sb.shadow.carto.station") },
-              { id: "road", icon: Route, label: t("sb.shadow.carto.road") },
-              { id: "redzones", icon: TriangleAlert, label: t("sb.shadow.carto.redzones") },
-            ]),
-            sBranch("recensement", ClipboardList, t("sb.shadow.recensement"), [
-              { id: "nouveau", icon: Plus, label: t("sb.shadow.rec.nouveau") },
-              { id: "liste", icon: List, label: t("sb.shadow.rec.liste") },
-              { id: "maj", icon: RefreshCw, label: t("sb.shadow.rec.maj") },
-              { id: "audit", icon: Users, label: t("sb.shadow.rec.audit") },
-              { id: "validation", icon: CircleCheck, label: t("sb.shadow.rec.validation") },
-              { id: "galerie", icon: Camera, label: t("sb.shadow.rec.galerie") },
-            ]),
-            sBranch("impact", TrendingDown, t("sb.shadow.impact"), [
-              { id: "station", icon: Landmark, label: t("sb.shadow.impact.station") },
-              { id: "region", icon: Map, label: t("sb.shadow.impact.region") },
-              { id: "cannibalisation", icon: Scale, label: t("sb.shadow.impact.cannibalisation") },
-              { id: "tendance", icon: TrendingUp, label: t("sb.shadow.impact.tendance") },
-              { id: "simulation", icon: SlidersHorizontal, label: t("sb.shadow.impact.simulation") },
-            ]),
-            sBranch("reports", FileText, t("sb.shadow.reports"), [
-              { id: "monthly", icon: CalendarDays, label: t("sb.shadow.reports.monthly") },
-              { id: "brand", icon: Building2, label: t("sb.shadow.reports.brand") },
-              { id: "custom", icon: CalendarRange, label: t("sb.shadow.reports.custom") },
-              { id: "export", icon: Share2, label: t("sb.shadow.reports.export") },
-            ]),
-            sBranch("settings", Settings, t("sb.shadow.settings"), [
-              { id: "access", icon: KeyRound, label: t("sb.shadow.settings.access") },
-              { id: "radii", icon: Ruler, label: t("sb.shadow.settings.radii") },
-              { id: "typologies", icon: Tags, label: t("sb.shadow.settings.typologies") },
-              { id: "notifications", icon: Bell, label: t("sb.shadow.settings.notifications") },
-            ]),
-          ],
-        })
-      }
-
-      if (PLATFORM_MODULE_ROLES.includes(role)) {
-        groups.push({
-          id: "f-backoffice", label: t("sb.groups.backoffice"), items: [
-            boItem("moderation", ShieldAlert, t("sb.bo.moderation"), { badge: boPending, badgeTone: "danger" }),
-            boItem("sovereign", Database, t("sb.bo.sovereign")),
-            boItem("freshness", TimerReset, t("sb.bo.freshness")),
-            boItem("agents", UserCog, t("sb.bo.agents")),
-            boItem("alerts", Radar, t("sb.bo.alerts")),
-            boItem("stats", BarChart3, t("sb.bo.stats")),
-            boItem("decrees", Banknote, t("sb.bo.decrees")),
-            boItem("missions", ClipboardList, t("sb.bo.missions"), { badge: boMissions, badgeTone: "accent" }),
-          ],
-        })
-      }
-
-      groups.push({
-        id: "f-gestion", label: t("sb.groups.gestion"), items: [
-          obsTab("reports", FileText, "rm.tabs.reports"),
-          obsTab("settings", Settings, "rm.tabs.settings"),
-        ],
-      })
-
-      return {
-        title: t("chrome.modePortail"),
-        icon: Building,
-        groups,
-      }
+      const permitted=groups.map(group=>({...group,items:group.items.filter(item=>item.id==='intelligence'?(can('reviews')||can('watch')):item.id==='public-mobile'?session?.spaces.includes('mobile'):item.id==='api'?(can('integrations')||can('prices')||can('stations')):can(navigationModule(item.id==='shadow'?'shadow':item.id==='agents'?'agents':item.id==='data-quality'?'backoffice':'portail',item.id,item.id))).map(item=>({...item,locked:false}))})).filter(group=>group.items.length>0)
+      return {title:t("chrome.modePortail"),icon:Building,groups:permitted,flat:true}
     }
 
     // -- SUPER ADMIN ------------------------------------------------------------
@@ -386,19 +223,33 @@ function useMenu(mode: Mode): MenuModel {
         title: t("chrome.modeSuperadmin"),
         icon: Crown,
         groups: [{
-          id: "superadmin", label: t("sb.groups.superadmin"), items: [
+          id: "superadmin", label: t("sb.groups.saas"), items: [
             saItem("overview", LayoutDashboard, t("sb.sa.overview")),
             saItem("contracts", FileSignature, t("sb.sa.contracts")),
             saItem("plans", Layers, t("sb.sa.plans")),
             saItem("invoices", Receipt, t("sb.sa.invoices")),
             saItem("users", UsersRound, t("sb.sa.users")),
+          ],
+        }, {
+          id: "platform-ops", label: t("sb.groups.platformOperations"), items: [
+            saItem("supervision", Activity, t("sb.sa.supervision")),
+            saItem("audit", ScrollText, t("sb.sa.audit")),
+          ],
+        }, {
+          id: "platform-reference", label: t("sb.groups.platformReference"), items: [
+            saItem("modules", Layers, t("sb.sa.moduleRegistry")),
+            saItem("citizen", Smartphone, t("sb.sa.citizen")),
+            saItem("stations", Fuel, t("sb.sa.stationNetwork")),
+            saItem("traffic", Route, t("sb.sa.traffic")),
+            saItem("shadow", Ghost, t("sb.sa.shadowPublication")),
+            saItem("missions", ClipboardList, t("sb.sa.missions")),
+            saItem("report-programming", CalendarDays, t("sb.sa.reportProgramming")),
             saItem("demo", BarChart3, t("sb.sa.demo")),
             saItem("radar", Radar, t("sb.sa.radar")),
-            saItem("hubs", LocateFixed, t("sb.sa.hubs")),
+            saItem("hubs", Wrench, t("sb.sa.hubs")),
             saItem("media", Megaphone, t("sb.sa.media")),
             saItem("ai", Bot, t("sb.sa.ai")),
             saItem("carto", MapPinned, t("sb.sa.carto")),
-            saItem("audit", ScrollText, t("sb.sa.audit")),
           ],
         }],
       }
@@ -413,13 +264,10 @@ function useMenu(mode: Mode): MenuModel {
         icon: Smartphone,
         groups: [{
           id: "mobile", label: t("sb.mobile.title"), items: [
-            mItem("map", Map, t("sb.mobile.map")),
-            mItem("search", Search, t("sb.mobile.search")),
-            mItem("promos", Tag, t("sb.mobile.promos")),
-            mItem("fidelite", Gift, t("sb.mobile.fidelite")),
-            mItem("alertes", Bell, t("sb.mobile.alertes")),
-            mItem("comparateur", GitCompare, t("sb.mobile.comparateur")),
-            mItem("profil", UserRound, t("sb.mobile.profil")),
+            mItem("map", Map, "Explorer"),
+            mItem("favoris", Search, "Favoris"),
+            mItem("contributions", ClipboardCheck, "Mes contributions"),
+            mItem("profil", UserRound, "Mon espace"),
           ],
         }],
       }
@@ -428,7 +276,7 @@ function useMenu(mode: Mode): MenuModel {
     // Repli défensif (union exhaustive : portail | mobile | superadmin) —
     // rend un menu vide plutôt qu'un crash si un mode inconnu apparaissait.
     return { title: t("chrome.modePortail"), icon: Building, groups: [] }
-  }, [mode, tab, role, nav, hasDemographie, email, boPending, boMissions, t, setTab, setNav, closeMobile, cur])
+  }, [mode, tab, role, nav, hasDemographie, email, boPending, boMissions, t, setTab, setMode, setNav, closeMobile, cur,session])
 }
 
 // ---------------------------------------------------------------------------
@@ -466,11 +314,7 @@ function NavRow({
             : "text-[var(--c-ink)] hover:bg-[var(--c-tint)]",
       )}
     >
-      {item.locked ? (
-        <Lock className="h-[17px] w-[17px] shrink-0" aria-hidden />
-      ) : (
-        <item.icon className="h-[17px] w-[17px] shrink-0" aria-hidden />
-      )}
+      <item.icon className="h-[17px] w-[17px] shrink-0" aria-hidden />{item.locked && <Lock className="h-3 w-3 shrink-0" aria-hidden/>}
       <span className="min-w-0 flex-1 truncate text-start">{item.label}</span>
       {item.badge != null && item.badge > 0 && (
         <span
@@ -506,16 +350,9 @@ function NavRow({
           </TooltipContent>
         </Tooltip>
       ) : btn}
-      <AnimatePresence initial={false}>
-        {open && hasChildren && (
-          <motion.div
-            key="submenu"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
-            className="overflow-hidden"
-          >
+      {hasChildren && (
+        <div className="bb-collapse" data-open={open ? "true" : "false"} inert={!open || undefined}>
+          <div>
             <ul className="mx-3 my-1 space-y-0.5 border-s border-[var(--c-line)] ps-2">
               {item.children!.map(child => (
                 <li key={child.id}>
@@ -539,9 +376,9 @@ function NavRow({
                 </li>
               ))}
             </ul>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
     </li>
   )
 }
@@ -558,43 +395,26 @@ function SidebarGroups({
   onToggleOpen: (id: string) => void
   dir: string
 }) {
-  return (
-    <>
-      {menu.groups.map(group => (
-        <div key={group.id}>
-          <p
-            className={cn(
-              "flex items-center gap-1.5 px-3 pb-1 pt-4 text-[10px] font-bold uppercase tracking-[0.13em] text-[var(--c-ink-ghost)]",
-              // T54 — modules enseigne : petite icône d'accent sur le libellé
-              // (ambre pour le Radar, terracotta pour les TMP). Groupes
-              // historiques : aucun changement de rendu (icône absente).
-              group.accent === "amber" && "text-[var(--c-amber)]",
-              group.accent === "terra" && "text-[var(--c-terra)]",
-            )}
-          >
-            {group.icon && <group.icon className="h-3 w-3 shrink-0" aria-hidden />}
-            <span className="truncate">{group.label}</span>
-          </p>
-          <ul className="space-y-0.5">
-            {group.items.map(item => (
-              <NavRow
-                key={item.id}
-                item={item}
-                open={openMap[item.id] ?? item.active}
-                onToggleOpen={() => onToggleOpen(item.id)}
-                dir={dir}
-              />
-            ))}
-          </ul>
+  const instanceId = React.useId()
+  return <>{menu.groups.map(group => {
+    if(menu.flat&&group.id!=='f-administration')return <div className="bb-nav-flat-group" key={group.id}><ul>{group.items.map(item=><NavRow key={item.id} item={item} open={openMap[item.id]??item.active} onToggleOpen={()=>onToggleOpen(item.id)} dir={dir}/>)}</ul></div>
+    const active = group.items.some(item => item.active)
+    const open = openMap[group.id] ?? active
+    const panelId = instanceId + group.id
+    const Icon = group.icon ?? Layers
+    return <div key={group.id} className={cn('bb-nav-group',group.id==='f-administration'&&'bb-nav-administration')}>
+      <button type="button" className="bb-nav-group-trigger" aria-expanded={open} aria-controls={panelId} onClick={()=>onToggleOpen(group.id)}>
+        <Icon className="h-4 w-4 shrink-0" aria-hidden/><span>{group.label}</span>
+        <ChevronRight className={cn("h-3.5 w-3.5 shrink-0 transition-transform",open && "rotate-90")} aria-hidden/>
+      </button>
+      <div id={panelId} className="bb-collapse" data-open={open?"true":"false"} inert={!open || undefined}>
+        <div>
+          <ul className="space-y-0.5 pb-2">{group.items.map(item=><NavRow key={item.id} item={item} open={openMap[item.id]??item.active} onToggleOpen={()=>onToggleOpen(item.id)} dir={dir}/>)}</ul>
         </div>
-      ))}
-    </>
-  )
+      </div>
+    </div>
+  })}</>
 }
-
-// ---------------------------------------------------------------------------
-// Composant principal
-// ---------------------------------------------------------------------------
 
 export function AppSidebar({ mode }: { mode: Mode }) {
   const { t, dir } = useI18n()
@@ -609,7 +429,7 @@ export function AppSidebar({ mode }: { mode: Mode }) {
   const [openMap, setOpenMap] = useState<Record<string, boolean>>({})
   const toggleOpen = (id: string) => {
     setOpenMap(m => {
-      const current = m[id] ?? menu.groups.flatMap(g => g.items).find(i => i.id === id)?.active ?? false
+      const current = m[id] ?? (menu.groups.find(g=>g.id===id)?.items.some(i=>i.active) ?? menu.groups.flatMap(g=>g.items).find(i=>i.id===id)?.active ?? false)
       return { ...m, [id]: !current }
     })
   }
@@ -640,8 +460,9 @@ export function AppSidebar({ mode }: { mode: Mode }) {
   // répètent d'un groupe à l'autre ("dashboard" G1/G3, "stations" G2/G3,
   // "agents" G4/G7, "reports"/"settings" G6/G8…), ce qui levait 5 erreurs
   // console « two children with the same key » au repliement (préexistant).
-  const flatItems = menu.groups.flatMap(g =>
-    g.items.map(item => ({ item, groupId: g.id })))
+  const flatItems = menu.groups.flatMap(g => menu.flat&&g.id==='f-administration'
+    ? [{groupId:g.id,item:{id:g.id,icon:Settings,label:g.label,active:g.items.some(i=>i.active),onSelect:()=>{setSidebarCollapsed(false);setOpenMap(m=>({...m,[g.id]:true}))}}} as {groupId:string;item:NavItem}]
+    : g.items.map(item => ({ item, groupId: g.id })))
 
   const railSelect = (item: NavItem) => {
     if (item.locked) return
@@ -658,7 +479,7 @@ export function AppSidebar({ mode }: { mode: Mode }) {
       {/* ---------- Desktop : colonne sticky sous l'en-tête ---------- */}
       <aside
         className={cn(
-          "sticky top-[var(--cs-header-h,57px)] hidden shrink-0 flex-col self-start border-e border-[var(--c-line)] bg-[var(--c-paper)] transition-[width] duration-200",
+          "bb-sidebar sticky top-[var(--cs-header-h,57px)] hidden shrink-0 flex-col self-start border-e border-[var(--c-line)] bg-[var(--c-paper)] transition-[width] duration-200",
           desktopVisibility,
           collapsed ? "w-16" : "w-[264px]",
         )}
@@ -667,7 +488,7 @@ export function AppSidebar({ mode }: { mode: Mode }) {
       >
         {collapsed ? (
           <>
-            <div className="flex items-center justify-center pt-2.5">
+            <div className="flex flex-col items-center justify-center gap-3 pt-4"><BlackBarilBrand compact/>
               <button
                 type="button"
                 onClick={() => setSidebarCollapsed(false)}
@@ -689,6 +510,7 @@ export function AppSidebar({ mode }: { mode: Mode }) {
                       <TooltipTrigger asChild>
                         <button
                           type="button"
+                          aria-label={item.label}
                           onClick={() => railSelect(item)}
                           disabled={item.locked}
                           aria-current={item.active ? "page" : undefined}
@@ -701,7 +523,7 @@ export function AppSidebar({ mode }: { mode: Mode }) {
                                 : "text-[var(--c-ink-muted)] hover:bg-[var(--c-tint)] hover:text-[var(--c-ink)]",
                           )}
                         >
-                          {item.locked ? <Lock className="h-4 w-4" aria-hidden /> : <item.icon className="h-[18px] w-[18px]" aria-hidden />}
+                          <item.icon className="h-[18px] w-[18px]" aria-hidden />
                           {item.badge != null && item.badge > 0 && (
                             <span
                               className={cn(
@@ -734,13 +556,7 @@ export function AppSidebar({ mode }: { mode: Mode }) {
           <>
             {/* En-tête de la colonne : espace produit courant */}
             <div className="flex items-center gap-2.5 border-b border-[var(--c-line-faint)] px-4 pb-3 pt-3.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--c-tint)] text-[var(--c-brown)]">
-                <ModeIcon className="h-[18px] w-[18px]" aria-hidden />
-              </span>
-              <div className="min-w-0 leading-tight">
-                <p className="truncate text-[13px] font-bold text-[var(--c-ink-deep)]">{menu.title}</p>
-                <p className="text-[10.5px] text-[var(--c-ink-muted)]">{t("sb.title")}</p>
-              </div>
+              <BlackBarilBrand/>
               <button
                 type="button"
                 onClick={() => setSidebarCollapsed(true)}
@@ -758,12 +574,6 @@ export function AppSidebar({ mode }: { mode: Mode }) {
               </nav>
             </TooltipProvider>
 
-            <div className="border-t border-[var(--c-line-faint)] px-3 py-2">
-              <p className="flex items-center gap-1.5 text-[10px] text-[var(--c-ink-ghost)]">
-                <CarbuscopeLogo size={16} />
-                <span className="truncate">CarbuScope · v0.1</span>
-              </p>
-            </div>
           </>
         )}
       </aside>
@@ -776,13 +586,8 @@ export function AppSidebar({ mode }: { mode: Mode }) {
         >
           <SheetHeader className="border-b border-[var(--c-line-faint)] px-4 py-3 text-start">
             <SheetTitle className="flex items-center gap-2.5 text-[13px] font-bold text-[var(--c-ink-deep)]">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--c-tint)] text-[var(--c-brown)]">
-                <ModeIcon className="h-4 w-4" aria-hidden />
-              </span>
-              <span className="min-w-0 leading-tight">
-                <span className="block truncate">{menu.title}</span>
-                <span className="block text-[10.5px] font-medium text-[var(--c-ink-muted)]">{t("sb.title")}</span>
-              </span>
+              <BlackBarilBrand/>
+
             </SheetTitle>
           </SheetHeader>
           <div className="flex-1 overflow-y-auto px-2 py-2 scroll-coffee">

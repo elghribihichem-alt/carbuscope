@@ -31,10 +31,10 @@ function fmtSeconds(ms: number | null): string {
 
 /** Pastille timeline colorée par statut (même style que le journal d'audit). */
 const STATUS_DOT: Record<string, string> = {
-  ENREGISTREE: "#a1a1aa",
-  EN_COURS: "#d97706",
-  TERMINEE: "#059669",
-  ECHEC: "#dc2626",
+  ENREGISTREE: "var(--c-ink-ghost)",
+  EN_COURS: "var(--bb-warning)",
+  TERMINEE: "var(--bb-success)",
+  ECHEC: "var(--bb-danger)",
 }
 
 export function SaAiAgent() {
@@ -297,7 +297,7 @@ export function SaAiAgent() {
             Lancer une nouvelle tâche
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            Décrivez l&apos;analyse ou la rédaction attendue — l&apos;agent IA de CarbuScope
+            Décrivez l&apos;analyse ou la rédaction attendue — l&apos;agent IA de BLACK BARIL
             l&apos;exécute côté serveur et conserve le résultat.
           </p>
         </CardHeader>
@@ -401,7 +401,7 @@ export function SaAiAgent() {
                 <li key={t.id} className="relative border-l border-border pl-5 pb-4 last:pb-0">
                   <span
                     className="absolute left-[-5px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background"
-                    style={{ backgroundColor: STATUS_DOT[t.status] ?? "#a8a29e" }}
+                    style={{ backgroundColor: STATUS_DOT[t.status] ?? "var(--c-ink-ghost)" }}
                     aria-hidden
                   />
                   <div className="flex flex-wrap items-center gap-2">

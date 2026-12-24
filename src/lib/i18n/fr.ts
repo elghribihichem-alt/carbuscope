@@ -2,6 +2,17 @@
 // Toute clé manquante dans les autres langues retombe sur ces valeurs.
 
 export const fr = {
+  "sb.groups.saas": "Gestion du SaaS",
+  "sb.groups.platformOperations": "Exploitation et sécurité",
+  "sb.groups.platformReference": "Référentiels et modules",
+  "sb.sa.reportProgramming": "Rapports programmés",
+  "sb.sa.missions": "Missions et agents",
+  "sb.sa.shadowPublication": "Shadow Market",
+  "sb.sa.stationNetwork": "Réseau de stations",
+  "sb.sa.traffic": "Trafic routier",
+  "sb.sa.citizen": "Application automobiliste",
+  "sb.sa.moduleRegistry": "Modules du SaaS",
+  "sb.sa.supervision": "Supervision",
   // ---------- Commun ----------
   "common.back": "Retour",
   "common.min": "min",
@@ -402,6 +413,8 @@ export const fr = {
   "chrome.themeAria": "Changer de thème",
   "chrome.themeLabel": "Thème de l'interface",
   "chrome.themeCorporate": "Corporate",
+  "chrome.themeRiviera": "Riviera",
+  "chrome.themeRivieraHint": "Lagon · corail · safran",
   "chrome.themeCorporateHint": "Bleu institutionnel",
   "chrome.themeClair": "Clair",
   "chrome.themeClairHint": "Blanc · focus vert",
@@ -444,6 +457,7 @@ export const fr = {
   "rm.tabs.implantation": "Implantation",
   "rm.tabs.prices": "Prix & marges",
   "rm.tabs.veille": "Veille",
+  "rm.tabs.traffic": "Trafic routier",
   "rm.tabs.reports": "Rapports",
   "rm.tabs.demographie": "Démographie",
   "rm.tabs.settings": "Paramètres",
@@ -485,7 +499,7 @@ export const fr = {
   "sb.espace.dashboard": "Tableau de bord enseigne",
   "sb.espace.stations": "Mes stations",
   "sb.espace.reviews": "Avis & réputation",
-  "sb.espace.api": "API & promotions",
+  "sb.espace.api": "Données et intégrations",
 
   // G4 — veille terrain + application agents.
   "sb.terrain.missions": "Missions terrain",
@@ -548,7 +562,7 @@ export const fr = {
   "sb.sa.users": "Utilisateurs",
   "sb.sa.demo": "Démographie",
   "sb.sa.radar": "Opportunity Radar",
-  "sb.sa.hubs": "Mobility Hub",
+  "sb.sa.hubs": "Mobility Hubs",
   "sb.sa.media": "Média (référentiel)",
   "sb.sa.ai": "Agent IA",
   "sb.sa.carto": "Cartographie",
@@ -557,18 +571,19 @@ export const fr = {
   // T54-A2 — Module 1 « Opportunity Radar » (Portail enseigne).
   // Absorbe officiellement l'ex-branche « Implantation » (fusion validée T54-A0).
   "sb.radar.title": "Opportunity Radar",
-  "sb.radar.desc": "Détecter et arbitrer les opportunités d'implantation : zones blanches, scoring pondéré, formats de station, études de faisabilité, simulations de rentabilité et franchise — sur les données réelles du réseau tunisien.",
+  "sb.radar.desc": "Implanter des stations-service : zones blanches, scoring pondéré, formats de station, études de faisabilité, simulations de rentabilité et franchise — sur les données réelles du réseau tunisien.",
   "sb.radar.zones": "Zones blanches",
-  "sb.radar.scoring": "Scoring d'opportunités",
-  "sb.radar.formats": "Formats recommandés",
-  "sb.radar.faisabilite": "Études de faisabilité",
-  "sb.radar.simulations": "Simulations de rentabilité",
+  "sb.radar.scoring": "Scoring des territoires",
+  "sb.radar.formats": "Formats de station",
+  "sb.radar.faisabilite": "Faisabilité d'une station",
+  "sb.radar.simulations": "Rentabilité d'une station",
   "sb.radar.franchise": "Franchise",
+  "sb.radar.station": "Simuler une station",
 
   // T54-A2 — Module 2 « Mobility Hub Operations » (Portail enseigne).
-  "sb.hubs.title": "Mobility Hub Operations",
+  "sb.hubs.title": "Mobility Hubs",
   "sb.media.title": "Média & Panneaux urbains",
-  "sb.hubs.desc": "Piloter les Terminaux Multi-Services (TMP) : carte des hubs, gestion des services, base clients véhicules, analytics de conversion et paramètres d'exploitation.",
+  "sb.hubs.desc": "Implanter des centres de services de l'enseigne, distincts des stations (pneumatiques, vidange, diagnostic) : carte des hubs, sites et ateliers, intervenants, simulation d'implantation et dossiers d'étude.",
   "sb.hubs.carte": "Carte des TMP",
   "sb.hubs.services": "Gestion des services",
   "sb.hubs.clients": "Base clients TMP",

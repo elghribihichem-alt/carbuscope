@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AUDIT_KIND_META, type SaasAuditDTO } from "@/lib/saas"
 import { fmtDate, timeAgo } from "./sa-shared"
 
-const KIND_FILTERS = ["TOUT", "AUTH", "SECURITE", "CONTRAT", "FACTURE", "UTILISATEUR", "IMPERSONATION", "SYSTEME", "AGENT_IA", "DEMOGRAPHIE"]
+const KIND_FILTERS = ["TOUT", "AUTH", "SECURITE", "CONTRAT", "FACTURE", "UTILISATEUR", "IMPERSONATION", "SYSTEME", "AGENT_IA", "DEMOGRAPHIE", "MODERATION"]
 const PAGE_SIZES = [8, 16, 24, 48]
 
 // T52-R3 — « SECURITE » est journalisé par l'ancien logAudit (sa-server.ts :
@@ -31,15 +31,15 @@ const kindMeta = (k: string) => AUDIT_KIND_META[k] ?? KIND_META_LOCAL[k]
 
 /** Pastille de timeline par type (lecture rapide, mêmes teintes que les badges). */
 const KIND_DOT: Record<string, string> = {
-  AGENT_IA: "#0f766e",
-  DEMOGRAPHIE: "#be123c",
-  FACTURE: "#d97706",
-  IMPERSONATION: "#ea580c",
-  CONTRAT: "#059669",
-  UTILISATEUR: "#7c3aed",
-  AUTH: "#57534e",
-  SECURITE: "#dc2626",
-  SYSTEME: "#a8a29e",
+  AGENT_IA: "var(--c-brown)",
+  DEMOGRAPHIE: "var(--chart-8)",
+  FACTURE: "var(--bb-warning)",
+  IMPERSONATION: "var(--c-terra)",
+  CONTRAT: "var(--bb-success)",
+  UTILISATEUR: "var(--chart-6)",
+  AUTH: "var(--c-ink-muted)",
+  SECURITE: "var(--bb-danger)",
+  SYSTEME: "var(--c-ink-ghost)",
 }
 
 // ---------- Export CSV (pattern R2b : BOM UTF-8 + séparateur « ; ») ----------
@@ -276,7 +276,7 @@ export function SaAudit() {
                   <li key={e.id} className="relative border-l border-border pl-5 pb-4 last:pb-0">
                     <span
                       className="absolute left-[-5px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background"
-                      style={{ backgroundColor: KIND_DOT[e.kind] ?? "#a8a29e" }}
+                      style={{ backgroundColor: KIND_DOT[e.kind] ?? "var(--c-ink-ghost)" }}
                       aria-hidden
                     />
                     <div className="flex flex-wrap items-center gap-2">

@@ -1,3 +1,4 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
 // V7 — /api/auth/2fa : gestion réelle de la double authentification TOTP.
 //   POST   → génère un secret + QR (exige une session, non encore activée)
 //   PUT    { code } → vérifie le code et ACTIVE la 2FA
@@ -7,7 +8,7 @@
 
 import { NextRequest, NextResponse } from "next/server"
 import QRCode from "qrcode"
-import { db } from "@/lib/db"
+import { platformDb as db } from "@/lib/db"
 import { auditAuth, checkTotp, getSessionUser, newTotpSecret, totpUriFor } from "@/lib/auth"
 import { spacesForUser } from "@/lib/auth"
 
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic"
 
 const sessionUser = () => getSessionUser()
 
-export async function POST() {
+async function auditedPOST() {
   const me = await sessionUser()
   if (!me) return NextResponse.json({ error: "Session expirée — reconnectez-vous." }, { status: 401 })
 
@@ -39,7 +40,7 @@ export async function POST() {
   return NextResponse.json({ secret, uri, qrDataUrl })
 }
 
-export async function PUT(req: NextRequest) {
+async function auditedPUT(req: NextRequest) {
   const me = await sessionUser()
   if (!me) return NextResponse.json({ error: "Session expirée — reconnectez-vous." }, { status: 401 })
 
@@ -73,14 +74,14 @@ export async function PUT(req: NextRequest) {
 
   return NextResponse.json({
     user: {
-      id: u.id, email: u.email, name: u.name, role: u.role,
-      brandSlug: u.brandSlug, brandName: me.brandName, totpEnabled: true,
-      spaces: spacesForUser(u.role, u.brandSlug),
+      id: u.id, email: u.email, name: u.name, role: u.role, matrix:me.matrix,
+      tenantId:me.tenantId, brandSlug: me.brandSlug, brandName: me.brandName, totpEnabled: true,
+      spaces: spacesForUser(u.role, me.brandSlug),
     },
   })
 }
 
-export async function DELETE(req: NextRequest) {
+async function auditedDELETE(req: NextRequest) {
   const me = await sessionUser()
   if (!me) return NextResponse.json({ error: "Session expirée — reconnectez-vous." }, { status: 401 })
 
@@ -107,9 +108,15 @@ export async function DELETE(req: NextRequest) {
 
   return NextResponse.json({
     user: {
-      id: u.id, email: u.email, name: u.name, role: u.role,
-      brandSlug: u.brandSlug, brandName: me.brandName, totpEnabled: false,
-      spaces: spacesForUser(u.role, u.brandSlug),
+      id: u.id, email: u.email, name: u.name, role: u.role, matrix:me.matrix,
+      tenantId:me.tenantId, brandSlug: me.brandSlug, brandName: me.brandName, totpEnabled: false,
+      spaces: spacesForUser(u.role, me.brandSlug),
     },
   })
 }
+
+export const POST=withMatrix(auditedPOST)
+
+export const PUT=withMatrix(auditedPUT)
+
+export const DELETE=withMatrix(auditedDELETE)

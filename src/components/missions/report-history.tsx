@@ -1,0 +1,11 @@
+'use client'
+import {useState} from 'react'
+import {Button} from '@/components/ui/button'
+import type {VisitReport,ReportReview} from '@/lib/missions-v2/report-contract'
+import {ReportAnswers} from './report-answers'
+type HistoryEvent={id:string;action:string;createdAt:string;payload:{report?:VisitReport;review?:ReportReview}}
+export function ReportHistory({visitId}:{visitId:string}){
+ const [events,setEvents]=useState<HistoryEvent[]>([]),[page,setPage]=useState(1),[total,setTotal]=useState(0),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false),[error,setError]=useState('')
+ async function load(next=1){setBusy(true);setError('');try{const r=await fetch(`/api/missions/v2/visits/${visitId}/report/history?page=${next}`,{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.error??'Historique indisponible.');setEvents(d.events);setPage(d.page);setTotal(d.total);setLoaded(true)}catch(e){setError(e instanceof Error?e.message:'Historique indisponible.')}finally{setBusy(false)}}
+ return <section aria-label="Historique des envois et décisions"><div className="bb-missions-section-heading"><h2>Envois et décisions</h2><Button variant="outline" disabled={busy} onClick={()=>void load()}>Charger l’historique du rapport</Button></div><p>Versions envoyées et décisions conservées. Les modifications d’un brouillon ne sont pas affichées ici.</p>{error&&<p role="alert">{error}</p>}{busy?<p role="status">Chargement…</p>:events.map(event=><details className="bb-mission-preview" key={event.id}><summary>{event.action==='REPORT_SUBMITTED'?'Rapport envoyé':event.action==='REPORT_VALIDATED'?'Rapport validé':'Correction demandée'} · {new Date(event.createdAt).toLocaleString('fr-FR')}</summary>{event.payload.report&&<ReportAnswers report={event.payload.report}/>} {event.payload.review&&<><p>{event.payload.review.reviewerName}</p><p>{event.payload.review.reason||'Validation sans commentaire complémentaire.'}</p></>}</details>)}{loaded&&<div className="bb-missions-actions"><Button variant="outline" disabled={busy||page<=1} onClick={()=>void load(page-1)}>Historique précédent</Button><span>{page} / {Math.max(1,Math.ceil(total/10))}</span><Button variant="outline" disabled={busy||page*10>=total} onClick={()=>void load(page+1)}>Historique suivant</Button></div>}</section>
+}

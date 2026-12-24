@@ -9,6 +9,7 @@
 // modifications sont visibles immédiatement côté enseigne après rechargement.
 
 import { useEffect, useMemo, useState } from "react"
+import { useNomLieu } from "@/components/territoire/lieux"
 import { toast } from "sonner"
 import {
   CheckCircle2,
@@ -221,7 +222,7 @@ function WeightsEditor({
           className={
             sumOk
               ? "flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400"
-              : "flex items-center gap-2 rounded-lg border border-[#e6a084] bg-[#fdf1eb] px-3 py-2 text-sm text-[#b4552f] dark:border-[#7a4a38] dark:bg-[#312019] dark:text-[#e8a186]"
+              : "flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800"
           }
           role="status"
         >
@@ -395,6 +396,7 @@ function PurchasingEditor({
   rows: PurchasingRow[]
   onSaved: (row: PurchasingRow) => void
 }) {
+  const lieu = useNomLieu()
   const save = async (gouvernorat: string, field: "index" | "gdpPerCapita" | "avgIncome", value: number) => {
     try {
       const r = await fetch("/api/radar/indicators", {
@@ -408,7 +410,7 @@ function PurchasingEditor({
         return
       }
       onSaved(body.indicator)
-      toast.success(`Pouvoir d'achat mis à jour — ${gouvernorat}`, {
+      toast.success(`Pouvoir d'achat mis à jour — ${lieu.gouv(gouvernorat)}`, {
         description: `Indice ${fmt1(body.indicator.index)}/100 · action journalisée (audit RADAR).`,
       })
     } catch {
@@ -444,25 +446,25 @@ function PurchasingEditor({
             <TableBody>
               {rows.map(r => (
                 <TableRow key={r.gouvernorat}>
-                  <TableCell className="p-2 text-xs font-medium">{r.gouvernorat}</TableCell>
+                  <TableCell className="p-2 text-xs font-medium">{lieu.gouv(r.gouvernorat)}</TableCell>
                   <TableCell className="p-2 text-end">
                     <EditableCell
                       value={r.index}
-                      ariaLabel={`Indice pouvoir d'achat de ${r.gouvernorat}`}
+                      ariaLabel={`Indice pouvoir d'achat de ${lieu.gouv(r.gouvernorat)}`}
                       onCommit={v => save(r.gouvernorat, "index", v)}
                     />
                   </TableCell>
                   <TableCell className="hidden p-2 text-end sm:table-cell">
                     <EditableCell
                       value={r.gdpPerCapita}
-                      ariaLabel={`PIB par habitant de ${r.gouvernorat} en dinars par an`}
+                      ariaLabel={`PIB par habitant de ${lieu.gouv(r.gouvernorat)} en dinars par an`}
                       onCommit={v => save(r.gouvernorat, "gdpPerCapita", v)}
                     />
                   </TableCell>
                   <TableCell className="hidden p-2 text-end sm:table-cell">
                     <EditableCell
                       value={r.avgIncome}
-                      ariaLabel={`Revenu moyen de ${r.gouvernorat} en dinars par mois`}
+                      ariaLabel={`Revenu moyen de ${lieu.gouv(r.gouvernorat)} en dinars par mois`}
                       onCommit={v => save(r.gouvernorat, "avgIncome", v)}
                     />
                   </TableCell>
@@ -478,6 +480,7 @@ function PurchasingEditor({
 }
 
 function LandEditor({ rows, onSaved }: { rows: LandRow[]; onSaved: (row: LandRow) => void }) {
+  const lieu = useNomLieu()
   const save = async (gouvernorat: string, field: "pricePerM2" | "availability" | "urbanPressure", value: number) => {
     try {
       const r = await fetch("/api/radar/indicators", {
@@ -491,7 +494,7 @@ function LandEditor({ rows, onSaved }: { rows: LandRow[]; onSaved: (row: LandRow
         return
       }
       onSaved(body.indicator)
-      toast.success(`Indicateur foncier mis à jour — ${gouvernorat}`, {
+      toast.success(`Indicateur foncier mis à jour — ${lieu.gouv(gouvernorat)}`, {
         description: `Disponibilité ${fmt1(body.indicator.availability)}/100 · action journalisée (audit RADAR).`,
       })
     } catch {
@@ -526,25 +529,25 @@ function LandEditor({ rows, onSaved }: { rows: LandRow[]; onSaved: (row: LandRow
             <TableBody>
               {rows.map(r => (
                 <TableRow key={r.gouvernorat}>
-                  <TableCell className="p-2 text-xs font-medium">{r.gouvernorat}</TableCell>
+                  <TableCell className="p-2 text-xs font-medium">{lieu.gouv(r.gouvernorat)}</TableCell>
                   <TableCell className="p-2 text-end">
                     <EditableCell
                       value={r.pricePerM2}
-                      ariaLabel={`Prix du mètre carré à ${r.gouvernorat} en dinars`}
+                      ariaLabel={`Prix du mètre carré à ${lieu.gouv(r.gouvernorat)} en dinars`}
                       onCommit={v => save(r.gouvernorat, "pricePerM2", v)}
                     />
                   </TableCell>
                   <TableCell className="p-2 text-end">
                     <EditableCell
                       value={r.availability}
-                      ariaLabel={`Disponibilité foncière de ${r.gouvernorat} sur 100`}
+                      ariaLabel={`Disponibilité foncière de ${lieu.gouv(r.gouvernorat)} sur 100`}
                       onCommit={v => save(r.gouvernorat, "availability", v)}
                     />
                   </TableCell>
                   <TableCell className="hidden p-2 text-end sm:table-cell">
                     <EditableCell
                       value={r.urbanPressure}
-                      ariaLabel={`Pression urbaine de ${r.gouvernorat} sur 100`}
+                      ariaLabel={`Pression urbaine de ${lieu.gouv(r.gouvernorat)} sur 100`}
                       onCommit={v => save(r.gouvernorat, "urbanPressure", v)}
                     />
                   </TableCell>

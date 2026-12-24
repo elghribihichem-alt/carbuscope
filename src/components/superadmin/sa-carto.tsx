@@ -1,7 +1,7 @@
 'use client'
 
 // Super Administration — Délimitation cartographique (Phase 3, T33) : zone de
-// couverture éditable (bounding box). CarbuScope ne couvre que la Tunisie :
+// couverture éditable (bounding box). BLACK BARIL ne couvre que la Tunisie :
 // cette zone borne le chargement des cartes pour en réduire le poids et
 // exclure les zones hors pays inutiles. 100 % additif : 8e onglet.
 
@@ -194,7 +194,7 @@ export function SaCarto() {
             Délimitation cartographique — zone de couverture
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            CarbuScope ne couvre que la Tunisie : cette zone borne le chargement des cartes pour
+            BLACK BARIL ne couvre que la Tunisie : cette zone borne le chargement des cartes pour
             en réduire le poids et exclure les zones hors pays inutiles.
           </p>
         </CardHeader>

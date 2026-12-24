@@ -1,341 +1,70 @@
 'use client'
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react'
+import dynamic from 'next/dynamic'
+import {Building2,MapPin,PieChart,Gauge,BellRing,RefreshCw,ArrowRight,ShieldCheck,Info,ClipboardCheck} from 'lucide-react'
+import {Card,CardHeader,CardTitle,CardDescription,CardContent} from '@/components/ui/card'
+import {Button} from '@/components/ui/button'
+import {Badge} from '@/components/ui/badge'
+import {KpiCard} from '@/components/shell/kpi-card'
+import {TabSkeleton,ErrorState} from '@/components/shell/loading'
+import {useAppStore} from '@/store/app-store'
+import {dashboardSnapshot,type DashboardWorkspace} from '@/lib/dashboard-snapshot'
+import {cleGouvStation,nomGouvStation} from '@/lib/territoire/station'
+import {WATCH_TYPES} from '@/lib/watch-workspace'
+import {num,pct} from '@/lib/chart'
+import {GouvBarChart} from './dashboard-charts'
+import {PresenceChart,StatusChart,ServicesCoverage} from './network-charts'
+import './dashboard.css'
 
-// CarbuScope — Module A.2 « Tableau de bord »
-// Objectif (cahier des charges) : donner en 10 secondes une vision complète
-// de la situation. 5 KPIs, empreinte territoriale, fil d'alertes, 4 graphiques.
+const NetworkMap=dynamic(()=>import('@/components/map/osm-map').then(m=>m.OSMMap),{ssr:false,loading:()=> <div className="bd-empty">Chargement de la carte…</div>})
+const stamp=(iso:string)=>new Date(iso).toLocaleString('fr-FR',{timeZone:'Africa/Tunis',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})
+const gaps=[['coordinates','Coordonnées à contrôler','Points écartés de la carte'],['territory','Territoire à compléter','Gouvernorat ou délégation manquant'],['address','Adresses à compléter','Adresses absentes ou non documentées'],['status','États à renseigner','État inconnu, sans déduction automatique'],['services','Services à documenter','Inventaire incomplet, pas une absence de services'],['roads','Axes à rattacher','Sans rattachement au réseau routier']] as const
 
-import { useCallback, useEffect, useMemo, useState } from "react"
-import { motion } from "framer-motion"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { TunisiaMap } from "@/components/map/tunisia-map"
-import { KpiCard } from "@/components/shell/kpi-card"
-import { SeverityBadge } from "@/components/shell/badges"
-import { TabSkeleton, ErrorState } from "@/components/shell/loading"
-import { useAppStore } from "@/store/app-store"
-import { num, pct } from "@/lib/chart"
-import {
-  ALERT_TYPE_LABELS,
-  type AlertDTO, type BrandDTO, type GouvernoratStatRow, type MarketShareRow,
-  type MovementsStats, type OverviewStats, type ServicesEvolution, type StationDTO,
-} from "@/lib/types"
-import {
-  Building2, PieChart, TriangleAlert, Gauge, BellRing, MapPin,
-  ArrowRight, CalendarRange, Eye,
-} from "lucide-react"
-import { relativeDate, dateFr, sortByPriority } from "./dashboard-utils"
-import { GouvBarChart, ServicesLineChart, MarketShareDonut, MovementsBarChart } from "./dashboard-charts"
-
-const NO_STATIONS: StationDTO[] = []
-
-type DashboardData = {
-  brand: string
-  overview: OverviewStats
-  brands: BrandDTO[]
-  gouv: GouvernoratStatRow[]
-  services: ServicesEvolution
-  market: MarketShareRow[]
-  movements: MovementsStats
-  stations: StationDTO[] // stations de l'enseigne + échantillon concurrent (dédupliqué par code)
-}
-
-export function DashboardTab() {
-  const { brandSlug, setTab, setFocusStation } = useAppStore()
-  const [data, setData] = useState<DashboardData | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [govFilter, setGovFilter] = useState("tous")
-
-  const load = useCallback(async (signal: AbortSignal) => {
-    try {
-      const get = async <T,>(url: string): Promise<T> => {
-        const r = await fetch(url, { signal })
-        if (!r.ok) throw new Error(`API ${url} [${r.status}]`)
-        return (await r.json()) as T
-      }
-      const [overview, brandsRes, gouvRes, servicesRes, marketRes, movementsRes, mineRes, allRes] = await Promise.all([
-        get<OverviewStats>(`/api/stats/overview?brand=${encodeURIComponent(brandSlug)}`),
-        get<{ brands: BrandDTO[] }>("/api/brands"),
-        get<{ data: GouvernoratStatRow[] }>(`/api/stats/gouvernorats?brand=${encodeURIComponent(brandSlug)}`),
-        get<ServicesEvolution>("/api/stats/services-evolution"),
-        get<{ data: MarketShareRow[] }>("/api/stats/market-share"),
-        get<MovementsStats>("/api/stats/movements"),
-        get<{ stations: StationDTO[] }>(`/api/stations?brand=${encodeURIComponent(brandSlug)}&limit=400`),
-        get<{ stations: StationDTO[] }>("/api/stations?limit=600"),
-      ])
-      // Mes stations en priorité + échantillon national pour le contraste (dédupliqué par code)
-      const byCode = new Map<string, StationDTO>()
-      for (const s of allRes.stations) byCode.set(s.code, s)
-      for (const s of mineRes.stations) byCode.set(s.code, s)
-      setData({
-        brand: brandSlug,
-        overview,
-        brands: brandsRes.brands,
-        gouv: gouvRes.data,
-        services: servicesRes,
-        market: marketRes.data,
-        movements: movementsRes,
-        stations: [...byCode.values()],
-      })
-      setError(null)
-    } catch (e) {
-      if (signal.aborted) return
-      setError(e instanceof Error ? e.message : "Erreur inconnue")
-    }
-  }, [brandSlug])
-
-  useEffect(() => {
-    const ac = new AbortController()
-    const t = setTimeout(() => { void load(ac.signal) }, 0)
-    return () => { clearTimeout(t); ac.abort() }
-  }, [load])
-
-  const retry = useCallback(() => {
-    void load(new AbortController().signal)
-  }, [load])
-
-  // Données courantes seulement si elles correspondent à l'enseigne connectée (dérivé au rendu)
-  const current = data && data.brand === brandSlug ? data : null
-  const stations = useMemo(() => current?.stations ?? NO_STATIONS, [current])
-  const govs = useMemo(
-    () => Array.from(new Set(stations.map(s => s.gouvernorat))).sort((a, b) => a.localeCompare(b, "fr")),
-    [stations]
-  )
-  const mapStations = useMemo(
-    () => (govFilter === "tous" ? stations : stations.filter(s => s.gouvernorat === govFilter)),
-    [stations, govFilter]
-  )
-
-  if (error && !current) {
-    return (
-      <div className="p-4 md:p-6">
-        <ErrorState message={error} retry={retry} />
-      </div>
-    )
-  }
-  if (!current) return <TabSkeleton title="Chargement du tableau de bord…" />
-
-  const brand = current.brands.find(b => b.slug === brandSlug)
-  const brandName = brand?.name ?? brandSlug
-  const brandColor = brand?.color ?? "#059669"
-  const o = current.overview
-  const feed = sortByPriority(o.alertsFeed).slice(0, 5)
-  const myCount = mapStations.filter(s => s.brandSlug === brandSlug).length
-
-  return (
-    <motion.div
-      className="space-y-4 p-4 md:p-6"
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: "easeOut" }}
-    >
-      {/* ---------- En-tête ---------- */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold tracking-tight md:text-2xl">
-            Tableau de bord — {brandName}
-            <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: brandColor }} aria-hidden />
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Vue d&apos;ensemble stratégique du réseau {brandName} et du marché tunisien du carburant.
-          </p>
-        </div>
-        <Badge variant="outline" className="gap-1.5 whitespace-nowrap">
-          <CalendarRange className="h-3.5 w-3.5 text-muted-foreground" />
-          Période : 12 derniers mois
-        </Badge>
-      </div>
-
-      {/* ---------- 5 KPIs (A.2.1) ---------- */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <KpiCard
-          label="Stations de l'enseigne"
-          value={num(o.myStations)}
-          sub={`Part de marché ${pct(o.marketSharePct)}`}
-          icon={Building2}
-          tone="success"
-          onClick={() => setTab("stations")}
-        />
-        <KpiCard
-          label="Part de marché"
-          value={pct(o.marketSharePct)}
-          sub={`${num(o.totalNational)} stations au national`}
-          icon={PieChart}
-        />
-        <KpiCard
-          label="À rénover / sous tension"
-          value={num(o.toRenovate + o.underTension)}
-          sub={`${o.toRenovate} en rénovation · ${o.underTension} sous tension`}
-          icon={TriangleAlert}
-          tone="warning"
-        />
-        <KpiCard
-          label="Trafic captif moyen"
-          value={num(o.avgTraffic)}
-          sub="véh./jour · stations actives"
-          icon={Gauge}
-          tone="info"
-        />
-        <KpiCard
-          label="Alertes actives"
-          value={num(o.alerts.total)}
-          sub={`${o.alerts.critical} critiques · ${o.alerts.medium} moyens · ${o.alerts.info} info`}
-          icon={BellRing}
-          tone="danger"
-          onClick={() => setTab("veille")}
-        />
-      </div>
-
-      {/* ---------- Empreinte territoriale (A.2.2) + fil d'alertes (A.2.3) ---------- */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
-          <CardHeader>
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0">
-                <CardTitle>Empreinte territoriale</CardTitle>
-                <CardDescription>
-                  {num(mapStations.length)} stations affichées · {num(myCount)} {brandName} ·{" "}
-                  {num(mapStations.length - myCount)} concurrentes
-                </CardDescription>
-              </div>
-              <Select value={govFilter} onValueChange={setGovFilter}>
-                <SelectTrigger size="sm" className="w-[190px]" aria-label="Filtrer par gouvernorat">
-                  <MapPin className="h-3.5 w-3.5" />
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="tous">Tous les gouvernorats</SelectItem>
-                  {govs.map(g => (
-                    <SelectItem key={g} value={g}>{g}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <TunisiaMap
-              stations={mapStations}
-              ownBrandSlug={brandSlug}
-              fitTo={mapStations}
-              showLayerControl={false}
-              tools={false}
-              className="h-[340px]"
-              layers={{ traffic: false, projects: false, fleet: false, zones: true }}
-              onViewDetail={(s) => {
-                setFocusStation(s.code)
-                setTab("map")
-              }}
-            />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <CardTitle>Fil des dernières alertes</CardTitle>
-                <CardDescription>Triées par priorité : critique &gt; moyen &gt; info</CardDescription>
-              </div>
-              <Button size="sm" variant="outline" className="h-8 shrink-0" onClick={() => setTab("veille")}>
-                Tout voir
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </CardHeader>
-          {/* T53-T2 — liste sémantique (a11y, zéro changement visuel) */}
-          <CardContent className="grid gap-2">
-            <ul className="grid gap-2" aria-label="Dernières alertes actives">
-              {feed.length === 0 && (
-                <li className="py-8 text-center text-sm text-muted-foreground">Aucune alerte active pour le moment.</li>
-              )}
-              {feed.map(a => (
-                <AlertRow key={a.id} alert={a} onSee={() => setTab("veille")} />
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* ---------- 4 graphiques (A.2.4) ---------- */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Répartition territoriale</CardTitle>
-            <CardDescription>
-              Stations {brandName} vs concurrentes — 12 premiers gouvernorats
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <GouvBarChart rows={current.gouv} brandName={brandName} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Évolution des services</CardTitle>
-            <CardDescription>
-              Stations équipées sur 5 ans — 6 services les plus dynamiques
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ServicesLineChart data={current.services} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Part de marché par enseigne</CardTitle>
-            <CardDescription>
-              Répartition des {num(o.totalNational)} stations au niveau national
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <MarketShareDonut rows={current.market} totalNational={o.totalNational} mySlug={brandSlug} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Mouvements concurrentiels</CardTitle>
-            <CardDescription>
-              Ouvertures, rénovations, fermetures et re-brandings — 12 derniers mois
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <MovementsBarChart data={current.movements} />
-          </CardContent>
-        </Card>
-      </div>
-    </motion.div>
-  )
-}
-
-// ---------------- Ligne d'alerte du fil (A.2.3) ----------------
-
-function AlertRow({ alert, onSee }: { alert: AlertDTO; onSee: () => void }) {
-  return (
-    <li className="rounded-lg border p-3 transition-colors hover:bg-muted/50">
-      <div className="flex items-center gap-2">
-        <SeverityBadge severity={alert.severity} />
-        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-          {ALERT_TYPE_LABELS[alert.type] ?? String(alert.type)}
-        </span>
-        <span className="shrink-0 text-[11px] text-muted-foreground" title={dateFr(alert.date)}>
-          {relativeDate(alert.date)}
-        </span>
-      </div>
-      <p className="mt-1.5 text-sm font-semibold leading-snug">{alert.title}</p>
-      <div className="mt-1.5 flex items-center justify-between gap-2">
-        <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-          <MapPin className="h-3 w-3 shrink-0" />
-          <span className="truncate">
-            {alert.gouvernorat}
-            {alert.brand ? ` · ${alert.brand}` : ""}
-          </span>
-        </p>
-        <Button size="sm" variant="ghost" className="h-7 shrink-0 px-2 text-xs" onClick={onSee}>
-          Voir
-          <Eye className="h-3 w-3" />
-        </Button>
-      </div>
-    </li>
-  )
+export function DashboardTab({view='territory'}:{view?:'territory'|'activity'}){
+ const {session,brandSlug,setTab,setFocusStation}=useAppStore()
+ const identity=session?.id+':'+session?.matrix?.revision
+ const [data,setData]=useState<DashboardWorkspace|null>(null),[error,setError]=useState<string|null>(null),[loading,setLoading]=useState(false),[governorate,setGovernorate]=useState('all'),[days,setDays]=useState(90)
+ const request=useRef<AbortController|null>(null)
+ const load=useCallback(async()=>{
+  request.current?.abort();const controller=new AbortController();request.current=controller;setLoading(true)
+  try{const response=await fetch('/api/stats/dashboard-workspace',{signal:controller.signal,cache:'no-store'});if(!response.ok)throw new Error('Le tableau de bord n’a pas pu être actualisé. Vérifiez votre accès ou réessayez.');const value=await response.json() as DashboardWorkspace;if(!controller.signal.aborted){setData(value);setError(null)}}catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Chargement impossible.')}finally{if(!controller.signal.aborted)setLoading(false)}
+ },[])
+ useEffect(()=>{const t=setTimeout(()=>{setData(null);setGovernorate('all');void load()},0);return()=>{clearTimeout(t);request.current?.abort()}},[load,identity,brandSlug])
+ const current=data?.sessionKey===identity&&data.brand===brandSlug?data:null
+ const options=useMemo(()=>{const names=new Map<string,string>();for(const s of current?.stations??[])names.set(cleGouvStation(s),nomGouvStation(s).trim()||'Non renseigné');return [...names].sort((a,b)=>a[1].localeCompare(b[1],'fr'))},[current])
+ const snapshot=useMemo(()=>current?dashboardSnapshot(current,governorate,days):null,[current,governorate,days])
+ if(error&&!current)return <ErrorState message={error} retry={()=>void load()}/>
+ if(!current||!snapshot)return <TabSkeleton title="Chargement du tableau de bord…"/>
+ const s=snapshot,brandName=current.brandName
+ const ownGovs=new Set(s.mine.map(station=>cleGouvStation(station)).filter(key=>key!=='__unknown__')).size
+ const feed=s.events.filter(e=>e.treatment!=='CLOSED').slice(0,5)
+ const chartHeader=(title:string,description:string)=><CardHeader><CardTitle>{title}</CardTitle><CardDescription>{description}</CardDescription></CardHeader>
+ const goStations=()=>setTab('stations')
+ const quality=<><div className="bd-section-heading"><div><h2>Fiabiliser votre réseau</h2><p>{num(s.mine.length)} stations {brandName} · les contrôles ci-dessous peuvent concerner une même station.</p></div>{current.permissions.stations&&<Button variant="outline" size="sm" onClick={goStations}>Ouvrir le référentiel<ArrowRight className="h-3.5 w-3.5"/></Button>}</div><div className="bd-quality" aria-label="Complétude du réseau de votre enseigne">{gaps.map(([key,label,description])=><div className="bd-quality-item" key={key}><strong>{num(s.ownMissing[key])}</strong><span>{label}</span><small>{description}</small></div>)}</div></>
+ const signals=<Card className="min-w-0"><CardHeader><div className="bd-section-heading"><div><CardTitle>Alertes et veille documentée</CardTitle><CardDescription>{current.watchAvailable?`Observations des ${days} derniers jours · espace privé ${brandName}`:'Accès à la veille non activé pour votre profil.'}</CardDescription></div>{current.permissions.watch&&<Button size="sm" variant="ghost" onClick={()=>setTab('veille')} aria-label="Ouvrir Veille et réputation"><ArrowRight className="h-4 w-4"/></Button>}</div></CardHeader><CardContent>{current.watchAvailable?<><div className="bd-priority-strip"><span><b>{s.pending}</b> à vérifier</span><span><b>{s.openConfirmed}</b> confirmées en suivi</span><span><b>{s.priority}</b> prioritaires</span></div><ul className="bd-feed" aria-label="Alertes et observations documentées">{feed.map(e=><li key={e.id}><div className="bd-feed-tags"><Badge variant="outline">{e.verification==='SUBMITTED'?'À vérifier':'Confirmé'}{e.priority==='HIGH'?' · Prioritaire':''}</Badge><time dateTime={e.observedAt}>{stamp(e.observedAt)}</time></div><p>{e.title}</p><small>{e.governorate} · {WATCH_TYPES[e.type as keyof typeof WATCH_TYPES]??e.type}</small></li>)}{!feed.length&&<li className="bd-empty">Aucune observation ouverte sur ce périmètre et cette période. Cela ne signifie pas une absence de changement sur le terrain.</li>}</ul></>:<div className="bd-empty"><ShieldCheck className="mx-auto mb-2 h-6 w-6"/>La Matrice protège les informations de veille de votre enseigne.</div>}</CardContent></Card>
+ return <div className="space-y-4 bb-dashboard-content" aria-busy={loading}>
+  <div className="bd-toolbar"><div><strong>{brandName} · votre réseau en perspective</strong><p>{current.scope} · {num(s.stations.length)} stations dans la sélection</p></div><div className="bd-filters"><label>Territoire<select aria-label="Territoire du tableau de bord" value={governorate} onChange={e=>setGovernorate(e.target.value)}><option value="all">Tous les gouvernorats</option>{options.map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label>{current.watchAvailable&&<label>Période de veille<select aria-label="Période de veille" value={days} onChange={e=>setDays(Number(e.target.value))}><option value={30}>30 derniers jours</option><option value={90}>90 derniers jours</option><option value={365}>12 derniers mois</option></select></label>}<Button size="sm" variant="outline" onClick={()=>void load()} disabled={loading}><RefreshCw className={`h-3.5 w-3.5 ${loading?'animate-spin':''}`}/>{loading?'Actualisation…':'Actualiser'}</Button></div></div>
+  {error&&<div role="alert" className="bd-error">{error} Les chiffres affichés proviennent de la dernière actualisation réussie.</div>}
+  <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" aria-label="Indicateurs du tableau de bord"><KpiCard label="Mon réseau" value={num(s.mine.length)} sub={`${ownGovs} gouvernorat${ownGovs>1?'s':''} renseigné${ownGovs>1?'s':''}`} icon={Building2} tone="success"/><KpiCard label="Autres enseignes" value={num(s.rivals.length)} sub={`${s.brands.filter(b=>b.slug!==current.brand).length} enseignes présentes dans la sélection`} icon={MapPin}/><KpiCard label="Présence dans le référentiel" value={s.presencePct===null?'—':pct(s.presencePct)} sub="Part du nombre de stations, sans estimation des ventes" icon={PieChart} tone="info"/><KpiCard label="Trafic renseigné moyen" value={s.trafficMean===null?'—':num(s.trafficMean)} sub={`${s.trafficKnown}/${s.mine.length} stations documentées · véh./jour`} icon={Gauge}/><KpiCard label="Observations à vérifier" value={current.watchAvailable?num(s.pending):'—'} sub={current.watchAvailable?`${days} derniers jours · périmètre sélectionné`:'Accès soumis à votre Matrice'} icon={BellRing} tone="warning"/></div>
+  {view==='territory'?<>
+   <div className="bd-section-heading"><div><h2>Lire le réseau</h2><p>Le même territoire pour tous les graphiques et la carte.</p></div>{current.permissions.competition&&<Button size="sm" variant="ghost" onClick={()=>setTab('competition')}>Approfondir la concurrence<ArrowRight className="h-3.5 w-3.5"/></Button>}</div>
+   {!s.stations.length?<Card><CardContent className="bd-empty">Aucune station dans votre périmètre actuel.</CardContent></Card>:<div className="grid grid-cols-1 gap-4 xl:grid-cols-2" aria-label="Graphiques du réseau">
+    <Card className="min-w-0">{chartHeader('Répartition territoriale','Nombre de stations · les 12 gouvernorats les plus représentés')}<CardContent><GouvBarChart rows={s.governorates} brandName={brandName}/></CardContent></Card>
+    <Card className="min-w-0">{chartHeader('Présence des enseignes','Répartition du référentiel sélectionné · votre enseigne mise en évidence')}<CardContent><PresenceChart data={s} brand={current.brand}/></CardContent></Card>
+    <Card className="min-w-0">{chartHeader('Services documentés','Taux d’équipement parmi les stations renseignées pour chaque service')}<CardContent><ServicesCoverage data={s} brandName={brandName}/><p className="bd-snapshot-footer mt-3">Équipées / documentées. Les stations sans information restent hors du dénominateur. Les deux bases peuvent être différentes.</p></CardContent></Card>
+    <Card className="min-w-0">{chartHeader('État du réseau','Actives, projets, rénovations et fermetures · les états inconnus restent visibles')}<CardContent><StatusChart data={s} brandName={brandName}/></CardContent></Card>
+   </div>}
+   <div className="bd-notice"><Info className="h-4 w-4 shrink-0"/><span>Photographie du référentiel accessible, pas un recensement exhaustif ni une part de marché en volume. Aucune évolution historique n’est déduite des imports.</span></div>
+   {quality}
+   <div className="bd-section-heading"><div><h2>Le terrain et les signaux</h2><p>Localiser le réseau, puis examiner les observations.</p></div></div>
+   <div className="grid grid-cols-1 gap-4 xl:grid-cols-3" data-dashboard-bottom>
+    <Card className="min-w-0 overflow-hidden xl:col-span-2">{chartHeader('Empreinte territoriale',`${num(s.located.length)} stations localisables sur ${num(s.stations.length)} · coordonnées manquantes ou hors cadre exclues`)}<CardContent className="p-0"><div className="bd-map">{s.located.length?<NetworkMap stations={s.located} ownBrandSlug={current.brand} fitTo={s.located} stationLogos layers={{stations:true,roads:false,traffic:false,projects:false}} onViewDetail={current.permissions.stations?station=>{setFocusStation(station.code);setTab('map')}:undefined}/>:<div className="bd-empty">Aucune station localisable dans cette sélection.</div>}</div></CardContent></Card>
+    {signals}
+   </div>
+  </>:<>
+   {quality}
+   <div className="grid grid-cols-1 gap-4 xl:grid-cols-3"><Card className="min-w-0 xl:col-span-2">{chartHeader('Couverture des informations de mon réseau','Une information non renseignée reste distincte d’une absence constatée.')}<CardContent><table className="bd-quality-table"><thead><tr><th>Information</th><th>Renseignées</th><th>À compléter</th><th>Couverture</th></tr></thead><tbody>{gaps.map(([key,label])=>{const count=s.mine.length-s.ownMissing[key];return <tr key={key}><td>{label.replace(' à contrôler','').replace(' à compléter','').replace(' à renseigner','').replace(' à documenter','').replace(' à rattacher','')}</td><td>{num(count)}</td><td>{num(s.ownMissing[key])}</td><td>{s.mine.length?pct(count/s.mine.length*100):'—'}</td></tr>})}</tbody></table><div className="bd-notice mt-4"><ClipboardCheck className="h-4 w-4 shrink-0"/>La complétude décrit la présence d’une information ; elle ne certifie pas sa vérification sur le terrain.</div></CardContent></Card>{signals}</div>
+  </>}
+  <p className="bd-snapshot-footer"><ShieldCheck className="mr-1 inline h-3 w-3"/>Actualisé le {stamp(current.generatedAt)} · données et personnalisations de votre enseigne · respect du périmètre Matrice. La période sélectionnée s’applique uniquement à la veille, les stations représentent l’état actuel.</p>
+ </div>
 }

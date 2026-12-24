@@ -1,5 +1,7 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
 import { NextResponse } from "next/server";
 
-export async function GET() {
+async function matrixHandleGET() {
   return NextResponse.json({ message: "Hello, world!" });
 }
+export const GET=withMatrix(matrixHandleGET)

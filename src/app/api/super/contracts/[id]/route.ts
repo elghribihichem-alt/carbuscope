@@ -1,6 +1,10 @@
+import {withPlatformSession} from '@/lib/tenant/route-errors'
 import { NextRequest, NextResponse } from "next/server"
-import { db } from "@/lib/db"
-import { logAudit, serializeContract } from "@/lib/saas-server"
+import { platformDb as db } from "@/lib/db"
+import { STATIONS_RETENUES } from "@/lib/tenant/stations-ecartees"
+import { getSessionUser } from "@/lib/auth"
+import { changeContractAccess, logPlatformChange, PlatformSetupError } from "@/lib/platform-onboarding"
+import { serializeContract } from "@/lib/saas-server"
 
 export const dynamic = "force-dynamic"
 
@@ -21,18 +25,14 @@ function fmtAuditDate(d: Date): string {
 async function stationCountOf(brandSlug: string): Promise<number> {
   const brands = await db.brand.findMany({
     where: { slug: brandSlug },
-    include: { _count: { select: { stations: true } } },
+    include: { _count: { select: { stations: STATIONS_RETENUES } } },
   })
   return brands[0]?._count.stations ?? 0
 }
 
-// PATCH /api/super/contracts/[id] — deux usages :
-//  • {status} : changement de statut (suspension en cascade des comptes
-//    utilisateurs de l'enseigne / réactivation qui les restaure) ;
-//  • {plan | monthlyFee | seats | stationQuota | renewsAt} : édition du contrat
-//    (champs optionnels, au moins un requis), journalisée en audit avec les
-//    seuls champs réellement modifiés.
-export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+// PATCH — modifie les conditions ou le statut du contrat.
+async function platformPATCH(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  const actor = (await getSessionUser())!
   const { id } = await ctx.params
   const body = await req.json().catch(() => null)
   if (!body || typeof body !== "object") {
@@ -136,58 +136,34 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
       return NextResponse.json({ contract: serializeContract(same, await stationCountOf(same.brandSlug)) })
     }
 
-    const updated = await db.saasContract.update({
-      where: { id },
-      data,
-      include: { invoices: true },
+    const updated = await db.$transaction(async tx => {
+      const tenant = await tx.brand.findUnique({ where: { slug: contract.brandSlug } })
+      if (!tenant) return null
+      const guarded = await tx.saasContract.updateMany({ where: { id, updatedAt: contract.updatedAt }, data })
+      if (!guarded.count) return null
+      const saved = await tx.saasContract.findUniqueOrThrow({ where: { id }, include: { invoices: true } })
+      const previous = Object.fromEntries(Object.keys(data).map(key => {
+        const value = contract[key as keyof typeof data]
+        return [key, value instanceof Date ? value.toISOString() : value]
+      }))
+      const next = Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value instanceof Date ? value.toISOString() : value]))
+      await logPlatformChange(tx, actor, tenant, 'UPDATE', 'SAAS_CONTRACT', id, previous, next, `Contrat ${contract.brandName} modifié : ${parts.join(", ")}`)
+      return saved
     })
-
-    await logAudit({
-      kind: "CONTRAT",
-      message: `Contrat ${contract.brandName} modifié : ${parts.join(", ")}`,
-      actor: body?.actor,
-      brandSlug: contract.brandSlug,
-    })
-
-    return NextResponse.json({
-      contract: serializeContract(updated, await stationCountOf(contract.brandSlug)),
-    })
+    if (!updated) return NextResponse.json({ error: 'Le contrat a changé ou son enseigne est introuvable.' }, { status: 409 })
+    return NextResponse.json({ contract: serializeContract(updated, await stationCountOf(updated.brandSlug)) })
   }
 
-  // ---------- 2) Changement de statut (comportement historique) ----------
-  if (!status || !VALID_STATUS.includes(status)) {
-    return NextResponse.json({ error: "Statut invalide (ESSAI | ACTIF | SUSPENDU | RESILIE)" }, { status: 400 })
+  if (!status || !VALID_STATUS.includes(status) || typeof body.expectedStatus !== 'string') {
+    return NextResponse.json({ error: 'Statut et état initial du contrat requis.' }, { status: 400 })
   }
-
-  const contract = await db.saasContract.findUnique({ where: { id } })
-  if (!contract) return NextResponse.json({ error: "Contrat introuvable" }, { status: 404 })
-
-  const updated = await db.saasContract.update({
-    where: { id },
-    data: { status },
-    include: { invoices: true },
-  })
-
-  if (status === "SUSPENDU") {
-    await db.user.updateMany({
-      where: { brandSlug: contract.brandSlug, active: true },
-      data: { active: false },
-    })
-  } else if (status === "ACTIF" && contract.status === "SUSPENDU") {
-    await db.user.updateMany({
-      where: { brandSlug: contract.brandSlug },
-      data: { active: true },
-    })
+  try {
+    const updated = await changeContractAccess(db, actor, id, status, body.expectedStatus)
+    return NextResponse.json({ contract: serializeContract(updated, await stationCountOf(updated.brandSlug)) })
+  } catch (error) {
+    if (error instanceof PlatformSetupError) return NextResponse.json({ error: error.message }, { status: error.status })
+    throw error
   }
-
-  const stationCount = await stationCountOf(contract.brandSlug)
-
-  await logAudit({
-    kind: "CONTRAT",
-    message: `Contrat « ${contract.brandName} » : ${contract.status} → ${status}`,
-    actor: body?.actor,
-    brandSlug: contract.brandSlug,
-  })
-
-  return NextResponse.json({ contract: serializeContract(updated, stationCount) })
 }
+
+export const PATCH=withPlatformSession(platformPATCH)

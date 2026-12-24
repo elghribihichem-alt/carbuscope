@@ -1,22 +1,25 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // GET /api/media/simulations/[id]/export — export TABLEUR des faces
 // sélectionnées (xlsx côté serveur) : code, ville, gouvernorat, format,
 // technologie, prix unitaire, remise, ODV, audience + onglet paramètres.
 
 import { NextRequest, NextResponse } from "next/server"
-import { json404, requireMedia } from "../../../_lib"
+import { json404, requireMediaSimulation } from "../../../_lib"
 import { db } from "@/lib/db"
 import { resolveFacesByIds } from "@/lib/media/permissions"
 
 export const dynamic = "force-dynamic"
 
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleGET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const guard = await requireMedia(req)
+  const guard = await requireMediaSimulation(req)
   if ("error" in guard) return guard.error
   const { ctx } = guard
 
   const sim = await db.mediaSimulation.findUnique({ where: { id } })
   if (!sim) return json404()
+  if (sim.params && typeof sim.params==='object' && !Array.isArray(sim.params) && sim.params.kind==='URBAN_SCENARIO_V1') return json404()
   if (ctx.role !== "SA" && sim.brandSlug !== ctx.brandSlug) return json404()
 
   const selections = (sim.selections as { faceId: string; prixUnitaire: number; remise: number }[]) ?? []
@@ -64,3 +67,5 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     },
   })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))

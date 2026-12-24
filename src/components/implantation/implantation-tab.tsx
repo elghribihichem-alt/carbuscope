@@ -1,4 +1,5 @@
 'use client'
+import {ModuleHeader} from '@/components/shell/module-page'
 
 // CarbuScope — Module A.x (T29, enrichi Task ID: 9) — onglet « Implantation » :
 // le cockpit des décisions d'implantation pour Direction Expansion / Commerciale / Admin.
@@ -10,7 +11,7 @@ import { Target } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton, TabSkeleton, ErrorState } from "@/components/shell/loading"
-import { Tabs, TabsContent } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useAppStore } from "@/store/app-store"
 import type { BrandDTO, GovernoratRow, StationDTO } from "@/lib/types"
 import { num } from "@/lib/chart"
@@ -70,31 +71,16 @@ export function ImplantationTab() {
   }
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
-      {/* En-tête de l'onglet */}
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-lg font-bold">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Target className="h-4.5 w-4.5" />
-            </span>
-            Implantation — détecter, comparer, arbitrer
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Le cockpit des décisions d&apos;implantation : zones blanches, isochrones de chalandise,
-            comparaison de marchés et risque de cannibalisation, calculés sur les données réelles du
-            réseau tunisien.
-          </p>
-        </div>
-        <Badge variant="secondary" className="gap-1 tabular-nums">
+    <div className="bb-module-page space-y-4">
+      <ModuleHeader title="Implantation" category="Détecter, comparer, arbitrer" icon={Target} description="Zones blanches, isochrones, comparaison de marchés et risque de cannibalisation." actions={<>        <Badge variant="secondary" className="gap-1 tabular-nums">
           {num(data.governorats.length)} gouvernorats · {num(data.stations.length)} stations ·{" "}
           {num(data.brands.length)} enseignes
-        </Badge>
-      </header>
+        </Badge></>}/>
 
       {/* Sous-navigation des 4 outils — T46 : portée par la sidebar verticale,
           plus de barre d'onglets horizontale ici. Radix Tabs fonctionne sans TabsList. */}
       <Tabs value={section} onValueChange={(v) => setNav("implantation", v)}>
+        <TabsList className="bb-module-tablist" aria-label="Outils d’implantation">{[["zones","Zones blanches"],["isochrones","Isochrones"],["comparateur","Comparer les territoires"],["cannibalisation","Cannibalisation"]].map(([id,label])=><TabsTrigger key={id} value={id}>{label}</TabsTrigger>)}</TabsList>
         <TabsContent value="zones" className="mt-4">
           {govStats ? (
             <ZonesBlanches result={govStats} />

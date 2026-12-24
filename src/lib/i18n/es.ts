@@ -3,6 +3,17 @@
 import type { Dict } from "./fr"
 
 export const es: Partial<Dict> = {
+  "sb.groups.saas": "Gestión del SaaS",
+  "sb.groups.platformOperations": "Operaciones y seguridad",
+  "sb.groups.platformReference": "Datos de referencia y módulos",
+  "sb.sa.reportProgramming": "Informes programados",
+  "sb.sa.missions": "Misiones y agentes",
+  "sb.sa.shadowPublication": "Shadow Market",
+  "sb.sa.stationNetwork": "Red de estaciones",
+  "sb.sa.traffic": "Tráfico vial",
+  "sb.sa.citizen": "Aplicación para conductores",
+  "sb.sa.moduleRegistry": "Módulos del SaaS",
+  "sb.sa.supervision": "Supervisión",
   // ---------- Comunes ----------
   "common.back": "Volver",
   "common.min": "min",

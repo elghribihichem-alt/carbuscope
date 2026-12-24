@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // CarbuScope — T54-B3b — GET /api/franchise/kit : kit d'implantation franchise
 // (référentiel GLOBAL de l'enseigne — 12 pièces seedées T54-A1 : JURIDIQUE 3,
 // FINANCIER 3, TECHNIQUE 3, FORMATION 3). Route STRICTEMENT ADDITIVE, GET
@@ -17,7 +19,7 @@ import { db } from "@/lib/db"
 
 export const dynamic = "force-dynamic"
 
-export async function GET() {
+async function handleGET() {
   const items = await db.franchiseKitItem.findMany({
     orderBy: [{ order: "asc" }],
   })
@@ -32,3 +34,5 @@ export async function GET() {
     })),
   })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))

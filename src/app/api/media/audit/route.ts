@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // GET /api/media/audit — journal d'audit INALTÉRABLE (SA uniquement, ajout
 // seul). Filtres : acteur, face, champ, période + pagination.
 
@@ -8,7 +10,7 @@ import { db } from "@/lib/db"
 
 export const dynamic = "force-dynamic"
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
   const { ctx } = guard
@@ -43,3 +45,5 @@ export async function GET(req: NextRequest) {
   }))
   return NextResponse.json({ entries: dto, total, page, pages: Math.ceil(total / pageSize) })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))

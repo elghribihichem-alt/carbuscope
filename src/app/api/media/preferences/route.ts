@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // GET  /api/media/preferences — préférences du membre : pondérations du score
 //      composite, colonnes favorites, branding PDF.
 // PATCH — enregistrement (upsert de sa propre ligne).
@@ -9,7 +11,7 @@ import { db } from "@/lib/db"
 
 export const dynamic = "force-dynamic"
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
   const row = await db.mediaMemberSetting.findUnique({ where: { userId: guard.ctx.user.id } })
@@ -20,7 +22,7 @@ export async function GET(req: NextRequest) {
   })
 }
 
-export async function PATCH(req: NextRequest) {
+async function handlePATCH(req: NextRequest) {
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
   const { ctx } = guard
@@ -68,3 +70,7 @@ export async function PATCH(req: NextRequest) {
   })
   return NextResponse.json({ ok: true })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))
+
+export const PATCH=withMatrix(withTenantErrors(handlePATCH))

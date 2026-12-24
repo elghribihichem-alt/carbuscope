@@ -6,6 +6,7 @@
 // plateforme hors enseigne ont été purgés.
 
 import type { Mode, Role } from "@/store/app-store"
+import { MOT_DE_PASSE_DEMO } from "./demo-password"
 
 export interface DemoAccount {
   id: string
@@ -25,7 +26,7 @@ export interface DemoAccount {
 }
 
 /** Mot de passe partagé par tous les comptes de démonstration. */
-export const DEMO_PASSWORD = "carbus2025"
+export const DEMO_PASSWORD = MOT_DE_PASSE_DEMO
 
 export const DEMO_ACCOUNTS: DemoAccount[] = [
   {
@@ -139,7 +140,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     role: "ADMIN",
     mode: "portail",
     color: "#e11d48",
-    bio: "Auto-publication du référentiel Agil : stations, services, promotions.",
+    bio: "Auto-publication du référentiel Agil : stations et services.",
   },
 ]
 

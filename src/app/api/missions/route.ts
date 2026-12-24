@@ -1,3 +1,6 @@
+import {requireLegacyMissionPilot} from '@/lib/missions-v2/legacy-access'
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { serializeMission, agentsWithStats } from "@/lib/missions"
@@ -10,7 +13,8 @@ export const dynamic = "force-dynamic"
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T.*)?$/
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
+  await requireLegacyMissionPilot()
   const sp = req.nextUrl.searchParams
   const brand = sp.get("brand")
   const agent = sp.get("agent") // id agent
@@ -22,7 +26,7 @@ export async function GET(req: NextRequest) {
 
   let agentId = agent ?? undefined
   if (agentCode) {
-    const a = await db.fieldAgent.findUnique({ where: { code: agentCode } })
+    const a = await db.fieldAgent.findFirst({ where: { code: agentCode } })
     if (!a) return NextResponse.json({ missions: [], total: 0, agents: [] }, { status: 200 })
     agentId = a.id
   }
@@ -57,7 +61,8 @@ export async function GET(req: NextRequest) {
   })
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
+  await requireLegacyMissionPilot()
   const body = await req.json().catch(() => null)
   if (!body || typeof body.title !== "string" || !body.title.trim()) {
     return NextResponse.json({ error: "Champ 'title' requis." }, { status: 400 })
@@ -80,7 +85,7 @@ export async function POST(req: NextRequest) {
   // Validation de l'agent (doit être actif)
   let agentId: string | null = null
   if (typeof body.agentId === "string" && body.agentId) {
-    const agent = await db.fieldAgent.findUnique({ where: { id: body.agentId } })
+    const agent = await db.fieldAgent.findFirst({ where: { id: body.agentId } })
     if (!agent) return NextResponse.json({ error: "Agent introuvable." }, { status: 404 })
     if (!agent.active) return NextResponse.json({ error: "Agent inactif — assignez un agent actif." }, { status: 409 })
     agentId = agent.id
@@ -128,3 +133,7 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ mission: await serializeMission(mission) }, { status: 201 })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))
+
+export const POST=withMatrix(withTenantErrors(handlePOST))

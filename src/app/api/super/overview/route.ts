@@ -1,6 +1,9 @@
+import {withPlatformSession} from '@/lib/tenant/route-errors'
 import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
+import { STATIONS_RETENUES } from "@/lib/tenant/stations-ecartees"
 import { serializeContract, serializeInvoice, serializeAudit } from "@/lib/saas-server"
+import { billingMonthKey, summarizeBilling } from "@/lib/saas-billing"
 import { effectiveStatusInDb } from "@/lib/saas-server"
 
 export const dynamic = "force-dynamic"
@@ -8,11 +11,11 @@ export const dynamic = "force-dynamic"
 // GET /api/super/overview — KPIs SaaS, renouvellements, factures et audit récents.
 // T52-R1 : réponse enrichie de façon ADDITIVE (overdueInvoices, mrrHistory) —
 // champs existants strictement inchangés pour ne casser aucun consommateur.
-export async function GET() {
+async function platformGET() {
   const now = new Date()
   const [contracts, brandCounts, users, auditRows] = await Promise.all([
     db.saasContract.findMany({ include: { invoices: true }, orderBy: { renewsAt: "asc" } }),
-    db.brand.findMany({ include: { _count: { select: { stations: true } } } }),
+    db.brand.findMany({ include: { _count: { select: { stations: STATIONS_RETENUES } } } }),
     db.user.findMany(),
     db.auditEvent.findMany({ orderBy: { createdAt: "desc" }, take: 6 }),
   ])
@@ -30,7 +33,8 @@ export async function GET() {
   const unpaid = allInvoices.filter(({ i }) => effectiveStatusInDb(i.status, i.dueAt) !== "PAYEE")
   const overdue = unpaid.filter(({ i }) => effectiveStatusInDb(i.status, i.dueAt) === "RETARD")
 
-  const mrr = active.reduce((s, c) => s + c.monthlyFee, 0)
+  const liveContracts = active.filter(c => Date.parse(c.startedAt) <= now.getTime())
+  const mrr = liveContracts.reduce((s, c) => s + c.monthlyFee, 0)
 
   const recentInvoices = await db.saasInvoice.findMany({
     include: { contract: true },
@@ -47,22 +51,14 @@ export async function GET() {
     .slice(0, 6)
     .map(({ i, c }) => serializeInvoice({ ...i, contract: c }))
 
-  // T52-R1 — historique MRR reconstruit sur les 6 derniers mois depuis les
-  // contrats ACTIF (convention du KPI « MRR ») et leurs dates de souscription.
-  // Reconstruction honnête : contrats résiliés exclus (date de sortie inconnue
-  // en base), essais et suspendus non comptés — aucun montant inventé.
-  const mrrHistory: { mois: string; mrr: number }[] = []
-  for (let k = 5; k >= 0; k--) {
-    const mois = new Date(now.getFullYear(), now.getMonth() - k, 1)
-    const finMois = new Date(mois.getFullYear(), mois.getMonth() + 1, 1)
-    mrrHistory.push({
-      mois: `${mois.getFullYear()}-${String(mois.getMonth() + 1).padStart(2, "0")}`,
-      mrr: active.reduce(
-        (s, c) => s + (new Date(c.startedAt) <= finMois ? c.monthlyFee : 0),
-        0,
-      ),
-    })
-  }
+  // Projection rétrospective au tarif actuel, à partir des seuls contrats encore actifs.
+  const billing = summarizeBilling(allInvoices.map(({ i }) => i), now)
+  const [year, month] = billing.month.split("-").map(Number)
+  const mrrHistory = Array.from({ length: 6 }, (_, index) => {
+    const mois = new Date(Date.UTC(year, month - 6 + index, 1)).toISOString().slice(0, 7)
+    return { mois, mrr: liveContracts.reduce((sum, c) =>
+      sum + (billingMonthKey(new Date(c.startedAt)) <= mois ? c.monthlyFee : 0), 0) }
+  })
 
   return NextResponse.json({
     kpis: {
@@ -84,5 +80,8 @@ export async function GET() {
     audit: auditRows.map(serializeAudit),
     overdueInvoices,
     mrrHistory,
+    billing,
   })
 }
+
+export const GET=withPlatformSession(platformGET)

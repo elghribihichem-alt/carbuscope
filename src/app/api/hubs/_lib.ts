@@ -17,6 +17,7 @@
 import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { getSessionUser } from "@/lib/auth"
+import {allows} from '@/lib/tenant/matrix-policy'
 
 /** Rôles autorisés à créer / faire évoluer les services et segments clients. */
 export const HUBS_WRITE_ROLES: ReadonlySet<string> = new Set([
@@ -28,7 +29,7 @@ export const HUBS_WRITE_ROLES: ReadonlySet<string> = new Set([
 ])
 
 export type HubSession =
-  | { ok: true; email: string; role: string }
+  | { ok: true; email: string; role: string; canWrite:boolean }
   | { ok: false; status: number; error: string }
 
 /**
@@ -44,7 +45,7 @@ export async function requireHubSession(): Promise<HubSession> {
       error: "Connexion requise — le module Mobility Hub est un espace interne enseigne.",
     }
   }
-  return { ok: true, email: session.email, role: session.role }
+  return { ok: true, email: session.email, role: session.role, canWrite:session.role==='SUPER_ADMIN'||(session.matrix?allows(session.matrix,'hubs','create')||allows(session.matrix,'hubs','update')||allows(session.matrix,'hubs','delete'):HUBS_WRITE_ROLES.has(session.role)) }
 }
 
 /* ============================== Services de hub ============================== */

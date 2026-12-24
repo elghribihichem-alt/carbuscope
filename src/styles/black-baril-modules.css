@@ -1,0 +1,61 @@
+/* Shared desktop page anatomy. Existing map workspaces, phone previews and business states keep their own layouts. */
+.bb-module-page{width:100%;min-width:0;padding:20px 28px 28px;color:var(--foreground);font-family:var(--font-geist-sans),"Segoe UI",sans-serif}
+.bb-module-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 18px;min-width:0}
+.bb-module-heading{min-width:0}.bb-module-header :is(h1,h2){display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:0;font-size:23px;line-height:1.4;font-weight:650;letter-spacing:-.035em;color:var(--bb-ink,var(--foreground))}
+.bb-module-header :is(h1,h2) small{font-size:13px;font-weight:450;letter-spacing:0;color:var(--muted-foreground)}.bb-module-heading-dot{color:var(--c-ink-muted)}.bb-module-heading-icon{height:19px;width:19px;flex-shrink:0;align-self:center;stroke-width:1.65;color:var(--primary)}
+.bb-module-header .bb-module-description{max-width:900px;margin:5px 0 0;font-size:12px;line-height:1.65;color:var(--muted-foreground)}
+.bb-module-actions,.bb-module-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.bb-module-actions{justify-content:flex-end;flex-shrink:0}.bb-module-toolbar{justify-content:space-between;margin:12px 0 16px;font-size:12px;color:var(--muted-foreground)}
+.bb-module-page>:where(.bb-module-content){min-width:0;padding-top:16px}.bb-module-page .bb-module-embedded{padding:0}.bb-module-page .bb-module-subheading{font-size:15px;line-height:1.5;font-weight:650;letter-spacing:0}
+/* One shared baseline and one orange active line, aligned with Mes stations. */
+:is(.bb-lagune .bb-module-tablist,.bb-module-page [data-slot=tabs-list]){display:flex!important;justify-content:flex-start!important;flex-wrap:nowrap!important;gap:26px!important;height:auto!important;width:100%;max-width:100%;padding:0!important;overflow-x:auto;overflow-y:hidden;background:transparent!important;border:0;border-bottom:1px solid var(--border);border-radius:0!important;scrollbar-width:thin}
+:is(.bb-lagune .bb-module-tablist,.bb-module-page [data-slot=tabs-list]) [role=tab]{position:relative;flex:0 0 auto;gap:8px;min-height:42px;height:auto;margin-bottom:-1px;padding:12px 3px 13px;border:0;border-bottom:2px solid transparent;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted-foreground);font-size:14px;line-height:1.5;font-weight:650;transition:color 160ms,border-color 160ms}
+:is(.bb-lagune .bb-module-tablist,.bb-module-page [data-slot=tabs-list]) [role=tab]:is([data-state=active],[aria-selected=true]){border-bottom-color:var(--c-ink-muted)!important;color:var(--bb-ink,var(--foreground));background:transparent!important;box-shadow:none!important}
+:is(.bb-lagune .bb-module-tablist,.bb-module-page [data-slot=tabs-list]) [role=tab]:hover{color:var(--primary)}
+:is(.bb-lagune .bb-module-tablist,.bb-module-page [data-slot=tabs-list]) [role=tab]:focus-visible{outline:2px solid var(--ring);outline-offset:-3px}
+:is(.bb-lagune .bb-module-tablist,.bb-module-page [data-slot=tabs-list]) [role=tab] svg{height:16px;width:16px;stroke-width:1.65}
+.bb-module-page [data-slot=tabs-content]{padding-top:16px;margin-top:0}.bb-module-page .bb-module-embedded [data-slot=tabs-content]{padding-top:0}
+/* Quiet panels, without changing charts, semantic status colors or controls. */
+.bb-module-page [data-slot=card]{min-width:0;gap:14px;padding-block:16px;border-radius:5px;border-color:var(--border);box-shadow:none}
+.bb-module-page :is([data-slot=card-header],[data-slot=card-content],[data-slot=card-footer]){padding-inline:16px}
+.bb-module-page [data-slot=card-title]{font-size:14px;line-height:1.5;font-weight:650}.bb-module-page [data-slot=card-description]{font-size:12px;line-height:1.65}
+.bb-module-page [data-slot=card] [data-slot=card]{box-shadow:none;background:var(--background)}
+.bb-module-page .bb-kpi-card{padding-block:0;border-color:var(--border);border-top:2px solid var(--primary);background:color-mix(in srgb,var(--primary) 4%,var(--card))}
+.bb-module-page .bb-kpi-card [data-slot=card-content]{padding:16px}.bb-module-page .bb-kpi-card[data-tone=warning]{border-top-color:var(--c-ink-muted)}.bb-module-page .bb-kpi-card[data-tone=danger]{border-top-color:var(--destructive)}.bb-module-page .bb-kpi-card[data-tone=info]{border-top-color:var(--c-ink-soft)}
+.bb-module-page .bb-module-table-section{border:0;border-radius:0;background:transparent;padding-top:8px}.bb-module-page .bb-module-table-section>[data-slot=card-content],.bb-module-page .bb-module-table-section>[data-slot=card-header]{padding-inline:0}
+.bb-module-page .bb-module-table-section [data-slot=table-container]{border-radius:0;border-inline:0}
+/* Data grids: petroleum header, subtle alternation, preserved row and inline editing states. */
+.bb-module-page table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.bb-module-page table thead th{height:40px;background:var(--c-table-entete);color:var(--c-table-entete-texte);border-bottom-color:var(--c-table-entete-filet);font-size:12px;font-weight:550;padding:9px 12px}
+.bb-module-page table thead th :is(button,svg){color:inherit}.bb-module-page table thead th button{font:inherit}
+.bb-module-page table tbody :is(td,th){padding:10px 12px;border-bottom:1px solid var(--border);line-height:1.6}
+.bb-module-page table tbody tr:nth-child(even):not([data-state=selected]):not([data-selected=true]):not([data-row-detail=true]){background:color-mix(in srgb,var(--primary) 3%,var(--background))}
+.bb-module-page table tbody tr:hover:not([data-state=selected]):not([data-selected=true]){background:color-mix(in srgb,var(--primary) 7%,var(--background))}
+.bb-module-page :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea,[data-slot=select-trigger]){max-width:100%;border-radius:4px;border-color:var(--input);box-shadow:none;font-family:inherit;font-size:12px}
+.bb-module-page :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,[data-slot=select-trigger]){min-height:34px}
+.bb-module-page textarea{line-height:1.65}.bb-module-page [data-slot=button]{min-height:32px;border-radius:4px;box-shadow:none;font-size:12px}.bb-module-page [data-slot=button][data-size=icon]{min-width:32px}
+.bb-module-page input[type=checkbox]{appearance:none;position:relative;display:inline-grid;place-content:center;width:17px;height:17px;flex-shrink:0;vertical-align:middle;cursor:pointer;border:1px solid var(--input);border-radius:50%;background:var(--background);color:var(--primary-foreground)}
+.bb-module-page input[type=checkbox]:checked{background:var(--primary);border-color:var(--primary)}.bb-module-page input[type=checkbox]:checked:after{content:"";width:7px;height:4px;border-left:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-1px) rotate(-45deg)}
+.bb-module-page input[type=checkbox]:indeterminate{background:var(--primary);border-color:var(--primary)}.bb-module-page input[type=checkbox]:indeterminate:after{content:"";width:7px;height:2px;background:currentColor}
+.bb-module-page input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}.bb-module-page :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.bb-module-page .bb-module-filters{gap:10px;padding:14px 0;border:0;border-block:1px solid var(--border);border-radius:0;background:transparent}
+.bb-module-page .bb-module-notice{padding:10px 12px;font-size:12px;line-height:1.65;border-left:2px solid var(--primary);background:color-mix(in srgb,var(--primary) 5%,transparent);border-radius:0}
+.bb-module-page .bb-module-log{border-radius:4px!important;box-shadow:none}.bb-module-page .bb-module-log summary{font-size:12px;line-height:1.6}.bb-module-page .bb-module-log pre{overflow-x:auto}
+@media(max-width:900px){.bb-module-header{align-items:flex-start;flex-wrap:wrap}.bb-module-actions{justify-content:flex-start;flex-shrink:1}.bb-module-header :is(h1,h2){font-size:21px}}
+@media(max-width:640px){.bb-module-page{padding:16px}.bb-module-header{gap:12px;margin-bottom:14px}.bb-module-header :is(h1,h2) small{font-size:12px}:is(.bb-lagune .bb-module-tablist,.bb-module-page [data-slot=tabs-list]){gap:18px!important}:is(.bb-lagune .bb-module-tablist,.bb-module-page [data-slot=tabs-list]) [role=tab]{font-size:12px;padding-block:10px}}
+@media(prefers-reduced-motion:reduce){:is(.bb-lagune .bb-module-tablist,.bb-module-page [data-slot=tabs-list]) [role=tab]{transition:none}}
+@media(forced-colors:active){.bb-module-page input[type=checkbox]{appearance:auto}}
+
+.bb-module-embedded .bb-module-header :is(h1,h2){font-size:16px}
+
+.bb-module-page.bb-module-embedded{padding:0}.bb-module-page .bb-module-data-panel{border:0;border-radius:0;background:transparent;padding:4px 0 20px}.bb-module-page .bb-module-data-panel>h2{font-size:15px;font-weight:650}.bb-module-page .bb-module-editor{border-inline-start:1px solid var(--border);padding-inline-start:20px}.bb-module-page.bb-missions .bb-module-header h1{font-size:23px}.bb-module-page.bb-missions .bb-module-header p{font-size:12px;margin-block:5px 0}.bb-module-page .bb-module-actions>div{max-width:100%;flex-wrap:wrap}
+@media(max-width:1023px){.bb-module-page .bb-module-editor{padding-inline-start:0;border-inline-start:0}}
+
+.bb-mobile-showcase{min-width:0;padding:20px 28px 28px;background:var(--background);font-family:var(--font-geist-sans),"Segoe UI",sans-serif}.bb-mobile-showcase>div{padding-inline:0}.bb-mobile-showcase>div>aside [data-slot=card]{border-radius:5px;box-shadow:none}.bb-mobile-showcase>div>aside h2{font-size:23px;font-weight:650}.bb-mobile-showcase>div>aside [data-slot=badge]{border-radius:4px}
+@media(max-width:640px){.bb-mobile-showcase{padding:16px}}
+
+.bb-dashboard-map>[data-slot=card-content]{display:flex;flex:1;min-height:0}.bb-dashboard-map-canvas{flex:1;min-width:0;min-height:340px;height:auto!important}
+
+.bb-module-page .bb-data-views>div:has(>[data-slot=table-container]){border:0;border-radius:0}.bb-module-page [data-slot=card]:has(>[data-slot=card-content]>.bb-data-views){border:0;border-radius:0;background:transparent}.bb-module-page [data-slot=card]:has(>[data-slot=card-content]>.bb-data-views)>:is([data-slot=card-header],[data-slot=card-content]){padding-inline:0}
+
+/* Console d'administration : le violet et l'indigo de Tailwind ne font pas partie de la charte, ils passent au neutre. */
+.bb-platform-page{--color-purple-50:var(--a-sl-50);--color-purple-100:var(--a-sl-100);--color-purple-200:var(--a-sl-200);--color-purple-300:var(--a-sl-300);--color-purple-400:var(--a-sl-400);--color-purple-500:var(--a-sl-500);--color-purple-600:var(--a-sl-600);--color-purple-700:var(--a-sl-700);--color-purple-800:var(--a-sl-800);--color-purple-900:var(--a-sl-900);--color-purple-950:var(--a-sl-950);--color-indigo-50:var(--a-sl-50);--color-indigo-100:var(--a-sl-100);--color-indigo-200:var(--a-sl-200);--color-indigo-300:var(--a-sl-300);--color-indigo-400:var(--a-sl-400);--color-indigo-500:var(--a-sl-500);--color-indigo-600:var(--a-sl-600);--color-indigo-700:var(--a-sl-700);--color-indigo-800:var(--a-sl-800);--color-indigo-900:var(--a-sl-900);--color-indigo-950:var(--a-sl-950);}

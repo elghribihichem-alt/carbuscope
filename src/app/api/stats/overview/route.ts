@@ -1,14 +1,16 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
+import { STATIONS_RETENUES } from "@/lib/tenant/stations-ecartees"
 
 export const dynamic = "force-dynamic"
 
-export async function GET(req: NextRequest) {
+async function matrixHandleGET(req: NextRequest) {
   const brand = req.nextUrl.searchParams.get("brand") ?? "agil"
 
   const [totalNational, brandRow, myActive, myRenovation, myLowTraffic, alerts] = await Promise.all([
     db.station.count(),
-    db.brand.findUnique({ where: { slug: brand }, include: { _count: { select: { stations: true } } } }),
+    db.brand.findUnique({ where: { slug: brand }, include: { _count: { select: { stations: STATIONS_RETENUES } } } }),
     db.station.findMany({
       where: { brand: { slug: brand }, status: "ACTIVE" },
       select: { traffic: true },
@@ -52,3 +54,5 @@ export async function GET(req: NextRequest) {
     alertsFeed,
   })
 }
+
+export const GET=withMatrix(matrixHandleGET)

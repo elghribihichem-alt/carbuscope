@@ -3,6 +3,17 @@
 import type { Dict } from "./fr"
 
 export const ar: Partial<Dict> = {
+  "sb.groups.saas": "إدارة المنصة",
+  "sb.groups.platformOperations": "التشغيل والأمان",
+  "sb.groups.platformReference": "البيانات المرجعية والوحدات",
+  "sb.sa.reportProgramming": "التقارير المجدولة",
+  "sb.sa.missions": "المهام والأعوان",
+  "sb.sa.shadowPublication": "Shadow Market",
+  "sb.sa.stationNetwork": "شبكة المحطات",
+  "sb.sa.traffic": "حركة المرور",
+  "sb.sa.citizen": "تطبيق السائق",
+  "sb.sa.moduleRegistry": "وحدات المنصة",
+  "sb.sa.supervision": "المراقبة",
   "sb.media.title": "الإعلام واللوحات الحضرية",
   "sb.sa.media": "الإعلام (المرجع)",
   // ---------- عام ----------
@@ -405,6 +416,8 @@ export const ar: Partial<Dict> = {
   "chrome.themeAria": "تغيير السمة",
   "chrome.themeLabel": "سمة الواجهة",
   "chrome.themeCorporate": "Corporate",
+  "chrome.themeRiviera": "ريفييرا",
+  "chrome.themeRivieraHint": "فيروزي · مرجاني · زعفراني",
   "chrome.themeCorporateHint": "أزرق مؤسسي",
   "chrome.themeClair": "Clair",
   "chrome.themeClairHint": "أبيض · تركيز أخضر",
@@ -446,6 +459,7 @@ export const ar: Partial<Dict> = {
   "rm.tabs.implantation": "التوسع",
   "rm.tabs.prices": "الأسعار والهوامش",
   "rm.tabs.veille": "المراقبة",
+  "rm.tabs.traffic": "حركة المرور",
   "rm.tabs.reports": "التقارير",
   "rm.tabs.demographie": "التركيبة السكانية",
   "rm.tabs.settings": "الإعدادات",

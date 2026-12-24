@@ -1,0 +1,25 @@
+/* Administration › Noms des lieux (référentiel territorial, lot R2). Design neutre, accent sarcelle. */
+.bb-lieux{min-width:0}
+.bb-lieux-alerte{padding:12px;border:1px solid var(--c-ink-soft,#0f7d8c);border-radius:8px;font-size:13px}
+.bb-lieux-outils{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bb-lieux-outils input[type=search],.bb-lieux-outils select{border:1px solid var(--border);background:var(--background);color:var(--foreground);border-radius:7px;padding:8px 10px;font-size:13px;min-width:0}
+.bb-lieux-outils input[type=search]{flex:1 1 260px}
+.bb-lieux-case{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.bb-lieux-case input{accent-color:var(--c-ink-soft,#0f7d8c);width:16px;height:16px}
+.bb-lieux-table{overflow:auto;max-height:calc(100vh - 300px);border:1px solid var(--border);border-radius:8px}
+.bb-lieux-table table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+.bb-lieux-table th{position:sticky;top:0;z-index:1;background:var(--c-table-entete,#f3f3f3);color:var(--c-table-entete-texte,inherit);padding:10px;font-weight:600}
+.bb-lieux-table td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.bb-lieux-table td small{display:block;font-size:11px;color:var(--muted-foreground)}
+.bb-lieux-table tr[data-niveau=GOUVERNORAT] td{background:color-mix(in srgb,var(--c-ink-soft,#0f7d8c) 6%,transparent)}
+.bb-lieux-table tr[data-niveau=GOUVERNORAT] .bb-lieux-nom{font-weight:650}
+.bb-lieux-table tr[data-niveau=DELEGATION] td:first-child{padding-left:26px}
+.bb-lieux-saisie{width:100%;min-width:160px;border:1px solid var(--border);background:var(--background);color:var(--foreground);border-radius:6px;padding:6px 8px;font-size:13px}
+.bb-lieux-saisie:focus-visible{outline:2px solid var(--c-ink-soft,#0f7d8c);outline-offset:1px}
+.bb-lieux-actions{white-space:nowrap;text-align:right;width:1%}
+
+/* Choix d'un lieu (gouvernorat puis délégation), composant commun ChoixLieu — lot R4a */
+.bb-choix-lieu { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; }
+.bb-choix-lieu label { display: grid; gap: .3rem; font-size: .85rem; font-weight: 500; }
+.bb-choix-lieu select { height: 2.25rem; border: 1px solid hsl(var(--border)); border-radius: .375rem; padding: 0 .5rem; background: hsl(var(--background)); font-weight: 400; }
+.bb-choix-lieu select:focus-visible { outline: 2px solid #0f7d8c; outline-offset: 1px; }

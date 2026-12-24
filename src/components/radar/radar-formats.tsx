@@ -39,6 +39,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Skeleton } from "@/components/shell/loading"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { num } from "@/lib/chart"
+import { useNomLieu } from "@/components/territoire/lieux"
 import { cn } from "@/lib/utils"
 import { useAppStore } from "@/store/app-store"
 import {
@@ -169,6 +170,7 @@ function FormatCard({
   gouvernorat: string
   onSimulate: (gouvernorat: string, formatId: string) => void
 }) {
+  const lieu = useNomLieu()
   const f = reco.format
   const Icon = FORMAT_ICONS[f.iconKey]
   const charges = simDefaultsFor(f.id).charges
@@ -197,7 +199,7 @@ function FormatCard({
         {/* Adéquation */}
         <div>
           <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            Adéquation au profil {gouvernorat}
+            Adéquation au profil {lieu.gouv(gouvernorat)}
           </p>
           <AdequacyGauge value={reco.adequation} />
         </div>
@@ -287,6 +289,7 @@ function CompareSheet({
   gouvernorat: string
   recos: FormatRecommendation[]
 }) {
+  const lieu = useNomLieu()
   // Colonnes triées par adéquation décroissante (recommandé d'abord).
   const cols = [...recos].sort((a, b) => b.adequation - a.adequation)
 
@@ -377,11 +380,11 @@ function CompareSheet({
       <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
         <SheetHeader className="border-b bg-gradient-to-br from-emerald-50/70 to-amber-50/60 p-4 dark:from-emerald-950/25 dark:to-amber-950/20 sm:p-6">
           <SheetDescription className="sr-only">
-            Comparateur des cinq formats de station pour le gouvernorat {gouvernorat}
+            Comparateur des cinq formats de station pour le gouvernorat {lieu.gouv(gouvernorat)}
           </SheetDescription>
           <SheetTitle className="flex min-w-0 items-center gap-2 text-base">
             <GitCompareArrows className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
-            Comparateur des formats — {gouvernorat}
+            Comparateur des formats — {lieu.gouv(gouvernorat)}
           </SheetTitle>
           <p className="text-xs text-muted-foreground">
             Colonnes triées par adéquation décroissante au profil du gouvernorat. Valeurs
@@ -427,6 +430,7 @@ function CompareSheet({
 /* ============================== Volet ============================== */
 
 export function RadarFormats() {
+  const lieu = useNomLieu()
   const setNav = useAppStore(s => s.setNav)
 
   const [data, setData] = useState<ScoringResponse | null>(null)
@@ -546,7 +550,7 @@ export function RadarFormats() {
                 {govs.map(g => (
                   <SelectItem key={g.name} value={g.name}>
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate">{g.name}</span>
+                      <span className="truncate">{lieu.gouv(g.name)}</span>
                       <span className="text-[10px] text-muted-foreground tabular-nums">
                         n°{g.rank} · {fmt1(g.score)}/100
                       </span>
@@ -572,7 +576,7 @@ export function RadarFormats() {
         <CardContent className="space-y-3 p-4 sm:p-6">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Radar className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-            <h2 className="text-sm font-bold">Profil — {current.name}</h2>
+            <h2 className="text-sm font-bold">Profil — {lieu.gouv(current.name)}</h2>
             <Badge variant="secondary" className="text-[11px]">
               {REGION_LABELS[current.region]}
             </Badge>

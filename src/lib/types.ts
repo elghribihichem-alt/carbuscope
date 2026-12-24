@@ -15,9 +15,13 @@ export type ServiceDTO = {
   icon: string
 }
 
-export type StationStatus = "ACTIVE" | "RENOVATION" | "PROJECT" | "CLOSED"
+export type StationStatus = "ACTIVE" | "RENOVATION" | "PROJECT" | "CLOSED" | "UNKNOWN" | "BRAND_CHANGE"
 
 export type StationDTO = {
+  source?: import('./station-source').StationSource
+  roadLinks?: import('./station-roads').StationRoadLink[]
+  editVersion?: string
+  classification?: import('./station-classification').StationClassification | null
   id: string
   code: string
   name: string
@@ -27,6 +31,14 @@ export type StationDTO = {
   brandColor: string
   gouvernorat: string
   delegation: string
+  /** Codes officiels posés par la position (référentiel administratif). Absents : on retombe sur les noms. */
+  governorateCode?: string | null
+  delegationCode?: string | null
+  /** Noms affichés pour l'enseigne connectée (référentiel territorial, lot R4c) ; absents : gouvernorat et delegation. */
+  gouvernoratNom?: string
+  delegationNom?: string | null
+  /** Contrôle territorial : CONCORDANT, NOM_DIFFERENT, HORS_TERRITOIRE, POSITION_PAR_DEFAUT, POSITION_A_VERIFIER. */
+  territoryCheck?: string | null
   address: string
   lat: number
   lng: number
@@ -67,6 +79,8 @@ export type HistoryDTO = {
 }
 
 export type StationDetail = {
+  reviewsVisibility?: 'FULL' | 'AGGREGATED'
+  district?: string | null
   station: StationDTO
   reviews: ReviewDTO[]
   history: HistoryDTO[]
@@ -175,10 +189,14 @@ export type RoadDTO = {
   id: string
   code: string
   name: string
-  type: "AUTOROUTE" | "RN" | "GP" | string
-  tmj: number
-  heavyVehiclePct: number
-  segments: [number, number][]
+  type: "AUTOROUTE" | "RN" | "RR" | "RL" | string
+  /** null : aucun comptage sourcé (jamais de valeur inventée). */
+  tmj: number | null
+  heavyVehiclePct: number | null
+  /** Tronçons distincts (MultiLineString) : ne jamais les relier entre eux. */
+  lignes: [number, number][][]
+  famille: string | null
+  source: string | null
 }
 
 export type ProjectDTO = {
@@ -250,10 +268,12 @@ export type PortalStats = {
 // ---------- Libellés / helpers d'affichage ----------
 
 export const STATUS_LABELS: Record<string, string> = {
+  UNKNOWN: "État non renseigné",
   ACTIVE: "Active",
   RENOVATION: "En rénovation",
   PROJECT: "En projet",
   CLOSED: "Fermée",
+  BRAND_CHANGE: "Changement d’enseigne",
 }
 
 export const ALERT_TYPE_LABELS: Record<string, string> = {
@@ -278,6 +298,31 @@ export const MOVEMENT_TYPE_LABELS: Record<string, string> = {
 }
 
 export const SERVICE_LABELS: Record<string, string> = {
+  restauration: "Restauration",
+  boulangerie: "Boulangerie",
+  lavage_jet: "Lavage au jet",
+  mecanicien: "Mécanicien",
+  lubrifiants: "Lubrifiants",
+  gaz_bouteille: "Gaz en bouteille",
+  gpl: "GPL",
+  toilettes_gratuites: "Toilettes gratuites",
+  eau: "Eau",
+  parking: "Parking",
+  paiement_cb: "Paiement par carte bancaire",
+  carte_carburant: "Carte carburant",
+  paiement_mobile: "Paiement mobile",
+  paiement_pompe: "Paiement à la pompe",
+  wifi: "Wi-Fi",
+  assistance_pmr: "Assistance PMR",
+  parking_pmr: "Parking PMR",
+  espace_bebe: "Espace bébé",
+  aire_jeux: "Aire de jeux",
+  service_complet: "Service complet",
+  personnel_present: "Personnel présent",
+  telephonie: "Téléphonie",
+  restaurant: "Restaurant",
+  pneumatique: "Pneumatique",
+  diagnostic: "Diagnostic automobile",
   boutique: "Boutique",
   gonflage: "Gonflage (air/eau)",
   toilettes: "Toilettes",
@@ -364,6 +409,8 @@ export type ReputationStats = {
     }[]
   }
   market: {
+    anonymized?: boolean
+    label?: string
     avgRating: number
     reviewsCount: number
     responseRate: number
@@ -678,6 +725,11 @@ export type VisitReportInput = {
 
 /** Utilisateur connecté (cookie de session signé httpOnly, TTL 12 h). */
 export interface SessionUser {
+  platformMfa?: boolean
+  platformCanWrite?: boolean
+  matrix?: import('./tenant/matrix-policy').MatrixAccess | null
+  /** Identifiant stable du tenant (Brand.id), fourni par la session serveur. */
+  tenantId: string | null
   id: string
   email: string
   name: string
@@ -996,7 +1048,7 @@ export type ShadowRoadStatDTO = {
   code: string
   name: string
   type: string
-  tmj: number
+  tmj: number | null
   points: number
   lossTnd: number
 }

@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import {
-  Ban, Building2, CheckCircle2, Download, Loader2, LogIn, Info, KeyRound,
+  Ban, Building2, CheckCircle2, Download, Loader2, KeyRound,
   RefreshCw, Search, ShieldCheck, Users, X,
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -19,12 +19,12 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { DataViews, type DataViewColumn } from "@/components/ui/data-views"
 import { useAppStore, ROLE_LABELS } from "@/store/app-store"
-import { applySession } from "@/components/auth/user-menu"
+import { SA_ROLE_META } from "@/lib/sa-types"
 import type { SaasUserDTO } from "@/lib/saas"
 import { timeAgo } from "./sa-shared"
 import { SaConfirmDialog } from "./sa-confirm-dialog"
 
-type Row = SaasUserDTO & { brandName: string; brandColor: string; contractStatus: string | null }
+type Row = SaasUserDTO & { brandName: string; brandColor: string; contractStatus: string | null; isOwner: boolean; pendingActivation: boolean }
 
 const initials = (name: string) =>
   name.split(" ").filter(Boolean).slice(0, 2).map(p => p[0]!.toUpperCase()).join("")
@@ -59,9 +59,12 @@ function todayStamp(): string {
   return new Date().toISOString().slice(0, 10)
 }
 
+/** Nom d'un rôle, y compris celui de la plateforme, absent des rôles d'enseigne. */
+const nomRole = (role: string) => ROLE_LABELS[role as keyof typeof ROLE_LABELS] ?? SA_ROLE_META[role] ?? role
+
 export function SaUsers() {
   const session = useAppStore(s => s.session)
-  const actor = session?.email ?? "system"
+  const platformCanWrite = session?.platformCanWrite ?? session?.platformMfa
   const [users, setUsers] = useState<Row[] | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -108,7 +111,7 @@ export function SaUsers() {
     for (const u of users) counts.set(u.role, (counts.get(u.role) ?? 0) + 1)
     return [...counts.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"))
-      .map(([role, count]) => ({ role, count, label: ROLE_LABELS[role as keyof typeof ROLE_LABELS] ?? role }))
+      .map(([role, count]) => ({ role, count, label: nomRole(role) }))
   }, [users])
 
   const needle = norm(search.trim())
@@ -129,7 +132,7 @@ export function SaUsers() {
         u.name,
         u.email,
         u.brandName,
-        ROLE_LABELS[u.role as keyof typeof ROLE_LABELS] ?? u.role,
+        nomRole(u.role),
         u.active ? "Actif" : "Suspendu",
         u.totpEnabled ? "Activée" : "—",
         u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString("fr-FR") : "jamais",
@@ -142,7 +145,7 @@ export function SaUsers() {
     const filename = `carbuscope-utilisateurs-${scopeParts.join("-")}-${todayStamp()}.csv`
     downloadCsv(filename, lines.join("\r\n"))
     toast.success(`Export CSV téléchargé (${rows.length} compte(s))`, {
-      description: `${filename} — filtre ${roleFilter !== "TOUS" ? (ROLE_LABELS[roleFilter as keyof typeof ROLE_LABELS] ?? roleFilter).toLowerCase() : "tous rôles"}${needle !== "" ? ` · recherche « ${search.trim()} »` : ""}.`,
+      description: `${filename} — filtre ${roleFilter !== "TOUS" ? nomRole(roleFilter).toLowerCase() : "tous rôles"}${needle !== "" ? ` · recherche « ${search.trim()} »` : ""}.`,
     })
   }
 
@@ -152,7 +155,7 @@ export function SaUsers() {
       const r = await fetch(`/api/super/users/${u.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ active: !u.active, actor }),
+        body: JSON.stringify({ active: !u.active }),
       })
       if (!r.ok) throw new Error()
       toast.success(`Compte « ${u.name} » ${u.active ? "suspendu" : "réactivé"}`, {
@@ -161,50 +164,6 @@ export function SaUsers() {
       await reload()
     } catch {
       toast.error("Échec de la mise à jour du compte.")
-    } finally {
-      setBusyId(null)
-    }
-  }
-
-  /** Impersonation V7 : journalise puis ouvre une VRAIE session serveur du
-   * compte ciblé (mot de passe démo public). Un compte avec 2FA active refuse
-   * la prise de main — comportement de sécurité attendu. */
-  async function impersonate(u: Row) {
-    if (busyId) return
-    setBusyId(u.id)
-    try {
-      await fetch("/api/super/audit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          kind: "IMPERSONATION",
-          message: `Prise de main sur « ${u.name} » (${u.email}) pour diagnostic`,
-          actor,
-          brandSlug: u.brandSlug,
-        }),
-      })
-    } catch { /* l'audit ne doit pas bloquer la prise de main */ }
-    try {
-      const r = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: u.email, password: "carbuscope" }),
-      })
-      const body = (await r.json().catch(() => ({}))) as { user?: import("@/lib/types").SessionUser; twoFactor?: boolean; error?: string }
-      if (r.status === 200 && body.user) {
-        applySession(body.user, false)
-        toast.info(`Prise de main : ${u.name}`, {
-          description: "Session serveur ouverte avec ce compte — déconnectez-vous ou reprenez la main depuis la Super Administration.",
-        })
-      } else if (body.twoFactor) {
-        toast.error("Prise de main refusée", {
-          description: "La 2FA est active sur ce compte — elle doit être saisie depuis l'écran de connexion.",
-        })
-      } else {
-        toast.error("Prise de main impossible", { description: body.error ?? `HTTP ${r.status}` })
-      }
-    } catch {
-      toast.error("Échec de la prise de main.")
     } finally {
       setBusyId(null)
     }
@@ -278,7 +237,7 @@ export function SaUsers() {
       header: "Rôle",
       render: u => (
         <Badge variant="secondary" className="text-[10px] font-medium">
-          {ROLE_LABELS[u.role as keyof typeof ROLE_LABELS] ?? u.role}
+          {nomRole(u.role)}
         </Badge>
       ),
       sortValue: u => u.role,
@@ -304,7 +263,7 @@ export function SaUsers() {
               ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400"
               : "border-zinc-300 bg-zinc-100 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
           }`}>
-            {u.active ? "Actif" : "Suspendu"}
+            {u.pendingActivation ? "Invitation en attente" : u.active ? "Actif" : "Suspendu"}
           </Badge>
           {u.totpEnabled && (
             <Badge variant="outline" className="gap-1 border-teal-300 bg-teal-50 text-[10px] text-teal-700 dark:border-teal-700 dark:bg-teal-950 dark:text-teal-300">
@@ -326,14 +285,7 @@ export function SaUsers() {
         }
         return (
           <div className="flex items-center justify-center gap-1.5">
-            {u.active && (
-              <Button variant="outline" size="sm" className="h-7 gap-1 border-teal-300 px-2 text-xs text-teal-700 hover:bg-teal-50 dark:border-teal-700 dark:text-teal-400 dark:hover:bg-teal-950"
-                onClick={() => impersonate(u)} aria-label={`Prendre la main sur ${u.name}`}
-                title="Prendre la main (session du compte, action journalisée)">
-                <LogIn className="h-3.5 w-3.5" aria-hidden /> Prendre la main
-              </Button>
-            )}
-            {u.active && u.totpEnabled && (
+            {platformCanWrite && u.role !== "SUPER_ADMIN" && u.active && u.totpEnabled && (
               <Button variant="outline" size="sm" className="h-7 gap-1 border-violet-300 px-2 text-xs text-violet-700 hover:bg-violet-50 dark:border-violet-700 dark:text-violet-300 dark:hover:bg-violet-950"
                 onClick={() => resetTotp(u)} aria-label={`Réinitialiser la 2FA de ${u.name}`}
                 title="Réinitialiser la 2FA (téléphone perdu — secret TOTP supprimé, action journalisée)">
@@ -345,6 +297,7 @@ export function SaUsers() {
                 ? "border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-950"
                 : "border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950"
             }`}
+              disabled={!platformCanWrite || u.role === "SUPER_ADMIN" || u.isOwner || u.pendingActivation}
               onClick={() => (u.active ? setPendingSuspend(u) : void toggleActive(u))}
               aria-label={u.active ? `Suspendre ${u.name}` : `Réactiver ${u.name}`}>
               {u.active ? <Ban className="h-3.5 w-3.5" aria-hidden /> : <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />}
@@ -354,7 +307,7 @@ export function SaUsers() {
         )
       },
     },
-  ], [busyId, impersonate, toggleActive, resetTotp])
+  ], [busyId, toggleActive, resetTotp, platformCanWrite])
 
   if (error) {
     return <Card><CardContent className="p-6 text-sm text-destructive">{error}</CardContent></Card>
@@ -403,18 +356,6 @@ export function SaUsers() {
           </CardContent>
         </Card>
       )}
-
-      <Card className="border-teal-300 dark:border-teal-800">
-        <CardContent className="flex items-start gap-2.5 p-3.5 text-sm">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-teal-700 dark:text-teal-400" aria-hidden />
-          <p>
-            <span className="font-semibold">Prise de main (impersonation) :</span> le bouton
-            « Prendre la main » ouvre la session du compte sélectionné pour diagnostiquer un
-            problème signalé. L&apos;action est journalisée dans le journal d&apos;audit et le retour au
-            super-admin se fait depuis le menu du compte (en haut à droite).
-          </p>
-        </CardContent>
-      </Card>
 
       {/* ---- Recherche + filtres par rôle (T52-R3) ---- */}
       <Card>
@@ -516,15 +457,9 @@ export function SaUsers() {
               </Badge>
             </div>
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>{u.brandName} · {ROLE_LABELS[u.role as keyof typeof ROLE_LABELS] ?? u.role}</span>
+              <span>{u.brandName} · {nomRole(u.role)}</span>
               <span>{u.lastLoginAt ? timeAgo(u.lastLoginAt) : "jamais connecté"}</span>
             </div>
-            {u.personaId && u.active && (
-              <Button variant="outline" size="sm" className="w-full gap-1 border-teal-300 text-xs text-teal-700 hover:bg-teal-50 dark:border-teal-700 dark:text-teal-400 dark:hover:bg-teal-950"
-                onClick={() => impersonate(u)}>
-                <LogIn className="h-3.5 w-3.5" aria-hidden /> Prendre la main
-              </Button>
-            )}
           </div>
         )}
         cardColumns={2}
@@ -560,7 +495,7 @@ export function SaUsers() {
         title="Suspendre ce compte ?"
         description={
           pendingSuspend
-            ? `« ${pendingSuspend.name} » (${pendingSuspend.email}) ne pourra plus se connecter à CarbuScope — ni à son espace enseigne, ni à l'application mobile. La suspension est réversible (« Réactiver ») et l'action est journalisée.`
+            ? `« ${pendingSuspend.name} » (${pendingSuspend.email}) ne pourra plus se connecter à BLACK BARIL — ni à son espace enseigne, ni à l'application mobile. La suspension est réversible (« Réactiver ») et l'action est journalisée.`
             : ""
         }
         confirmLabel="Suspendre le compte"
@@ -573,7 +508,7 @@ export function SaUsers() {
             </p>
             <p className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">Rôle</span>
-              <span className="font-medium">{ROLE_LABELS[pendingSuspend.role as keyof typeof ROLE_LABELS] ?? pendingSuspend.role}</span>
+              <span className="font-medium">{nomRole(pendingSuspend.role)}</span>
             </p>
             <p className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">Dernier accès</span>

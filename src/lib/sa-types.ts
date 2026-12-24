@@ -451,8 +451,7 @@ export function pastille(meta: Record<string, Pastille>, key: string): Pastille 
 }
 
 /** Badges compacts de module d'audit (teintes SA — aucun bleu/indigo).
- *  Mêmes classes que le MODULE_BADGE local historique de sa-comptes.tsx,
- *  exposé ici pour tous les consommateurs — AGENT_IA (E-1) en violet. */
+ *  Partagés par les écrans d'audit. */
 export const MODULE_BADGE: Record<string, string> = {
   CLIENTS: "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400",
   FACTURATION: "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-400",

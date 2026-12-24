@@ -1,22 +1,25 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // POST /api/media/simulations/[id]/share — LIEN PARTAGEABLE SIGNÉ, lecture
 // seule, valable 30 jours. Le lien mène au rapport PDF hébergé. Envoi par
 // email (mailto) et WhatsApp via wa.me côté client — AUCUNE API Business.
 
 import { NextRequest, NextResponse } from "next/server"
 import { randomBytes } from "crypto"
-import { json404, json403, logMediaAudit, requireMedia } from "../../../_lib"
+import { json404, json403, logMediaAudit, requireMediaSimulation } from "../../../_lib"
 import { db } from "@/lib/db"
 
 export const dynamic = "force-dynamic"
 
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePOST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const guard = await requireMedia(req)
+  const guard = await requireMediaSimulation(req)
   if ("error" in guard) return guard.error
   const { ctx } = guard
 
   const sim = await db.mediaSimulation.findUnique({ where: { id } })
   if (!sim) return json404()
+  if (sim.params && typeof sim.params==='object' && !Array.isArray(sim.params) && sim.params.kind==='URBAN_SCENARIO_V1') return json404()
   if (ctx.role !== "SA" && sim.brandSlug !== ctx.brandSlug) return json404()
   if (!sim.results) return json403("Aucun résultat — lancez d'abord la simulation.")
 
@@ -32,3 +35,5 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   })
   return NextResponse.json({ url, expiresAt: expiresAt.toISOString() })
 }
+
+export const POST=withMatrix(withTenantErrors(handlePOST))

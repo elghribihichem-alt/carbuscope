@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // POST /api/media/faces/bulk — édition EN MASSE : après sélection de lignes,
 // l'utilisateur choisit un champ, saisit une valeur, PRÉVISUALISE les
 // changements (preview: true → anciennes valeurs retournées, rien n'est
@@ -7,11 +9,13 @@ import { NextRequest, NextResponse } from "next/server"
 import { requireMedia, json400, json403, logMediaAudit, capsOf } from "../../_lib"
 import { resolveFaceAccess } from "@/lib/media/permissions"
 import { FIELD_BY_KEY } from "@/lib/media/shared"
+import {applyMediaValues} from "@/lib/tenant/media"
+import {writeCatalogValues,type Values} from "@/lib/tenant/catalog"
 import { db } from "@/lib/db"
 
 export const dynamic = "force-dynamic"
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
   const { ctx } = guard
@@ -63,7 +67,7 @@ export async function POST(req: NextRequest) {
     const access = await resolveFaceAccess(ctx, face as never, face.panel.lat, face.panel.lng, face.panel.governorat)
     if (access !== "FULL") continue // écartée silencieusement — invisible/interdite
     const withField = await db.mediaFace.findUnique({ where: { id }, select: { id: true, code: true, [body.field]: true } }) as Record<string, unknown> | null
-    rows.push({ id: face.id, code: face.code, oldValue: withField?.[body.field] ?? null, face })
+    rows.push({ id: face.id, code: face.code, oldValue: withField?(await applyMediaValues(ctx.user,[withField as {id:string}]))[0][body.field as "id"]??null:null, face })
   }
   if (rows.length === 0) return json403("Aucune face éditable dans la sélection.")
 
@@ -76,7 +80,8 @@ export async function POST(req: NextRequest) {
   }
 
   for (const r of rows) {
-    await db.mediaFace.update({ where: { id: r.id }, data: { [body.field!]: typed } as never })
+    if(ctx.role==='SA')await db.mediaFace.update({ where: { id: r.id }, data: { [body.field!]: typed } as never })
+    else await writeCatalogValues(ctx.user,'MEDIA_FACE',r.id,{[body.field!]:typed},{[body.field!]:r.oldValue} as Values)
     await logMediaAudit(ctx, req, {
       action: "EDIT", entityType: "FACE", entityId: r.id, entityLabel: r.code,
       field: def.label,
@@ -86,3 +91,5 @@ export async function POST(req: NextRequest) {
   }
   return NextResponse.json({ ok: true, updated: rows.length })
 }
+
+export const POST=withMatrix(withTenantErrors(handlePOST))

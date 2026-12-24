@@ -1,0 +1,35 @@
+{
+  "retrieved": "2026-10-18",
+  "sources": [
+    {
+      "brand": "agil",
+      "file": "agil.jpg",
+      "url": "https://www.agilenergy.com.tn/fr/images/logoagilenergy.jpg",
+      "bytes": 6740
+    },
+    {
+      "brand": "shell",
+      "file": "shell.svg",
+      "url": "https://www.shell.tn/etc.clientlibs/amidala/clientlibs/theme-base/resources/favicon/favicon.svg",
+      "bytes": 1957
+    },
+    {
+      "brand": "ola",
+      "file": "ola.png",
+      "url": "https://framerusercontent.com/images/lY3jRHeAFEaBph36AT7B998HMVI.png?scale-down-to=512",
+      "bytes": 18484
+    },
+    {
+      "brand": "staroil",
+      "file": "staroil.svg",
+      "url": "https://staroil.com.tn/wp-content/uploads/2024/04/Logo-Staroil-horizontal-1.svg",
+      "bytes": 5608
+    },
+    {
+      "brand": "totalenergies",
+      "file": "totalenergies.svg",
+      "url": "https://services.totalenergies.tn/themes/custom/butterfly_theme/logo.svg",
+      "bytes": 112178
+    }
+  ]
+}

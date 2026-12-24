@@ -240,7 +240,7 @@ export function SaDemographieParametrage({ access, actor, onChanged }: {
                         <div className="flex items-center gap-2.5">
                           <span
                             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
-                            style={{ backgroundColor: u.brandColor ?? "#57534e" }}
+                            style={{ backgroundColor: u.brandColor ?? "var(--c-ink-muted)" }}
                             aria-hidden
                           >
                             {u.name.split(" ").map(x => x[0]).slice(0, 2).join("")}

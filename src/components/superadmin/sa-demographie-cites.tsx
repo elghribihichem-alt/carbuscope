@@ -214,7 +214,7 @@ export function SaDemographieCites({ cites, actor, onRefresh }: {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
             { label: "Cités référencées", value: fmtInt(rows.length) },
-            { label: "Délégations couvertes", value: `${stats.coveredDelegs} / 277` },
+            { label: "Délégations couvertes", value: fmtInt(stats.coveredDelegs) },
             { label: "Gouvernorats couverts", value: `${governorats.length} / 24` },
             { label: "Parc cumulé (cités)", value: `${fmtInt(stats.parc)} véh.` },
           ].map(s => (

@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // CarbuScope — T54-B3a — /api/radar/simulations : scénarios de rentabilité du
 // module Opportunity Radar, persistés dans SavedCalculation (type
 // « radar-simulation »). Route STRICTEMENT ADDITIVE (aucune route existante
@@ -47,7 +49,7 @@ const serialize = (c: {
 
 /* ----------------------------- GET : liste ----------------------------- */
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const limitRaw = Number(req.nextUrl.searchParams.get("limit") ?? 50)
   const limit = Number.isFinite(limitRaw) ? Math.min(100, Math.max(1, limitRaw)) : 50
   const rows = await db.savedCalculation.findMany({
@@ -73,7 +75,7 @@ export async function GET(req: NextRequest) {
 
 /* ----------------------------- POST : création ----------------------------- */
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const session = await requireSessionOr401()
   if (!session.ok) {
     return NextResponse.json(
@@ -139,7 +141,7 @@ export async function POST(req: NextRequest) {
 
 /* ----------------------------- DELETE : suppression ----------------------------- */
 
-export async function DELETE(req: NextRequest) {
+async function handleDELETE(req: NextRequest) {
   const session = await requireSessionOr401()
   if (!session.ok) {
     return NextResponse.json(
@@ -171,3 +173,9 @@ export async function DELETE(req: NextRequest) {
 
   return NextResponse.json({ ok: true, id })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))
+
+export const POST=withMatrix(withTenantErrors(handlePOST))
+
+export const DELETE=withMatrix(withTenantErrors(handleDELETE))

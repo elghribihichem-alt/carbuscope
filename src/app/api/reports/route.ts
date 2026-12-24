@@ -1,3 +1,6 @@
+import {requireLegacyMissionPilot} from '@/lib/missions-v2/legacy-access'
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { missionStatusFromTasks } from "@/lib/missions"
@@ -47,7 +50,7 @@ function toIntOrNull(v: unknown): number | null {
   return Number.isFinite(n) ? Math.round(n) : null
 }
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const sp = req.nextUrl.searchParams
   // T45-b : ?scope=b2b → rapports éditoriaux du module A.8 « Rapports »
   // (modèle Report — CONCURRENCE/IMPLANTATION/PERFORMANCE/VEILLE/SHADOW).
@@ -70,6 +73,7 @@ export async function GET(req: NextRequest) {
       })),
     })
   }
+  await requireLegacyMissionPilot()
   const missionId = sp.get("missionId")
   const agentCode = sp.get("agentCode")
   const stationCode = sp.get("stationCode")
@@ -77,7 +81,7 @@ export async function GET(req: NextRequest) {
 
   let agentId: string | undefined
   if (agentCode) {
-    const a = await db.fieldAgent.findUnique({ where: { code: agentCode } })
+    const a = await db.fieldAgent.findFirst({ where: { code: agentCode } })
     agentId = a?.id
   }
 
@@ -98,7 +102,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ reports: reports.map(serializeReport), total: reports.length })
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const body = await req.json().catch(() => null)
   if (!body) return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 })
 
@@ -106,48 +110,11 @@ export async function POST(req: NextRequest) {
   // du module A.8 (modèle Report) — rétablit le flux « Générer » B2B qui
   // partageait cet endpoint avec les rapports de visite terrain (T28).
   if (typeof body.taskId !== "string" || typeof body.agentCode !== "string") {
-    const type = String(body.type ?? "VEILLE").toUpperCase()
-    const TYPES = ["CONCURRENCE", "IMPLANTATION", "PERFORMANCE", "VEILLE", "SHADOW"]
-    if (!TYPES.includes(type)) {
-      return NextResponse.json({ error: `Type invalide (${TYPES.join(" / ")}).` }, { status: 400 })
-    }
-    const format = ["PDF", "Excel", "PowerPoint", "CSV"].includes(String(body.format)) ? String(body.format) : "PDF"
-    const name =
-      typeof body.name === "string" && body.name.trim()
-        ? body.name.trim().slice(0, 120)
-        : `Rapport ${type.charAt(0) + type.slice(1).toLowerCase()} — ${String(body.period ?? "12 derniers mois")}`
-    const r = await db.report.create({
-      data: {
-        name,
-        type,
-        period: String(body.period ?? "12 derniers mois").slice(0, 80),
-        scope: String(body.scope ?? "National").slice(0, 80),
-        format,
-        status: "GENERATED",
-        generatedBy: String(body.generatedBy ?? "Utilisateur CarbuScope").slice(0, 120),
-        sizeKb: Number.isFinite(Number(body.sizeKb)) ? Math.max(1, Math.round(Number(body.sizeKb))) : 20 + Math.floor(Math.random() * 80),
-      },
-    })
-    return NextResponse.json(
-      {
-        report: {
-          id: r.id,
-          name: r.name,
-          type: r.type,
-          period: r.period,
-          scope: r.scope,
-          format: r.format,
-          status: r.status,
-          generatedBy: r.generatedBy,
-          sizeKb: r.sizeKb,
-          createdAt: r.createdAt.toISOString(),
-        },
-      },
-      { status: 201 },
-    )
+    return NextResponse.json({error:"L’ancien générateur dynamique est retiré. Utilisez la bibliothèque de rapports datés.",replacement:"/api/reports/center"},{status:410})
   }
 
-  const agent = await db.fieldAgent.findUnique({ where: { code: body.agentCode } })
+  await requireLegacyMissionPilot()
+  const agent = await db.fieldAgent.findFirst({ where: { code: body.agentCode } })
   if (!agent) return NextResponse.json({ error: "Code agent inconnu." }, { status: 404 })
   if (!agent.active) return NextResponse.json({ error: "Agent inactif — contactez votre superviseur." }, { status: 409 })
 
@@ -223,3 +190,7 @@ export async function POST(req: NextRequest) {
     { status: 201 },
   )
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))
+
+export const POST=withMatrix(withTenantErrors(handlePOST))

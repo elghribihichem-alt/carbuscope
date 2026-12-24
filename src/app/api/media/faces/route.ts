@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // GET /api/media/faces — liste imbriquée panneaux→faces, filtrée par les
 // permissions (résolution serveur unique : buildFacesList). C'est LA porte
 // d'entrée de l'explorateur : toute face non autorisée est absente de la
@@ -12,7 +14,7 @@ import { db } from "@/lib/db"
 
 export const dynamic = "force-dynamic"
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
   const q = req.nextUrl.searchParams
@@ -36,7 +38,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } })
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
   const { ctx } = guard
@@ -94,3 +96,7 @@ export async function POST(req: NextRequest) {
 
 const intOr = (v: unknown, d: number) => (Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : d)
 const numOr = (v: unknown, d: number) => (Number.isFinite(Number(v)) ? Number(v) : d)
+
+export const GET=withMatrix(withTenantErrors(handleGET))
+
+export const POST=withMatrix(withTenantErrors(handlePOST))

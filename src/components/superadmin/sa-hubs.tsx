@@ -12,10 +12,7 @@
 //   · mini entonnoir compact (reprend le visuel du volet enseigne) ;
 //   · table des 9 hubs : code, nom, gouvernorat, statut, services actifs,
 //     passages 90 j, taux (mini jauge), dernière MAJ des paramètres ;
-//   · ligne → Sheet détail : fiche complète + entonnoir propre au hub ;
-//   · bouton « Voir la carte TMP » : bascule vers l'espace portail enseigne
-//     (pattern setMode("portail") + nav de sa-comptes — Rania est ADMIN, le
-//     groupe « Mobility Hub Operations » lui est accessible).
+//   · ligne → Sheet détail : fiche complète + entonnoir propre au hub.
 
 import { useEffect, useMemo, useState } from "react"
 import {
@@ -23,6 +20,7 @@ import {
   RefreshCw, Wrench,
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { useNomLieu } from "@/components/territoire/lieux"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
@@ -33,9 +31,9 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table"
 import { ErrorState, Skeleton } from "@/components/shell/loading"
-import { useAppStore } from "@/store/app-store"
 import { num } from "@/lib/chart"
 import { fmtDate, timeAgo } from "./sa-shared"
+import { SaHubPilotage } from "./sa-hub-pilotage"
 import {
   FUNNEL_STAGE_META, HUB_STATUS_META, HUB_TYPE_LABELS,
   dateFr, kdt, pctFr, priceFr,
@@ -45,9 +43,7 @@ import {
 /* ============================== Volet SA ============================== */
 
 export function SaHubs() {
-  const setMode = useAppStore(s => s.setMode)
-  const setNav = useAppStore(s => s.setNav)
-
+  const lieu = useNomLieu()
   const [data, setData] = useState<HubSupervisionDTO | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
@@ -114,7 +110,7 @@ export function SaHubs() {
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold leading-tight">Mobility Hub — supervision réseau</h2>
+                <h2 className="text-lg font-bold leading-tight">Mobility Hubs — supervision des centres de services</h2>
                 <Badge
                   variant="outline"
                   className="border-orange-300 bg-orange-50 text-orange-700 dark:border-orange-800 dark:bg-orange-950 dark:text-orange-400"
@@ -138,23 +134,11 @@ export function SaHubs() {
             >
               <RefreshCw className="h-4 w-4" aria-hidden /> Actualiser
             </Button>
-            <Button
-              className="h-11 gap-1.5"
-              onClick={() => {
-                // Pattern sa-comptes : bascule vers l'espace portail enseigne
-                // (le compte racine Rania est ADMIN — le groupe « Mobility Hub
-                // Operations » lui est accessible côté enseigne).
-                setMode("portail")
-                setNav("espace", "portail")
-                setNav("portail", "hubs")
-                setNav("hubs", "carte")
-              }}
-            >
-              <Map className="h-4 w-4" aria-hidden /> Voir la carte TMP
-            </Button>
           </div>
         </CardContent>
       </Card>
+
+      <SaHubPilotage />
 
       {/* ---- KPIs réseau ---- */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -295,7 +279,7 @@ export function SaHubs() {
                       <TableCell className="max-w-[220px] truncate py-2.5 text-[13px] font-medium" title={h.name}>
                         {h.name}
                       </TableCell>
-                      <TableCell className="py-2.5 text-[13px]">{h.gouvernorat}</TableCell>
+                      <TableCell className="py-2.5 text-[13px]">{lieu.gouv(h.gouvernorat)}</TableCell>
                       <TableCell className="py-2.5">
                         {meta ? (
                           <Badge variant="outline" className={`text-[11px] ${meta.badge}`}>
@@ -360,7 +344,7 @@ export function SaHubs() {
                 <div className="grid grid-cols-2 gap-2 text-[13px]">
                   <p className="col-span-2 text-muted-foreground">
                     <Building2 className="mr-1 inline h-3.5 w-3.5" aria-hidden />
-                    {sheetHub.address} · {sheetHub.gouvernorat}
+                    {sheetHub.address} · {lieu.gouv(sheetHub.gouvernorat)}
                   </p>
                   <p>
                     <span className="text-muted-foreground">Type : </span>

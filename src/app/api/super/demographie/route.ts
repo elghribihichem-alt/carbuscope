@@ -1,5 +1,7 @@
+import {withPlatformSession} from '@/lib/tenant/route-errors'
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
+import { getSessionUser } from "@/lib/auth"
 import { logAudit, serializeDemographicAccess, serializeDemographicCite, serializeDemographicDelegation, serializeDemographicGouvernorat } from "@/lib/saas-server"
 import { DEMOGRAPHIC_LEVELS, type DemographicAccessDTO } from "@/lib/saas"
 import {
@@ -8,6 +10,9 @@ import {
   GOV_IMPORT_ALIASES, DELEG_IMPORT_ALIASES, CITE_IMPORT_ALIASES,
   type DelegationValues,
 } from "@/lib/demographie-server"
+import { libellesDemographie } from "@/lib/territoire/demographie"
+import { reconnaisseurLieux } from "@/lib/territoire/referentiel"
+import { codeGouvernorat } from "@/lib/territoire/gouvernorats"
 
 export const dynamic = "force-dynamic"
 
@@ -23,11 +28,35 @@ export const dynamic = "force-dynamic"
 // rapports, calculateurs et back-office — les PATCH ne touchent que les
 // colonnes visées, validations FR champ par champ.
 
+/**
+ * Retrouve une délégation du fichier importé : par l'écriture enregistrée, par le nom affiché (donc celui de nos exports),
+ * sinon par toute variante connue du référentiel. Un code porté par deux lignes (délégation et localité) n'est pas deviné.
+ */
+async function chercheurDelegation<T extends { gouvernorat: string; delegation: string; governorateCode: string | null; delegationCode: string | null }>(lignes: T[]) {
+  const [noms, lieux] = await Promise.all([libellesDemographie(null), reconnaisseurLieux(null)])
+  const cle = (g: string, d: string) => `${norm(g)}|${norm(d)}`
+  const parNom = new Map(lignes.map(l => [cle(l.gouvernorat, l.delegation), l])), parCode = new Map<string, T[]>()
+  for (const l of lignes) {
+    const affiche = noms.ligne(l), k = cle(affiche.gouvernorat, affiche.delegation)
+    if (!parNom.has(k)) parNom.set(k, l)
+    if (l.delegationCode) parCode.set(l.delegationCode, [...(parCode.get(l.delegationCode) ?? []), l])
+  }
+  return (gouvernorat: string, delegation: string): T | undefined => {
+    const direct = parNom.get(cle(gouvernorat, delegation))
+    if (direct) return direct
+    const g = lieux.reconnaitre(gouvernorat, { niveau: "GOUVERNORAT" }).code
+    const d = g && lieux.reconnaitre(delegation, { niveau: "DELEGATION", parentCode: g }).code
+    const candidates = d ? parCode.get(d) ?? [] : []
+    return candidates.length === 1 ? candidates[0] : undefined
+  }
+}
+
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim()
 
 // GET /api/super/demographie — référentiel + accès.
-export async function GET() {
-  const [governorats, delegations, cites, accessRows, users] = await Promise.all([
+async function platformGET() {
+  const [noms, governorats, delegations, cites, accessRows, users] = await Promise.all([
+    libellesDemographie(null),
     db.governoratStat.findMany({ orderBy: { isoCode: "asc" } }),
     db.demographicDelegation.findMany({ orderBy: [{ isoCode: "asc" }, { delegation: "asc" }] }),
     db.demographicCite.findMany({ orderBy: [{ gouvernorat: "asc" }, { delegation: "asc" }, { cite: "asc" }] }),
@@ -43,20 +72,22 @@ export async function GET() {
     })
     .filter((x): x is DemographicAccessDTO => x !== null)
   return NextResponse.json({
-    governorats: governorats.map(serializeDemographicGouvernorat),
-    delegations: delegations.map(serializeDemographicDelegation),
-    cites: cites.map(serializeDemographicCite),
+    governorats: governorats.map(g => serializeDemographicGouvernorat(noms.ligneGouvernorat(g))),
+    delegations: delegations.map(d => serializeDemographicDelegation(noms.ligne(d))),
+    cites: cites.map(c => serializeDemographicCite(noms.ligne(c))),
     access,
   })
 }
 
 // POST /api/super/demographie — actions d'administration.
-export async function POST(req: NextRequest) {
+async function platformPOST(req: NextRequest) {
   const body = await req.json().catch(() => null)
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Corps de requête invalide" }, { status: 400 })
   }
-  const actor = typeof body.actor === "string" && body.actor.trim() ? body.actor.trim() : undefined
+  const session = await getSessionUser()
+  if (!session) return NextResponse.json({ error: "Connexion requise." }, { status: 401 })
+  const actor = session.email
 
   // ---- Réinitialisation (T35) ----
   if (body.action === "reinitialiser") {
@@ -165,6 +196,11 @@ export async function POST(req: NextRequest) {
 
   // ---- Import en masse (T37/T45 — JSON / CSV / XLS / XML) ----
   if (body.action === "import") {
+    if (body.preview !== undefined && typeof body.preview !== "boolean") {
+      return NextResponse.json({ error: "Option de prévisualisation invalide." }, { status: 400 })
+    }
+    const preview = body.preview === true
+    const seen = new Set<string>()
     const scope = body.scope === "gouvernorats" ? "gouvernorats"
       : body.scope === "delegations" ? "delegations"
         : body.scope === "cites" ? "cites" : null
@@ -198,7 +234,7 @@ export async function POST(req: NextRequest) {
         const rec = raw as Record<string, unknown>
         const nameKey = typeof rec.name === "string" ? rec.name.trim() : typeof rec.gouvernorat === "string" ? rec.gouvernorat.trim() : ""
         if (!nameKey) { errors.push({ label: "(sans nom)", error: "Nom de gouvernorat requis" }); continue }
-        const target = byName.get(norm(nameKey)) ?? byIso.get(norm(nameKey))
+        const target = byName.get(norm(nameKey)) ?? byIso.get(norm(nameKey)) ?? byIso.get(norm(codeGouvernorat(nameKey) ?? "?"))
         if (!target) { skipped.push(nameKey); continue }
         const values: Record<string, number> = {}
         for (const field of valueFields) {
@@ -210,7 +246,10 @@ export async function POST(req: NextRequest) {
         if (Object.keys(values).length === 0) { errors.push({ label: nameKey, error: "Aucune valeur exploitable sur la ligne" }); continue }
         const check = validateGouvernoratValues(values)
         if (!check.ok) { errors.push({ label: nameKey, error: check.error }); continue }
-        const res = await applyGouvernoratUpdate(target.id, check.values, actor)
+        if (seen.has(target.id)) { errors.push({ label: nameKey, error: "Gouvernorat répété dans le fichier" }); continue }
+        seen.add(target.id)
+        const res = preview ? { ok: true as const, row: { ...target, ...check.values } }
+          : await applyGouvernoratUpdate(target.id, check.values, actor)
         if (res.ok) {
           updated++
           const w = parcCoherenceWarning(res.row.population, { vehicles: res.row.vehicles })
@@ -218,12 +257,12 @@ export async function POST(req: NextRequest) {
         }
         else errors.push({ label: nameKey, error: res.error })
       }
-      await logAudit({
+      if (!preview) await logAudit({
         kind: "DEMOGRAPHIE",
         message: `Import ${format} (gouvernorats) : ${updated} ligne(s) mise(s) à jour${skipped.length ? `, ${skipped.length} inconnue(s)` : ""}${errors.length ? `, ${errors.length} rejetée(s)` : ""}${warnings.length ? `, ${warnings.length} avertissement(s)` : ""}`,
         actor,
       })
-      return NextResponse.json({ updated, created: 0, warnings, skipped, errors })
+      return NextResponse.json({ preview, updated, created: 0, warnings, skipped, errors })
     }
 
     if (scope === "cites") {
@@ -231,7 +270,7 @@ export async function POST(req: NextRequest) {
       // upsert sur (gouvernorat, délégation, cité). Une cité inconnue est
       // CRÉÉE ; un couple gouvernorat/délégation inconnu rejette la ligne.
       const delegs = await db.demographicDelegation.findMany()
-      const byKey = new Map(delegs.map(d => [`${norm(d.gouvernorat)}|${norm(d.delegation)}`, d]))
+      const trouver = await chercheurDelegation(delegs)
       let updated = 0
       let created = 0
       const errors: { label: string; error: string }[] = []
@@ -245,7 +284,7 @@ export async function POST(req: NextRequest) {
         const citeKey = typeof rec.cite === "string" ? rec.cite.trim() : ""
         const label = `${govKey} / ${delegKey} / ${citeKey}`
         if (!govKey || !delegKey || !citeKey) { errors.push({ label: "(identité incomplète)", error: "Gouvernorat, délégation et cité requis" }); continue }
-        const target = byKey.get(`${norm(govKey)}|${norm(delegKey)}`)
+        const target = trouver(govKey, delegKey)
         if (!target) { errors.push({ label, error: "Gouvernorat ou délégation inconnu(e) dans le référentiel" }); continue }
         const values: Record<string, number> = {}
         for (const field of valueFields) {
@@ -257,12 +296,17 @@ export async function POST(req: NextRequest) {
         if (Object.keys(values).length === 0) { errors.push({ label, error: "Aucune valeur exploitable sur la ligne" }); continue }
         const check = validateCiteValues(values)
         if (!check.ok) { errors.push({ label, error: check.error }); continue }
+        const identity = JSON.stringify([target.gouvernorat, target.delegation, norm(citeKey)])
+        if (seen.has(identity)) { errors.push({ label, error: "Cité répétée dans le fichier" }); continue }
+        seen.add(identity)
         const existing = await db.demographicCite.findUnique({
           where: { gouvernorat_delegation_cite: { gouvernorat: target.gouvernorat, delegation: target.delegation, cite: citeKey } },
         })
-        const row = await db.demographicCite.upsert({
+        const row = preview
+          ? { ...(existing ?? { population: null, vehiclesLight: null }), ...check.values }
+          : await db.demographicCite.upsert({
           where: { gouvernorat_delegation_cite: { gouvernorat: target.gouvernorat, delegation: target.delegation, cite: citeKey } },
-          create: { gouvernorat: target.gouvernorat, delegation: target.delegation, cite: citeKey, ...check.values, source: "Import SA", updatedAt: new Date(), updatedBy: actor ?? "system" },
+          create: { gouvernorat: target.gouvernorat, delegation: target.delegation, cite: citeKey, governorateCode: target.governorateCode, delegationCode: target.delegationCode, ...check.values, source: "Import SA", updatedAt: new Date(), updatedBy: actor ?? "system" },
           update: { ...check.values, source: "Import SA", updatedAt: new Date(), updatedBy: actor ?? "system" },
         })
         if (existing) updated++
@@ -277,17 +321,17 @@ export async function POST(req: NextRequest) {
         const w = parcCoherenceWarning(row.population, row)
         if (w) warnings.push({ label, warning: w })
       }
-      await logAudit({
+      if (!preview) await logAudit({
         kind: "DEMOGRAPHIE",
         message: `Import ${format} (cités) : ${updated} mise(s) à jour, ${created} créée(s)${errors.length ? `, ${errors.length} rejetée(s)` : ""}${warnings.length ? `, ${warnings.length} avertissement(s)` : ""}`,
         actor,
       })
-      return NextResponse.json({ updated, created, warnings, skipped, errors })
+      return NextResponse.json({ preview, updated, created, warnings, skipped, errors })
     }
 
     // scope === "delegations"
     const all = await db.demographicDelegation.findMany()
-    const byKey = new Map(all.map(d => [`${norm(d.gouvernorat)}|${norm(d.delegation)}`, d]))
+    const trouver = await chercheurDelegation(all)
     let updated = 0
     const errors: { label: string; error: string }[] = []
     const warnings: { label: string; warning: string }[] = []
@@ -299,7 +343,7 @@ export async function POST(req: NextRequest) {
       const delegKey = typeof rec.delegation === "string" ? rec.delegation.trim() : ""
       const label = `${govKey} / ${delegKey}`
       if (!govKey || !delegKey) { errors.push({ label: "(identité incomplète)", error: "Gouvernorat et délégation requis" }); continue }
-      const target = byKey.get(`${norm(govKey)}|${norm(delegKey)}`)
+      const target = trouver(govKey, delegKey)
       if (!target) { skipped.push(label); continue }
       const values: DelegationValues = {}
       for (const field of valueFields) {
@@ -311,7 +355,10 @@ export async function POST(req: NextRequest) {
       if (Object.keys(values).length === 0) { errors.push({ label, error: "Aucune valeur exploitable sur la ligne" }); continue }
       const check = validateDelegationValues(values)
       if (!check.ok) { errors.push({ label, error: check.error }); continue }
-      const res = await applyDelegationUpdate(target.id, check.values, actor)
+      if (seen.has(target.id)) { errors.push({ label, error: "Délégation répétée dans le fichier" }); continue }
+      seen.add(target.id)
+      const res = preview ? { ok: true as const, row: { ...target, ...check.values } }
+        : await applyDelegationUpdate(target.id, check.values, actor)
       if (res.ok) {
         updated++
         // Cohérence du parc (T45) : somme des véhicules vs population —
@@ -321,13 +368,17 @@ export async function POST(req: NextRequest) {
       }
       else errors.push({ label, error: res.error })
     }
-    await logAudit({
+    if (!preview) await logAudit({
       kind: "DEMOGRAPHIE",
       message: `Import ${format} (délégations) : ${updated} ligne(s) mise(s) à jour${skipped.length ? `, ${skipped.length} inconnue(s)` : ""}${errors.length ? `, ${errors.length} rejetée(s)` : ""}${warnings.length ? `, ${warnings.length} avertissement(s)` : ""}`,
       actor,
     })
-    return NextResponse.json({ updated, created: 0, warnings, skipped, errors })
+    return NextResponse.json({ preview, updated, created: 0, warnings, skipped, errors })
   }
 
   return NextResponse.json({ error: "Action inconnue — maj-delegation, maj-gouvernorat, maj-cite, suppr-cite, maj-acces, import ou reinitialiser" }, { status: 400 })
 }
+
+export const GET=withPlatformSession(platformGET)
+
+export const POST=withPlatformSession(platformPOST)

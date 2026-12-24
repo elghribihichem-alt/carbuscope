@@ -12,9 +12,8 @@ import type { BrandDTO } from "@/lib/types"
 import { num } from "@/components/settings/settings-shared"
 import { PortalDashboard } from "./portal-dashboard"
 import { PortalStations } from "./portal-stations"
-import { PortalPromotions } from "./portal-promotions"
 import { PortalApi } from "./portal-api"
-import { PortalReviews } from "./portal-reviews"
+import { ReviewsWorkspace } from "./reviews-workspace"
 import { PortalTerrain } from "./portal-terrain"
 import { NotificationsCenter } from "./notifications-center"
 import { RadarModule } from "@/components/radar/radar-module"
@@ -28,7 +27,8 @@ export function PortalView() {
   // depuis le centre de notifications (alerte de veille → « Avis & réputation »,
   // décret prix → tableau de bord) écrit dans le même store.
   const setNav = useAppStore(s => s.setNav)
-  const tab = useAppStore(s => s.nav.portail) ?? "dashboard"
+  const requestedTab = useAppStore(s => s.nav.portail) ?? "dashboard"
+  const tab = ['dashboard', 'stations', 'reviews', 'terrain', 'api', 'radar', 'hubs', 'media'].includes(requestedTab) ? requestedTab : 'dashboard'
   const setTab = (v: string) => setNav("portail", v)
 
   useEffect(() => {
@@ -46,9 +46,9 @@ export function PortalView() {
   const stationCount = brand?.stationCount ?? null
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
+    <div className={tab === 'radar'||tab==='hubs' ? 'min-w-0' : 'space-y-4 p-4 md:p-6'}>
       {/* Bandeau d'accueil de l'espace enseigne */}
-      <Card>
+      {tab!=='reviews'&&tab!=='media'&&tab!=='terrain'&&tab!=='radar'&&tab!=='hubs'&&<Card>
         <CardContent className="flex flex-col gap-4 p-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
@@ -65,7 +65,7 @@ export function PortalView() {
                 </Badge>
               </div>
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                Auto-publication de vos données : gérez vos stations, vos services, vos promotions et synchronisez
+                Auto-publication de vos données : gérez vos stations, vos services et synchronisez
                 votre référentiel via API — sans attendre la plateforme.
               </p>
             </div>
@@ -91,7 +91,7 @@ export function PortalView() {
             />
           </div>
         </CardContent>
-      </Card>
+      </Card>}
 
       {/* Contenu de l'onglet actif — la navigation (5 onglets) est portée par la sidebar */}
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
@@ -99,7 +99,7 @@ export function PortalView() {
           <PortalDashboard brandSlug={brandSlug} />
         </TabsContent>
         <TabsContent value="reviews" className="mt-0 space-y-4">
-          <PortalReviews key={brandSlug} brandSlug={brandSlug} />
+          <ReviewsWorkspace key={brandSlug} brandSlug={brandSlug} />
         </TabsContent>
         <TabsContent value="stations" className="mt-0 space-y-4">
           <PortalStations brandSlug={brandSlug} />
@@ -108,7 +108,6 @@ export function PortalView() {
           <PortalTerrain brandSlug={brandSlug} key={brandSlug} />
         </TabsContent>
         <TabsContent value="api" className="mt-0 space-y-4">
-          <PortalPromotions brandName={brandName} />
           <PortalApi brandName={brandName} />
         </TabsContent>
         {/* T54-A2 — modules « Opportunity Radar » et « Mobility Hub Operations »

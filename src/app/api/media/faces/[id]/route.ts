@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // PATCH /api/media/faces/[id] — édition EN LIGNE d'une cellule (une valeur).
 // Validation par le registre FACE_FIELDS (type, min/max, qui peut éditer) ;
 // trace systématique dans le journal d'audit (ancienne → nouvelle valeur,
@@ -9,6 +11,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { requireMedia, json400, json403, json404, logMediaAudit, capsOf } from "../../_lib"
 import { resolveFaceAccess, serializeFace, type FaceRow } from "@/lib/media/permissions"
 import { FIELD_BY_KEY, MEDIA_CAPS } from "@/lib/media/shared"
+import {applyMediaValues} from "@/lib/tenant/media"
+import {writeCatalogValues} from "@/lib/tenant/catalog"
 import { db } from "@/lib/db"
 
 export const dynamic = "force-dynamic"
@@ -39,7 +43,7 @@ const SELECT_FACE_ROW = {
   },
 } as const
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
@@ -88,8 +92,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     typed = raw.trim() === "" ? null : raw
   }
 
-  const oldValue = (face as unknown as Record<string, unknown>)[body.field]
-  await db.mediaFace.update({ where: { id }, data: { [body.field]: typed } as never })
+  const effective=(await applyMediaValues(ctx.user,[face]))[0]
+  const oldValue=(effective as unknown as Record<string,unknown>)[body.field]
+  if(ctx.role==='SA')await db.mediaFace.update({where:{id},data:{[body.field]:typed} as never})
+  else await writeCatalogValues(ctx.user,'MEDIA_FACE',id,{[body.field]:typed},{[body.field]:oldValue as string|number|boolean|null})
   await logMediaAudit(ctx, req, {
     action: "EDIT",
     entityType: "FACE",
@@ -101,10 +107,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   })
 
   const row = (await db.mediaFace.findUnique({ where: { id }, select: SELECT_FACE_ROW })) as unknown as FaceRow
-  return NextResponse.json({ face: serializeFace(ctx, row, "FULL") })
+  return NextResponse.json({ face: serializeFace(ctx, (await applyMediaValues(ctx.user,[row]))[0], "FULL") })
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleDELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
@@ -120,3 +126,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   })
   return NextResponse.json({ ok: true })
 }
+
+export const PATCH=withMatrix(withTenantErrors(handlePATCH))
+
+export const DELETE=withMatrix(withTenantErrors(handleDELETE))

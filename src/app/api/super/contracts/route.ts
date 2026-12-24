@@ -1,6 +1,11 @@
+import {withPlatformSession} from '@/lib/tenant/route-errors'
 import { NextRequest, NextResponse } from "next/server"
-import { db } from "@/lib/db"
-import { logAudit, serializeContract } from "@/lib/saas-server"
+import { platformDb as db } from "@/lib/db"
+import { STATIONS_RETENUES } from "@/lib/tenant/stations-ecartees"
+import { getSessionUser } from "@/lib/auth"
+import { logPlatformChange } from "@/lib/platform-onboarding"
+import { serializeContract } from "@/lib/saas-server"
+import { couleurEnseigne } from "@/lib/enseigne-couleurs"
 
 export const dynamic = "force-dynamic"
 
@@ -15,10 +20,10 @@ function fmtAuditDate(d: Date): string {
 }
 
 // GET /api/super/contracts — contrats SaaS avec statistiques de facturation.
-export async function GET() {
+async function platformGET() {
   const [contracts, brandCounts] = await Promise.all([
     db.saasContract.findMany({ include: { invoices: true }, orderBy: { renewsAt: "asc" } }),
-    db.brand.findMany({ include: { _count: { select: { stations: true } } } }),
+    db.brand.findMany({ include: { _count: { select: { stations: STATIONS_RETENUES } } } }),
   ])
   const stationBySlug = new Map(brandCounts.map(b => [b.slug, b._count.stations]))
   return NextResponse.json({
@@ -28,7 +33,8 @@ export async function GET() {
 
 // POST /api/super/contracts — création d'un contrat (nouveau client).
 // Le contrat démarre au statut ESSAI, renouvellement par défaut à J+30.
-export async function POST(req: NextRequest) {
+async function platformPOST(req: NextRequest) {
+  const actor = (await getSessionUser())!
   const body = await req.json().catch(() => null)
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Corps de requête invalide" }, { status: 400 })
@@ -73,9 +79,9 @@ export async function POST(req: NextRequest) {
 
   const brand = await db.brand.findUnique({
     where: { slug: brandSlug },
-    include: { _count: { select: { stations: true } } },
+    include: { _count: { select: { stations: STATIONS_RETENUES } } },
   })
-  if (!brand) {
+  if (!brand || brand.isIndependents) {
     return NextResponse.json({ error: "Enseigne introuvable" }, { status: 404 })
   }
 
@@ -99,11 +105,12 @@ export async function POST(req: NextRequest) {
     ? new Date(String(body.renewsAt))
     : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
 
-  const contract = await db.saasContract.create({
+  const contract = await db.$transaction(async tx => {
+    const created = await tx.saasContract.create({
     data: {
       brandSlug,
       brandName: brand.name,
-      color: brand.color,
+      color: couleurEnseigne(brand.slug, brand.color),
       plan,
       status: "ESSAI",
       renewsAt,
@@ -113,14 +120,11 @@ export async function POST(req: NextRequest) {
       contactName: contactName || brand.name,
       contactEmail,
     },
-    include: { invoices: true },
-  })
-
-  await logAudit({
-    kind: "CONTRAT",
-    message: `Contrat créé : ${brand.name} — plan ${plan}, ${fmtAuditAmount(body.monthlyFee)} DT/mois, essai jusqu'au ${fmtAuditDate(renewsAt)}`,
-    actor: body?.actor,
-    brandSlug,
+      include: { invoices: true },
+    })
+    await logPlatformChange(tx, actor, brand, 'CREATE', 'SAAS_CONTRACT', created.id, {}, { plan, status: created.status },
+      `Contrat créé : ${brand.name} — plan ${plan}, ${fmtAuditAmount(body.monthlyFee)} DT/mois, essai jusqu’au ${fmtAuditDate(renewsAt)}`)
+    return created
   })
 
   return NextResponse.json(
@@ -128,3 +132,7 @@ export async function POST(req: NextRequest) {
     { status: 201 }
   )
 }
+
+export const GET=withPlatformSession(platformGET)
+
+export const POST=withPlatformSession(platformPOST)

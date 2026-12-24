@@ -19,7 +19,11 @@
 // prix, décompte de concurrents sans identification, position approximative à
 // ±500 m — aucune photo, aucun prix exact, aucune station nommée.
 
+import {applyMediaValues} from "@/lib/tenant/media"
+import {allows} from '@/lib/tenant/matrix-policy'
+import {loadTenantStations} from "@/lib/tenant/stations"
 import { db } from "@/lib/db"
+import { codeGouvernorat } from "@/lib/territoire/gouvernorats"
 import type { SessionUser } from "@/lib/types"
 import {
   distKm, pointInPolygon, toMediaRole, MEDIA_CAPS,
@@ -48,7 +52,7 @@ export interface MediaCtx {
  *  de contrat). Appelé au début de CHAQUE route — aucune route ne construit
  *  ses règles elle-même. */
 export async function getMediaContext(user: SessionUser): Promise<MediaCtx> {
-  const role = toMediaRole(user.role)
+  const role = user.role==='SUPER_ADMIN'?'SA':user.matrix?(allows(user.matrix,'media','manage')?'ADMIN':allows(user.matrix,'media','update')?'GESTIONNAIRE':allows(user.matrix,'media','create')||allows(user.matrix,'media','export')?'ANALYSTE':'LECTEUR'):toMediaRole(user.role)
   const setting = await db.mediaMemberSetting.findUnique({ where: { userId: user.id } })
   let contractAgeMonths = 0
   if (user.brandSlug) {
@@ -69,11 +73,16 @@ export const ctxCaps = (ctx: MediaCtx) => MEDIA_CAPS[ctx.role]
 
 // ─────────────── Couche 3 — périmètre géographique du membre ───────────────
 
+/** Un code ou une écriture quelconque : « Kef », « Le Kef » et TN-33 sont le même gouvernorat. */
+const memeGouv = (liste: string[], valeur: string) => { const c = codeGouvernorat(valeur); return c ? liste.some(g => codeGouvernorat(g) === c) : liste.includes(valeur) }
+/** Code officiel du panneau (déduit de sa position), sinon le nom enregistré. */
+const gouvDuPanneau = (p: { governorateCode?: string | null; governorat: string }) => p.governorateCode ?? p.governorat
+
 function perimeterContains(ctx: MediaCtx, lat: number, lng: number, governorat: string): boolean {
   if (ctx.role === "SA" || ctx.perimeterType === "TOUT") return true
   if (ctx.perimeterType === "GOUVERNORATS") {
     const list = ctx.perimeterValue.gouvernorats ?? []
-    return list.length === 0 || list.includes(governorat)
+    return list.length === 0 || memeGouv(list, governorat)
   }
   if (ctx.perimeterType === "RAYON" && typeof ctx.perimeterValue.lat === "number") {
     return distKm(ctx.perimeterValue.lat, ctx.perimeterValue.lng ?? 0, lat, lng) <= (ctx.perimeterValue.rayonKm ?? 5)
@@ -127,7 +136,7 @@ async function resolveLayer2(ctx: MediaCtx, face: RawFace, governorat: string): 
   const allowedGroups = asArray(face.allowedGroups)
   if (allowedGroups.length > 0 && !belongsToAnyGroup(brand, allowedGroups)) return "AGGREGE"
   const allowedZones = asArray(face.allowedZones)
-  if (allowedZones.length > 0 && !allowedZones.includes(governorat)) return "AGGREGE"
+  if (allowedZones.length > 0 && !memeGouv(allowedZones, governorat)) return "AGGREGE"
   const cond = face.visibilityConditions as { ancienneteMinMois?: number } | null
   if (cond && typeof cond.ancienneteMinMois === "number" && ctx.contractAgeMonths < cond.ancienneteMinMois) return "AGGREGE"
   return "FULL"
@@ -169,6 +178,7 @@ type FaceRow = {
   visibilityConditions: unknown
   panel: {
     id: string; code: string; name: string; ville: string; governorat: string; delegation: string
+    governorateCode?: string | null; delegationCode?: string | null
     lat: number; lng: number; format: string; technology: string
     mediaType: string; supportType: string; illumination: string
     widthCm: number; heightCm: number; heightAboveGroundM: number
@@ -265,7 +275,7 @@ const FACE_SELECT = {
   visibilityConditions: true,
   panel: {
     select: {
-      id: true, code: true, name: true, ville: true, governorat: true, delegation: true,
+      id: true, code: true, name: true, ville: true, governorat: true, delegation: true, governorateCode: true, delegationCode: true,
       lat: true, lng: true, format: true, technology: true, mediaType: true, supportType: true,
       illumination: true, widthCm: true, heightCm: true, heightAboveGroundM: true, status: true,
       authorizationRef: true, authorizationEnd: true, photos: true,
@@ -279,11 +289,12 @@ const FACE_SELECT = {
  *  face "NONE" est absente de la réponse — elle n'existe pas pour le lecteur. */
 export async function buildFacesList(ctx: MediaCtx, filters: FaceFilters): Promise<FacesListResponse> {
   await refreshGroupCache()
-  const faces = (await db.mediaFace.findMany({
+  const baseFaces = (await db.mediaFace.findMany({
     where: { panel: { status: { not: "RETIRE" } } },
     select: FACE_SELECT,
     orderBy: [{ panel: { code: "asc" } }, { code: "asc" }],
   })) as unknown as FaceRow[]
+  const faces = await applyMediaValues(ctx.user,baseFaces)
 
   // stations de l'enseigne (proximité — données propres du tenant)
   const myStations = ctx.role !== "SA" && ctx.brandSlug
@@ -297,7 +308,7 @@ export async function buildFacesList(ctx: MediaCtx, filters: FaceFilters): Promi
   let full = 0, aggrege = 0
 
   for (const face of faces) {
-    const access = await resolveFaceAccess(ctx, face, face.panel.lat, face.panel.lng, face.panel.governorat)
+    const access = await resolveFaceAccess(ctx, face, face.panel.lat, face.panel.lng, gouvDuPanneau(face.panel))
     if (access === "NONE") continue
     // filtres cumulables (serveur)
     if (!passesFilters(face, access, filters, myStations)) continue
@@ -317,6 +328,7 @@ export async function buildFacesList(ctx: MediaCtx, filters: FaceFilters): Promi
     if (!parent) {
       parent = {
         id: p.id, code: p.code, name: p.name, ville: p.ville, governorat: p.governorat, delegation: p.delegation,
+        governorateCode: p.governorateCode ?? null, delegationCode: p.delegationCode ?? null,
         lat: p.lat, lng: p.lng, ownerName: p.owner.name, ownerType: p.owner.type,
         mediaType: p.mediaType, supportType: p.supportType, format: p.format, technology: p.technology,
         illumination: p.illumination, widthCm: p.widthCm, heightCm: p.heightCm, heightAboveGroundM: p.heightAboveGroundM,
@@ -353,8 +365,8 @@ export async function buildFacesList(ctx: MediaCtx, filters: FaceFilters): Promi
 }
 
 function passesFilters(face: FaceRow, access: "FULL" | "AGGREGE", f: FaceFilters, myStations: { lat: number; lng: number }[]): boolean {
-  if (f.gouvernorat && face.panel.governorat !== f.gouvernorat) return false
-  if (f.delegation && face.panel.delegation !== f.delegation) return false
+  if (f.gouvernorat && !memeGouv([f.gouvernorat], gouvDuPanneau(face.panel))) return false
+  if (f.delegation && face.panel.delegationCode !== f.delegation && face.panel.delegation !== f.delegation) return false
   if (f.format && face.panel.format !== f.format) return false
   if (f.technologie && face.panel.technology !== f.technologie) return false
   if (f.support && face.panel.supportType !== f.support) return false
@@ -387,13 +399,14 @@ function passesFilters(face: FaceRow, access: "FULL" | "AGGREGE", f: FaceFilters
  *  l'assistant de campagne et les exports : AUCUN contournement possible. */
 export async function resolveFacesByIds(ctx: MediaCtx, ids: string[]): Promise<Map<string, { face: FaceRow; access: "FULL" | "AGGREGE" }>> {
   await refreshGroupCache()
-  const faces = (await db.mediaFace.findMany({
+  const baseFaces = (await db.mediaFace.findMany({
     where: { id: { in: ids } },
     select: FACE_SELECT,
   })) as unknown as FaceRow[]
+  const faces = await applyMediaValues(ctx.user,baseFaces)
   const out = new Map<string, { face: FaceRow; access: "FULL" | "AGGREGE" }>()
   for (const face of faces) {
-    const access = await resolveFaceAccess(ctx, face, face.panel.lat, face.panel.lng, face.panel.governorat)
+    const access = await resolveFaceAccess(ctx, face, face.panel.lat, face.panel.lng, gouvDuPanneau(face.panel))
     if (access !== "NONE") out.set(face.id, { face, access })
   }
   return out

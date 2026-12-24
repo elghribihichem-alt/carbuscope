@@ -1,125 +1,71 @@
+import {allows} from '@/lib/tenant/matrix-policy'
+import {CatalogConflictError} from '@/lib/tenant/catalog'
+import {nearbyStations} from '@/lib/station-spatial'
+import {ZodError} from 'zod'
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {loadDistricts,districtFor} from '@/lib/tenant/districts'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 import { NextRequest, NextResponse } from "next/server"
-import { db } from "@/lib/db"
-import { serializeStation, STATION_INCLUDE } from "@/lib/serialize"
-import { haversineKm } from "@/lib/geo"
+import { db, platformDb } from "@/lib/db"
+import { patchSharedStation, SharedStationError } from "@/lib/shared-station-edit"
+import { canWritePlatform } from "@/lib/tenant/platform-write-policy"
+import { serializeStation } from "@/lib/serialize"
+import { getSessionUser } from "@/lib/auth"
+import { loadTenantStations,customizeStation,stationPatch } from "@/lib/tenant/stations"
+import { objectValues } from "@/lib/tenant/catalog"
+import { canManageStation } from "@/lib/station-permissions"
 
 export const dynamic = "force-dynamic"
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const station = await db.station.findUnique({
-    where: { id },
-    include: {
-      ...STATION_INCLUDE,
-      brand: true,
-      reviews: { orderBy: { createdAt: "desc" }, take: 12 },
-      history: { orderBy: { createdAt: "desc" }, take: 20 },
-    },
-  })
-  if (!station) return NextResponse.json({ error: "Station introuvable" }, { status: 404 })
-
-  const [active, all] = await Promise.all([
-    db.station.findMany({ where: { status: "ACTIVE" }, include: STATION_INCLUDE }),
-    Promise.resolve(station),
-  ])
-  const nearby = active
-    .filter(s => s.id !== station.id)
-    .map(s => {
-      const km = haversineKm(station.lat, station.lng, s.lat, s.lng)
-      return { s, km }
-    })
-    .filter(x => x.km <= 40)
-    .sort((a, b) => a.km - b.km)
-    .slice(0, 8)
-    .map(x => ({ ...serializeStation(x.s), distanceKm: Math.round(x.km * 10) / 10 }))
-
-  const { reviews, history, ...s } = station
-  return NextResponse.json({
-    station: serializeStation({ ...s, services: s.services }),
-    reviews: reviews.map(r => ({
-      id: r.id,
-      stationId: r.stationId,
-      author: r.author,
-      rating: r.rating,
-      comment: r.comment,
-      criteria: r.criteria as Record<string, number> | null,
-      createdAt: r.createdAt.toISOString(),
-      replyText: r.replyText,
-      repliedAt: r.repliedAt?.toISOString() ?? null,
-      repliedBy: r.repliedBy,
-    })),
-    history: history.map(h => ({
-      id: h.id,
-      field: h.field,
-      oldValue: h.oldValue,
-      newValue: h.newValue,
-      author: h.author,
-      source: h.source,
-      createdAt: h.createdAt.toISOString(),
-    })),
-    nearby,
-  })
+async function handleGET(_req: NextRequest, {params}:{params:Promise<{id:string}>}){
+  const {id}=await params
+  const actor=await getSessionUser()
+  const rows=await loadTenantStations(actor)
+  const station=rows.find(row=>row.id===id)
+  if(!station)return NextResponse.json({error:'Station introuvable'},{status:404})
+  const reviews=await db.review.findMany({where:{stationId:id},orderBy:{createdAt:'desc'},take:50})
+  const baseHistory=actor?.role==='SUPER_ADMIN'?await db.stationHistory.findMany({where:{stationId:id,field:{not:'SOURCE_IMPORT'}},orderBy:{createdAt:'desc'},take:100}):[]
+  const ownHistory=actor?.tenantId&&actor.role!=='SUPER_ADMIN'?await db.tenantDataAudit.findMany({where:{tenantId:actor.tenantId,entityType:{in:['STATION','STATION_ASSESSMENT']},entityId:id},orderBy:{createdAt:'desc'},take:100}):[]
+  const history=[...baseHistory,...ownHistory.flatMap(entry=>Object.keys(objectValues(entry.after)).filter(field=>entry.entityType!=='STATION_ASSESSMENT'||field==='assessment').map(field=>({id:entry.id+'-'+field,field:field==='assessment'?'Évaluation du classement':field,oldValue:JSON.stringify(objectValues(entry.before)[field]??null),newValue:JSON.stringify(objectValues(entry.after)[field]),author:entry.actorName,source:entry.entityType==='STATION_ASSESSMENT'?'Évaluation privée':'Personnalisation privée',createdAt:entry.createdAt})))].map(entry=>({...entry,createdAt:entry.createdAt.toISOString()}))
+  const distances=await nearbyStations(station,rows.filter(row=>row.id!==id&&(row.status==='ACTIVE'||row.status==='UNKNOWN')))
+  const byId=new Map(rows.map(row=>[row.id,row]))
+  const nearby=distances.map(row=>({...serializeStation(byId.get(row.id)!),distanceKm:Math.round(row.distanceMeters)/1000}))
+  const district=districtFor((await loadDistricts(actor)).districts,station.governorateCode??station.gouvernorat)
+  const customization=actor?.tenantId?await db.tenantCatalogValue.findUnique({where:{tenantId_entityType_entityId:{tenantId:actor.tenantId,entityType:'STATION',entityId:id}}}):null
+  return NextResponse.json({district,reviewsVisibility:actor?.role==='SUPER_ADMIN'||actor?.tenantId===station.brandId&&allows(actor?.matrix,'reviews')?'FULL':'AGGREGATED',station:serializeStation(station),reviews:reviews.map(row=>({...row,createdAt:row.createdAt.toISOString(),repliedAt:row.repliedAt?.toISOString()??null})),history,nearby,customizedFields:Object.keys(objectValues(customization?.values)),privateRecord:customization?.kind==='PRIVATE'},{headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}})
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const actor = await getSessionUser()
+  if (!actor) return NextResponse.json({ error: "Connexion requise" }, { status: 401 })
   const { id } = await params
   const body = await req.json().catch(() => null)
   if (!body) return NextResponse.json({ error: "Corps JSON invalide" }, { status: 400 })
+  const parsed = stationPatch.safeParse(body)
+  if(!parsed.success)return NextResponse.json({error:'Données de station invalides.'},{status:400})
 
-  const current = await db.station.findUnique({ where: { id }, include: STATION_INCLUDE })
-  if (!current) return NextResponse.json({ error: "Station introuvable" }, { status: 404 })
-
-  const data: Record<string, unknown> = { lastVerified: new Date(), verifiedBy: body.verifiedBy ?? current.verifiedBy }
-  const changes: { field: string; oldValue: string; newValue: string }[] = []
-
-  for (const key of ["name", "address", "gouvernorat", "delegation", "status", "photoUrl", "verifiedBy"] as const) {
-    if (body[key] !== undefined && String(body[key]) !== String(current[key])) {
-      data[key] = body[key]
-      changes.push({ field: key, oldValue: String(current[key] ?? "—"), newValue: String(body[key]) })
-    }
+  if(actor.role!=='SUPER_ADMIN'){
+    if(!canManageStation(actor,null))return NextResponse.json({error:'Gestion du tenant requise.'},{status:403})
+    try{const station=await customizeStation(actor,id,body);return station?NextResponse.json({station,changes:Object.keys(body).length}):NextResponse.json({error:'Station introuvable'},{status:404})}
+    catch(error){if(error instanceof CatalogConflictError)return NextResponse.json({error:error.message},{status:409});if(error instanceof ZodError)return NextResponse.json({error:'Personnalisation invalide.'},{status:400});throw error}
   }
-  if (body.traffic !== undefined && Number(body.traffic) !== current.traffic) {
-    data.traffic = Number(body.traffic)
-    changes.push({ field: "traffic", oldValue: String(current.traffic), newValue: String(body.traffic) })
+  if (!canWritePlatform(actor.platformMfa, req.url)) {
+    return NextResponse.json({ error: "Activez la 2FA puis reconnectez-vous pour modifier le référentiel commun." }, { status: 403 })
   }
-  if (body.open24 !== undefined && Boolean(body.open24) !== current.open24) {
-    data.open24 = Boolean(body.open24)
-    changes.push({ field: "open24", oldValue: String(current.open24), newValue: String(body.open24) })
+  if (body.expectedVersion !== undefined && typeof body.expectedVersion !== "string") {
+    return NextResponse.json({ error: "Version de fiche invalide." }, { status: 400 })
   }
-  if (body.open7j !== undefined && Boolean(body.open7j) !== current.open7j) {
-    data.open7j = Boolean(body.open7j)
-    changes.push({ field: "open7j", oldValue: String(current.open7j), newValue: String(body.open7j) })
+  try {
+    const result = await platformDb.$transaction(tx => patchSharedStation(tx, id, parsed.data, actor.name, {
+      expectedVersion: body.expectedVersion,
+    }))
+    return NextResponse.json({ station: result.station, changes: result.changes.length })
+  } catch (error) {
+    if (!(error instanceof SharedStationError)) throw error
+    return NextResponse.json({ error: error.message }, { status: error.status })
   }
-
-  if (Array.isArray(body.services)) {
-    const wanted = new Set<string>(body.services)
-    const have = new Set(current.services.map(s => s.service.slug))
-    const added = [...wanted].filter(x => !have.has(x))
-    const removed = [...have].filter(x => !wanted.has(x))
-    if (added.length || removed.length) {
-      const all = await db.service.findMany()
-      const bySlug = new Map(all.map(s => [s.slug, s.id]))
-      if (removed.length) {
-        await db.stationService.deleteMany({
-          where: { stationId: id, serviceId: { in: removed.map(sl => bySlug.get(sl)!).filter(Boolean) } },
-        })
-      }
-      if (added.length) {
-        await db.stationService.createMany({
-          data: added.map(sl => ({ stationId: id, serviceId: bySlug.get(sl)! })).filter(d => d.serviceId),
-        })
-      }
-      changes.push({ field: "services", oldValue: [...have].join(", ") || "—", newValue: [...wanted].join(", ") || "—" })
-    }
-  }
-
-  const station = await db.station.update({ where: { id }, data, include: STATION_INCLUDE })
-
-  const author = body.verifiedBy ?? "Portail Enseigne"
-  const source = body.source ?? "Enseigne"
-  for (const c of changes) {
-    await db.stationHistory.create({ data: { stationId: id, ...c, author, source } })
-  }
-
-  return NextResponse.json({ station: serializeStation(station), changes: changes.length })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))
+
+export const PATCH=withMatrix(withTenantErrors(handlePATCH))

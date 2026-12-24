@@ -1,284 +1,63 @@
 'use client'
+import {useEffect,useRef,useState} from 'react'
+import {Activity,Calculator,ChartNoAxesCombined,Columns3,FolderOpen,Maximize,Minimize,RefreshCw,Plus} from 'lucide-react'
+import {toast} from 'sonner'
+import {Button} from '@/components/ui/button'
+import {ModuleTabs} from '@/components/shell/module-tabs'
+import {NetworkFullscreenContext,useNetworkFullscreen} from '@/components/stations/network-fullscreen'
+import {useAppStore} from '@/store/app-store'
+import {scenarioInputSchema,type ScenarioInput,type CalculationReference} from '@/lib/calculations/contract'
+import {emptyCalculationInput,METHOD_CATALOG,type ActiveTool} from '@/lib/calculations/method-catalog'
+import {ScenarioEditor} from './scenario-editor'
+import {ScenarioLibrary} from './scenario-library'
+import {ScenarioComparison,ScenarioSensitivity} from './scenario-analyses'
+import {requestJson,postJson,type WorkspaceData,type ScenarioDetail,type MutationResult} from './workspace-types'
+import './workspace.css'
 
-// A.6 — Onglet « Calculateurs » : simuler et planifier (cœur de la valeur ajoutée)
+const tabs=[{id:'activity',label:'Trafic & activité',icon:Activity},{id:'economy',label:'Économie de projet',icon:Calculator},{id:'objectives',label:'Objectifs & sensibilité',icon:ChartNoAxesCombined},{id:'compare',label:'Comparer les scénarios',icon:Columns3},{id:'library',label:'Mes scénarios',icon:FolderOpen}]
+const toolTab:Record<ActiveTool,string>={TRAFFIC:'activity',STATION_ECONOMY:'economy',TARGET:'objectives'}
+const tabTool:Record<string,ActiveTool>={activity:'TRAFFIC',economy:'STATION_ECONOMY',objectives:'TARGET'}
+const legacyTabs:Record<string,string>={trafic:'activity',parc:'activity',couverture:'activity',veille:'activity',rentabilite:'economy','multi-sites':'compare'}
+const signature=(input:ScenarioInput)=>JSON.stringify(scenarioInputSchema.safeParse(input).success?scenarioInputSchema.parse(input):input)
+const message=(error:unknown)=>error instanceof Error?error.message:'Action impossible. Réessayez.'
 
-import * as React from "react"
-import { toast } from "sonner"
-import { BookmarkPlus, Calculator, History, Sparkles } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { ErrorState, TabSkeleton } from "@/components/shell/loading"
-import { useAppStore } from "@/store/app-store"
-import type { BrandDTO, GovernoratRow, RoadDTO, SavedCalculationDTO } from "@/lib/types"
-import { cn } from "@/lib/utils"
-import {
-  CALC_BY_SAVE_TYPE,
-  CALC_DEFS,
-  CALC_LABELS,
-  type CalcId,
-  type InitialScenario,
-  fmtDateFr,
-} from "./calc-shared"
-import { CalcTraffic } from "./calc-traffic"
-import { CalcCouverture } from "./calc-couverture"
-import { CalcParc } from "./calc-parc"
-import { CalcRentabilite } from "./calc-rentabilite"
-import { CalcMultiSites } from "./calc-multi-sites"
-import { CalcVeille } from "./calc-veille"
-
-interface CalcData {
-  roads: RoadDTO[]
-  governorats: GovernoratRow[]
-  brands: BrandDTO[]
+export function CalculatorsTab(){
+ const session=useAppStore(s=>s.session)
+ return <CalculationWorkspace key={[session?.id,session?.tenantId,session?.matrix?.revision].join(':')}/>
 }
-
-export function CalculatorsTab() {
-  const brandSlug = useAppStore((s) => s.brandSlug)
-  const [data, setData] = React.useState<CalcData | null>(null)
-  const [savedList, setSavedList] = React.useState<SavedCalculationDTO[]>([])
-  const [error, setError] = React.useState<string | null>(null)
-  // T46 — calculateur actif piloté par la sidebar (store) : nav.calculators ?? "trafic"
-  const setNav = useAppStore((s) => s.setNav)
-  const active = (useAppStore((s) => s.nav.calculators) as CalcId | undefined) ?? "trafic"
-  const setActive = (id: CalcId) => setNav("calculators", id)
-  const [restore, setRestore] = React.useState<{ nonce: number; scenario: InitialScenario } | null>(null)
-  const [saving, setSaving] = React.useState(false)
-  const [reloadNonce, setReloadNonce] = React.useState(0)
-
-  React.useEffect(() => {
-    let cancelled = false
-    Promise.all([
-      fetch("/api/roads").then((r) => r.json()),
-      fetch("/api/governorats").then((r) => r.json()),
-      fetch("/api/brands").then((r) => r.json()),
-      fetch("/api/calculations").then((r) => r.json()),
-    ])
-      .then(
-        ([
-          roads,
-          governorats,
-          brands,
-          calcs,
-        ]: [{ roads?: RoadDTO[] }, { governorats?: GovernoratRow[] }, { brands?: BrandDTO[] }, { calculations?: SavedCalculationDTO[] }]) => {
-          if (cancelled) return
-          setData({
-            roads: roads.roads ?? [],
-            governorats: governorats.governorats ?? [],
-            brands: brands.brands ?? [],
-          })
-          setSavedList(calcs.calculations ?? [])
-        }
-      )
-      .catch(() => {
-        if (!cancelled) setError("Les données de référence (axes routiers, gouvernorats, enseignes) n'ont pas pu être chargées.")
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [reloadNonce])
-
-  const selectCalc = (id: CalcId) => {
-    setActive(id)
-    setRestore(null)
-  }
-
-  const handleSave = (type: string, label: string, params: Record<string, unknown>, result: Record<string, unknown>) => {
-    setSaving(true)
-    fetch("/api/calculations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type, label, params, result }),
-    })
-      .then((r) => {
-        if (!r.ok) throw new Error("save failed")
-        return r.json()
-      })
-      .then((j: { calculation: SavedCalculationDTO }) => {
-        setSavedList((prev) => [j.calculation, ...prev])
-        toast.success("Scénario sauvegardé", {
-          description: `« ${label} » est disponible en bas de page et dans la liste des scénarios.`,
-        })
-      })
-      .catch(() => {
-        toast.error("Sauvegarde impossible", { description: "Le scénario n'a pas pu être enregistré. Réessayez." })
-      })
-      .finally(() => setSaving(false))
-  }
-
-  const handleReload = (s: SavedCalculationDTO) => {
-    const calcId = CALC_BY_SAVE_TYPE[s.type]
-    if (!calcId) return
-    setActive(calcId)
-    setRestore({
-      nonce: Date.now(),
-      scenario: { label: s.label, params: s.params, result: s.result },
-    })
-    toast.info("Scénario rechargé", { description: `« ${s.label} » — paramètres et résultats restaurés.` })
-  }
-
-  /** Dernier trafic captif sauvegardé (A.6.1) — importable dans le calculateur de rentabilité */
-  const importableTraffic = React.useMemo(() => {
-    const latest = savedList.find((s) => s.type === "trafic-captif")
-    const n = Number(latest?.result?.captifTotal)
-    return latest && Number.isFinite(n) ? n : null
-  }, [savedList])
-
-  const knownScenarios = savedList.filter((s) => CALC_BY_SAVE_TYPE[s.type] !== undefined)
-
-  if (error) {
-    return (
-      <div className="p-4 md:p-6">
-        <ErrorState message={error} retry={() => setReloadNonce((n) => n + 1)} />
-      </div>
-    )
-  }
-  if (!data) return <TabSkeleton title="Chargement des calculateurs…" />
-
-  const onSave = handleSave
-
-  return (
-    <div className="space-y-4 p-4 md:p-6">
-      {/* En-tête */}
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-lg font-bold">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Calculator className="h-4.5 w-4.5" />
-            </span>
-            Calculateurs — simuler et planifier
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Le cœur de la valeur ajoutée CarbuScope : simulez le potentiel d&apos;un site, comparez des candidats et
-            planifiez vos investissements avec des données réelles du réseau tunisien.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* T46 — la sélection des calculateurs est portée par la sidebar :
-              badge de compensation affichant le calculateur actif. */}
-          <Badge variant="outline" className="gap-1">
-            <Calculator className="h-3 w-3" />
-            {CALC_DEFS.find((d) => d.id === active)?.title}
-          </Badge>
-          <Badge variant="secondary" className="gap-1">
-            <Sparkles className="h-3 w-3" />
-            {knownScenarios.length} scénario{knownScenarios.length > 1 ? "s" : ""} au total
-          </Badge>
-        </div>
-      </header>
-
-      {/* T46 — la navigation secondaire (grille de cartes CALC_DEFS) est portée
-          par la sidebar verticale : plus de sélecteur ici. */}
-
-      {/* Calculateur actif (remonté via key pour restaurer un scénario) */}
-      <section aria-label={`Calculateur : ${CALC_DEFS.find((d) => d.id === active)?.title ?? ""}`}>
-        {active === "trafic" && (
-          <CalcTraffic
-            key={`trafic-${restore?.nonce ?? 0}`}
-            roads={data.roads}
-            governorats={data.governorats}
-            onSave={onSave}
-            saving={saving}
-            initial={restore?.scenario ?? null}
-          />
-        )}
-        {active === "couverture" && (
-          <CalcCouverture
-            key={`couverture-${restore?.nonce ?? 0}`}
-            brandSlug={brandSlug}
-            onSave={onSave}
-            saving={saving}
-            initial={restore?.scenario ?? null}
-          />
-        )}
-        {active === "parc" && (
-          <CalcParc
-            key={`parc-${restore?.nonce ?? 0}`}
-            governorats={data.governorats}
-            onSave={onSave}
-            saving={saving}
-            initial={restore?.scenario ?? null}
-          />
-        )}
-        {active === "rentabilite" && (
-          <CalcRentabilite
-            key={`rentabilite-${restore?.nonce ?? 0}`}
-            onSave={onSave}
-            saving={saving}
-            initial={restore?.scenario ?? null}
-            importableTraffic={importableTraffic}
-          />
-        )}
-        {active === "multi-sites" && (
-          <CalcMultiSites
-            key={`multi-sites-${restore?.nonce ?? 0}`}
-            governorats={data.governorats}
-            onSave={onSave}
-            saving={saving}
-            initial={restore?.scenario ?? null}
-          />
-        )}
-        {active === "veille" && (
-          <CalcVeille
-            key={`veille-${restore?.nonce ?? 0}`}
-            brands={data.brands}
-            onSave={onSave}
-            saving={saving}
-            initial={restore?.scenario ?? null}
-          />
-        )}
-      </section>
-
-      {/* Scénarios sauvegardés */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-            <BookmarkPlus className="h-4 w-4 text-primary" />
-            Scénarios sauvegardés
-            <Badge variant="secondary" className="font-normal">
-              {knownScenarios.length}
-            </Badge>
-          </CardTitle>
-          <p className="text-xs text-muted-foreground">
-            Cliquez sur « Recharger » pour restaurer les paramètres et les résultats d&apos;un scénario.
-          </p>
-        </CardHeader>
-        <CardContent>
-          {knownScenarios.length === 0 ? (
-            <p className="rounded-lg border border-dashed p-6 text-center text-xs text-muted-foreground">
-              Aucun scénario sauvegardé pour l&apos;instant. Configurez un calculateur puis cliquez sur « Sauvegarder le
-              scénario » pour le conserver ici.
-            </p>
-          ) : (
-            <ul className="max-h-80 space-y-2 overflow-y-auto pr-1">
-              {knownScenarios.map((s) => {
-                const calcId = CALC_BY_SAVE_TYPE[s.type]
-                const def = CALC_DEFS.find((d) => d.id === calcId)
-                const Icon = def?.icon
-                return (
-                  <li key={s.id} className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
-                    {Icon && (
-                      <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", def?.tint)}>
-                        <Icon className="h-4 w-4" />
-                      </span>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{s.label}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {CALC_LABELS[s.type] ?? s.type} · sauvegardé le {fmtDateFr(s.createdAt)}
-                      </p>
-                    </div>
-                    <Button size="sm" variant="outline" className="h-8" onClick={() => handleReload(s)}>
-                      <History className="h-3.5 w-3.5" />
-                      Recharger
-                    </Button>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  )
+function CalculationWorkspace(){
+ const session=useAppStore(s=>s.session),setNav=useAppStore(s=>s.setNav),raw=useAppStore(s=>s.nav.calculators),tab=tabs.some(t=>t.id===raw)?raw!:legacyTabs[raw??'']??'activity',fullscreen=useNetworkFullscreen()
+ const [data,setData]=useState<WorkspaceData|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[input,setInput]=useState<ScenarioInput|null>(null),[detail,setDetail]=useState<ScenarioDetail|null>(null),[references,setReferences]=useState<CalculationReference[]>([]),[ids,setIds]=useState<string[]>([])
+ const createId=useRef<string|null>(null),actionId=useRef<{key:string;id:string}|null>(null),generation=useRef(0),pending=useRef(false)
+ const dirty=Boolean(input&&detail&&signature(input)!==signature(detail.doc.input))
+ function selectTab(id:string){setNav('calculators',id)}
+ async function refresh(){const next=await requestJson<WorkspaceData>('/api/calculations/workspace');setData(next);if(!input){setInput(emptyCalculationInput('TRAFFIC',next.today));createId.current=crypto.randomUUID()}return next}
+ useEffect(()=>{const token=++generation.current;setData(null);setDetail(null);setInput(null);setReferences([]);setError('');createId.current=null;pending.current=false;setBusy(false);void requestJson<WorkspaceData>('/api/calculations/workspace').then(next=>{if(token!==generation.current)return;setData(next);setInput(emptyCalculationInput('TRAFFIC',next.today));createId.current=crypto.randomUUID()}).catch(e=>{if(token===generation.current)setError(message(e))});return()=>{generation.current++}},[session?.id,session?.tenantId,session?.matrix?.revision])
+ function discard(){if(!input)return true;const changed=detail?dirty:Boolean(input.title.trim()||input.context.target||input.context.period||input.referenceIds.length||input.hypotheses.some(h=>h.quantity.state==='KNOWN'));return !changed||window.confirm('Quitter les modifications non enregistrées de ce scénario ?')}
+ function begin(tool:ActiveTool){if(!data||busy||!data.permissions.create||!discard())return;setDetail(null);setInput(emptyCalculationInput(tool,data.today));setReferences([]);createId.current=crypto.randomUUID();actionId.current=null;setError('');selectTab(toolTab[tool])}
+ async function locked(work:()=>Promise<void>){if(pending.current)return;pending.current=true;setBusy(true);setError('');try{await work()}catch(e){setError(message(e));toast.error(message(e))}finally{pending.current=false;setBusy(false)}}
+ async function load(id:string){const next=await requestJson<ScenarioDetail>('/api/calculations/scenarios?id='+encodeURIComponent(id));setDetail(next);setInput(next.doc.input);setReferences(next.references);createId.current=null;actionId.current=null;return next}
+ function open(id:string){if(!discard())return;void locked(async()=>{const next=await load(id);selectTab(toolTab[next.doc.input.tool as ActiveTool])})}
+ async function resolve(next:ScenarioInput){await locked(async()=>{const result=await postJson<{references:CalculationReference[]}>('/api/calculations/references',{input:next});setInput(next);setReferences(result.references)})}
+ function save(calculate:boolean){if(!input||!data)return;const snapshot=input;void locked(async()=>{
+  let doc=detail?.doc
+  if(!doc){createId.current??=crypto.randomUUID();const result=await postJson<MutationResult>('/api/calculations/scenarios',{action:'CREATE',requestId:createId.current,input:snapshot});doc=result.doc;setDetail({doc,references,upToDate:false,referenceError:null,history:[]});setInput(doc.input)}
+  else if(dirty){const result=await postJson<MutationResult>('/api/calculations/scenarios',{action:'UPDATE',id:doc.id,version:doc.version,input:snapshot});doc=result.doc;setDetail({...detail!,doc,upToDate:false});setInput(doc.input)}
+  if(calculate){const result=await postJson<MutationResult>('/api/calculations/scenarios',{action:'CALCULATE',id:doc.id,version:doc.version});doc=result.doc}
+  await load(doc.id);await refresh();toast.success(calculate?'Calcul serveur enregistré.':'Brouillon enregistré.')
+ })}
+ function action(action:'FINALIZE'|'ARCHIVE'|'RESTORE'|'REVISE'|'DUPLICATE'){if(!detail)return;void locked(async()=>{const key=detail.doc.id+':'+detail.doc.version+':'+action;if(actionId.current?.key!==key)actionId.current={key,id:crypto.randomUUID()};const result=await postJson<MutationResult>('/api/calculations/scenarios',{action,id:detail.doc.id,version:detail.doc.version,...(['REVISE','DUPLICATE'].includes(action)?{requestId:actionId.current.id}:{})});const next=await load(result.doc.id);await refresh();selectTab(toolTab[next.doc.input.tool as ActiveTool]);toast.success('Scénario mis à jour.')})}
+ function exportScenario(){if(!detail)return;void locked(async()=>{const body=await requestJson('/api/calculations/scenarios/export?id='+encodeURIComponent(detail.doc.id)),url=URL.createObjectURL(new Blob([JSON.stringify(body,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='BLACK-BARIL-scenario-'+detail.doc.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)})}
+ function economy(){if(!data||!detail||!discard())return;const source=detail.doc,next=emptyCalculationInput('STATION_ECONOMY',data.today);next.title=(source.input.title+' · économie').slice(0,180);next.context={...source.input.context,timeBasis:METHOD_CATALOG.STATION_ECONOMY.timeBasis};next.referenceIds=['scenario:'+source.id+':litresDay'];next.hypotheses=next.hypotheses.filter(h=>h.key!=='volumeDay');void prepare(next)}
+ async function prepare(next:ScenarioInput){if(!data?.permissions.create)return;await locked(async()=>{const result=await postJson<{references:CalculationReference[]}>('/api/calculations/references',{input:next});setDetail(null);setInput(next);setReferences(result.references);createId.current=crypto.randomUUID();selectTab(toolTab[next.tool as ActiveTool])})}
+ const currentTool=tabTool[tab],showEditor=input&&currentTool===input.tool
+ return <NetworkFullscreenContext.Provider value={fullscreen}><section className={'bb-calculators '+(fullscreen.fullScreen?'bc-fullscreen':'')} aria-label="Calculateurs"><header className="bc-heading"><div><h1>Calculateurs <span>·</span> <small>Études & scénarios</small></h1><p>Des hypothèses explicites, des références datées et des résultats conservés par enseigne.</p></div><div className="bc-tools"><Button size="sm" variant="outline" disabled={busy} onClick={()=>void locked(async()=>{await refresh();if(detail&&!dirty)await load(detail.doc.id)})}><RefreshCw size={15}/>Actualiser</Button><Button size="sm" variant="outline" aria-label={fullscreen.fullScreen?'Quitter le plein écran':'Afficher les calculateurs en plein écran'} onClick={()=>void fullscreen.toggle()}>{fullscreen.fullScreen?<Minimize size={15}/>:<Maximize size={15}/>}</Button></div></header>
+ {error&&<div className="bc-error" role="alert">{error}</div>}
+ {!data?<div className="bc-empty">{error?'Le chargement a échoué. Utilisez Actualiser pour réessayer.':'Chargement du périmètre autorisé…'}</div>:<ModuleTabs value={tab} onChange={selectTab} items={tabs} label="Parcours des calculateurs">
+ {currentTool&&<>{showEditor?<ScenarioEditor key={input.tool+':'+(detail?.doc.id??'new')} data={data} input={input} detail={detail} references={references} busy={busy} dirty={dirty} onInput={setInput} onReferences={resolve} onSave={save} onAction={action} onExport={exportScenario} onEconomy={economy}/>:<div className="bc-landing"><h2>{METHOD_CATALOG[currentTool].label}</h2><p>{METHOD_CATALOG[currentTool].description}</p>{data.permissions.create&&<Button disabled={busy} onClick={()=>begin(currentTool)}><Plus size={16}/>Nouvelle étude</Button>}<Button variant="outline" onClick={()=>selectTab('library')}>Ouvrir un scénario enregistré</Button></div>}{showEditor&&data.permissions.create&&<div className="bc-tools bc-new"><Button variant="outline" size="sm" disabled={busy} onClick={()=>begin(currentTool)}><Plus size={14}/>Nouvelle étude indépendante</Button></div>}</>}
+ {tab==='objectives'&&<ScenarioSensitivity data={data} detail={detail} onVariant={next=>{if(discard())void prepare(next)}}/>}
+ {tab==='compare'&&<ScenarioComparison data={data} ids={ids} onIds={setIds}/>}
+ {tab==='library'&&<ScenarioLibrary data={data} busy={busy} onOpen={open} onNew={begin} onCompare={selected=>{setIds(selected);selectTab('compare')}}/>}
+ </ModuleTabs>}
+ </section></NetworkFullscreenContext.Provider>
 }

@@ -1,0 +1,282 @@
+/* ===========================================================================
+   BLACK BARIL — Socle de primitives.
+   ---------------------------------------------------------------------------
+   Une douzaine de briques posées sur black-baril-jetons.css. Chaque module
+   migre dessus quand on y touche, et supprime son CSS en migrant.
+
+   RÈGLE : un module migré perd des lignes, jamais n'en gagne. Si une
+   migration ajoute du CSS, c'est ce socle qui est mauvais — on le corrige
+   ici, pas dans le module.
+
+   Aucune couleur en dur. Tout passe par les jetons.
+   =========================================================================== */
+
+/* — Chiffres. Tabulaires partout : les colonnes s'alignent sans monospace. — */
+.bb-chiffre {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+}
+
+/* — Carte — */
+.bb-carte {
+  background: var(--c-paper);
+  border: 1px solid var(--c-line);
+  border-radius: 8px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.bb-carte > h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--c-ink); }
+.bb-carte > p  { margin: 0; font-size: 12px; color: var(--c-ink-muted); }
+/* Lisibilité mesurée : --c-ink-faint tombe sous 4,5:1 sur une surface
+   surélevée. Les petites étiquettes posées sur une carte prennent muted. */
+.bb-carte small, .bb-carte figcaption { color: var(--c-ink-muted); font-size: 11px; }
+
+/* — Indicateur de tête — */
+.bb-indicateur { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bb-indicateur dt { font-size: 12px; color: var(--c-ink-muted); font-weight: 400; }
+.bb-indicateur dd {
+  margin: 0; font-size: 30px; line-height: 1.15; font-weight: 600; color: var(--c-ink);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.bb-indicateur small { font-size: 11px; color: var(--c-ink-muted); }
+
+/* — Barre de proportion. Deux éléments, aucune bibliothèque. — */
+.bb-barre {
+  display: block; width: 100%; height: 6px;
+  background: var(--c-tint); border-radius: 3px; overflow: hidden;
+}
+.bb-barre > i {
+  display: block; height: 100%; border-radius: 3px;
+  background: var(--bb-teinte, var(--c-brown));
+  transition: width .25s ease;
+}
+@media (prefers-reduced-motion: reduce) { .bb-barre > i { transition: none; } }
+
+/* — Jauge : barre + valeur alignée à droite — */
+.bb-jauge { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bb-jauge .bb-barre { flex: 1; }
+.bb-jauge > span {
+  font-size: 12px; font-weight: 500; color: var(--c-ink);
+  font-variant-numeric: tabular-nums lining-nums;
+  min-width: 46px; text-align: end; white-space: nowrap;
+}
+
+/* — Badge de nature de la donnée. Vocabulaire repris de STRATEXA. — */
+.bb-nature {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 600; letter-spacing: .06em;
+  padding: 1px 7px; border-radius: 3px;
+  border: 1px solid currentColor; white-space: nowrap;
+}
+.bb-nature[data-nature='declaratif']  { color: var(--nature-declaratif); }
+.bb-nature[data-nature='estimation']  { color: var(--nature-estimation); }
+.bb-nature[data-nature='valeur-type'] { color: var(--nature-valeur-type); }
+.bb-nature[data-nature='verifie']     { color: var(--nature-verifie); }
+/* Une donnée modélisée porte un hachurage, pas seulement une couleur : elle
+   reste reconnaissable imprimée en noir et blanc, et par un daltonien. */
+.bb-nature[data-nature='modelise'] {
+  color: var(--nature-modelise);
+  background: repeating-linear-gradient(135deg,
+    color-mix(in srgb, var(--nature-modelise) 18%, transparent) 0 3px,
+    transparent 3px 6px);
+}
+
+/* — Tableau — */
+.bb-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.bb-table caption {
+  text-align: start; font-size: 12px; color: var(--c-ink-muted);
+  padding: 8px 10px 6px;
+}
+.bb-table th {
+  text-align: start; font-size: 11px; font-weight: 600; letter-spacing: .04em;
+  color: var(--c-ink-muted); padding: 8px 10px;
+  border-bottom: 1px solid var(--c-line-2); white-space: nowrap;
+}
+.bb-table td { padding: 8px 10px; border-bottom: 1px solid var(--c-line); vertical-align: middle; }
+.bb-table tbody tr:last-child td { border-bottom: 0; }
+.bb-table tbody tr:hover td { background: var(--c-tint); }
+.bb-table [data-nombre] {
+  text-align: end; white-space: nowrap;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* — Barre d'outils — */
+.bb-outils {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 0; min-width: 0;
+}
+.bb-outils > .bb-pousse { margin-inline-start: auto; }
+
+/* — Légende de graphique — */
+.bb-legende {
+  display: flex; flex-wrap: wrap; gap: 6px 16px;
+  font-size: 12px; color: var(--c-ink-muted);
+}
+.bb-legende > span { display: inline-flex; align-items: center; gap: 6px; }
+.bb-legende i {
+  width: 10px; height: 10px; border-radius: 2px;
+  background: var(--bb-teinte, var(--c-brown)); flex: none;
+}
+
+/* — Graphiques : chrome commun — */
+.bb-graphique { display: block; width: 100%; height: auto; overflow: visible; }
+.bb-graphique .bb-grille   { stroke: var(--chart-grid); stroke-width: 1; }
+.bb-graphique .bb-axe      { stroke: var(--chart-axisline); stroke-width: 1; }
+.bb-graphique .bb-etiquette{ fill: var(--chart-axis); font-size: 11px; }
+.bb-graphique .bb-valeur   { fill: var(--c-ink); font-size: 12px; font-weight: 500;
+                             font-variant-numeric: tabular-nums lining-nums; }
+.bb-graphique .bb-marque   { transition: opacity .15s ease; }
+.bb-graphique[data-survol='true'] .bb-marque:not([data-actif='true']) { opacity: .35; }
+@media (prefers-reduced-motion: reduce) { .bb-graphique .bb-marque { transition: none; } }
+
+/* — Infobulle — */
+.bb-infobulle {
+  position: absolute; pointer-events: none; z-index: 20;
+  background: var(--chart-tooltip-bg);
+  border: 1px solid var(--chart-tooltip-border);
+  border-radius: 6px; padding: 7px 9px;
+  font-size: 12px; color: var(--c-ink);
+  box-shadow: 0 2px 10px rgb(0 0 0 / .35);
+  white-space: nowrap;
+}
+.bb-infobulle strong { display: block; font-weight: 600; margin-bottom: 3px; }
+.bb-infobulle span { display: flex; align-items: center; gap: 6px; }
+.bb-infobulle i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.bb-infobulle b { font-weight: 500; font-variant-numeric: tabular-nums lining-nums; }
+
+/* — État vide. Une absence de donnée se dit, elle ne se laisse pas deviner. — */
+.bb-vide {
+  display: grid; place-items: center; gap: 4px;
+  padding: 24px 16px; text-align: center;
+  color: var(--c-ink-muted); font-size: 12px;
+}
+
+/* Cadre des tableaux : un filet délimite la zone, l'en-tête reste collé au défilement. */
+.bb-table-scroll { border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-paper); }
+.bb-table th { background: var(--c-table-entete); color: var(--c-table-entete-texte); }
+
+/* ── Mes stations · tableau (12 déc. 2026) ─────────────────────────────────── */
+/* Statut : couleur = état connu. « À établir » est gris, jamais vert. */
+.bb-status[data-status] { background: transparent; border: 1px solid currentColor; padding: 3px 7px; border-radius: 999px; font-size: 11px; }
+.bb-status[data-status] > span { width: 7px; height: 7px; }
+.bb-status[data-status="UNKNOWN"] { color: var(--c-ink-muted); border-style: dashed; }
+.bb-status[data-status="ACTIVE"] { color: var(--c-green-strong); }
+.bb-status[data-status="RENOVATION"] { color: var(--c-amber-deep); }
+.bb-status[data-status="CLOSED"] { color: var(--c-terra-ink); }
+.bb-status[data-status="PROJECT"] { color: var(--enseigne-ola); }
+
+/* Concurrence : enseigne la plus proche, distance en gras. */
+.bb-concurrence-cell { display: grid; gap: 2px; min-width: 132px; }
+.bb-concurrence-cell .bb-cell-primary { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.bb-concurrence-cell strong { font-variant-numeric: tabular-nums; }
+.bb-concurrence-logo { width: 18px; height: 18px; flex: none; border-radius: 3px; object-fit: contain; }
+
+/* Vérification : l'absence et l'ancienneté se voient. */
+.bb-verification-cell { display: grid; gap: 2px; max-width: 112px; }
+.bb-verification-cell .bb-cell-primary { white-space: normal; }
+.bb-verification-cell .bb-cell-secondary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-verification-cell[data-verification="jamais"] .bb-cell-primary { color: var(--c-terra-ink); font-weight: 600; }
+.bb-verification-cell[data-verification="ancienne"] em { color: var(--c-amber-deep); font-style: normal; font-weight: 600; }
+
+/* Ligne imbriquée : elle tient dans la largeur visible du tableau, même quand
+   celui-ci défile horizontalement, et ses panneaux se détachent du fond. */
+.bb-table-scroll { container-type: inline-size; }
+.bb-network-workspace .bb-grid .bb-nested-row > td { padding: 0; background: var(--c-cream); border-block: 1px solid var(--c-line); }
+.bb-nested-row .bb-station-overview { position: sticky; left: 0; box-sizing: border-box; width: 100cqw; max-width: 100cqw; padding: 18px 24px; }
+.bb-nested-row .bb-overview-panels { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.bb-nested-row .bb-overview-panel { background: var(--c-paper); border-color: var(--c-line); box-shadow: 0 1px 2px rgb(20 24 31 / .05); }
+.bb-nested-row .bb-overview-panel h3 svg { color: var(--c-brown); }
+
+/* Largeurs : le tableau doit tenir sans défilement horizontal dès 1024 px. */
+.bb-grid .bb-identity-column { min-width: 175px; }
+.bb-identity-cell strong { max-width: 160px; }
+.bb-grid td.bb-services-cell > * { flex-wrap: nowrap; }
+.bb-grid td.bb-services-cell { min-width: 100px; }
+.bb-grid .bb-actions-column { min-width: 104px; }
+.bb-row-actions { gap: 1px; }
+.bb-row-actions button { width: 25px; }
+
+/* Espacement resserré : 8 px par côté, 16 px aux bords du tableau. */
+.bb-network-workspace .bb-grid th, .bb-network-workspace .bb-grid td { padding-inline: 8px; }
+.bb-network-workspace .bb-grid th:first-child, .bb-network-workspace .bb-grid td:first-child { padding-inline-start: 16px; }
+.bb-network-workspace .bb-grid th:last-child, .bb-network-workspace .bb-grid td:last-child { padding-inline-end: 16px; }
+.bb-identity-cell > button { gap: 8px; }
+.bb-identity-cell .bb-station-mark { width: 28px; height: 28px; flex: none; }
+.bb-identity-cell strong { max-width: 150px; }
+.bb-identity-cell .bb-station-code { display: block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Mini-carte : nombre de stations partageant les mêmes coordonnées, posé sur le repère. */
+.leaflet-tooltip.bb-mini-map-compte { background: transparent; border: 0; box-shadow: none; padding: 0; color: #ffffff; font-size: 11px; font-weight: 700; }
+.leaflet-tooltip.bb-mini-map-compte::before { display: none; }
+
+/* Journal d'état (13 déc. 2026) */
+.bb-status[data-status="BRAND_CHANGE"] { color: var(--bb-accent); }
+.bb-status-bouton { display: inline-flex; border-radius: 999px; cursor: pointer; }
+.bb-status-bouton:hover .bb-status, .bb-status-bouton:focus-visible .bb-status { background: var(--c-cream); box-shadow: 0 0 0 2px var(--c-line-2); }
+.bb-status-bouton:focus-visible { outline: 2px solid var(--c-brown); outline-offset: 2px; }
+.bb-etat-dialog { max-width: 620px; }
+.bb-etat-choix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.bb-etat-choix button { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; row-gap: 2px; text-align: start; padding: 10px 12px; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-paper); cursor: pointer; }
+.bb-etat-choix button svg { grid-row: span 2; width: 20px; height: 20px; color: var(--c-ink-muted); margin-top: 1px; }
+.bb-etat-choix button strong { font-size: 13px; color: var(--c-ink); }
+.bb-etat-choix button small { font-size: 11px; color: var(--c-ink-muted); }
+.bb-etat-choix button[aria-checked="true"] { border-color: var(--c-brown); box-shadow: inset 0 0 0 1px var(--c-brown); background: var(--c-cream); }
+.bb-etat-choix button[data-etat="ACTIVE"] svg { color: var(--c-green-strong); }
+.bb-etat-choix button[data-etat="CLOSED"] svg { color: var(--c-terra-ink); }
+.bb-etat-choix button[data-etat="RENOVATION"] svg { color: var(--c-amber-deep); }
+.bb-etat-choix button[data-etat="BRAND_CHANGE"] svg { color: var(--bb-accent); }
+.bb-etat-ligne { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bb-etat-champ { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--c-ink-muted); margin-top: 10px; }
+.bb-etat-champ :is(input, select, textarea) { font: inherit; font-weight: 400; font-size: 13px; color: var(--c-ink); padding: 7px 9px; border: 1px solid var(--c-line-2); border-radius: 6px; background: var(--c-paper); }
+.bb-etat-journal { margin-top: 14px; padding: 12px; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-cream); }
+.bb-etat-journal h4 { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+.bb-etat-journal h4 svg { width: 14px; height: 14px; }
+.bb-etat-journal p { font-size: 12px; color: var(--c-ink-muted); }
+.bb-etat-journal ol { display: grid; gap: 6px; }
+.bb-etat-journal li { display: grid; grid-template-columns: 88px 1fr; column-gap: 10px; font-size: 12px; }
+.bb-etat-journal li span { color: var(--c-ink-muted); font-variant-numeric: tabular-nums; }
+.bb-etat-journal li small { grid-column: 2; color: var(--c-ink-muted); font-size: 11px; }
+.bb-etat-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+/* Comparateur · lecture (13 déc. 2026) */
+.bb-compare-lecture { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); gap: 14px; margin-bottom: 14px; }
+.bb-compare-constats { padding: 12px 14px; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-paper); }
+.bb-compare-constats ul { display: grid; gap: 7px; margin-top: 8px; }
+.bb-compare-constats li { position: relative; padding-inline-start: 14px; font-size: 12.5px; line-height: 1.5; color: var(--c-ink); }
+.bb-compare-constats li::before { content: ""; position: absolute; inset-inline-start: 0; top: .45em; width: 7px; height: 7px; border-radius: 50%; background: var(--c-ink-muted); }
+.bb-compare-constats li[data-ton="alerte"]::before { background: var(--c-terra-ink); }
+.bb-compare-constats li[data-ton="atout"]::before { background: var(--c-green-strong); }
+.bb-compare-constats > p:not(.bb-compare-eyebrow) { font-size: 12px; color: var(--c-ink-muted); margin-top: 8px; }
+.bb-compare-map { display: grid; gap: 6px; }
+.bb-compare-map .bb-mini-map-frame { height: 230px; border: 1px solid var(--c-line); border-radius: 8px; overflow: hidden; }
+.bb-compare-map small, .bb-compare-map-loading { font-size: 11px; color: var(--c-ink-muted); }
+.bb-compare-moyenne { background: var(--c-cream); font-variant-numeric: tabular-nums; }
+th.bb-compare-moyenne strong { display: block; }
+th.bb-compare-moyenne small { display: block; font-weight: 400; opacity: .8; }
+@media (max-width: 900px) { .bb-compare-lecture { grid-template-columns: 1fr; } }
+
+/* Bouton « Synthèse du réseau » : un bouton de lecture, distinct des actions (13 déc. 2026). */
+.bb-synthese-bouton { gap: 7px; color: var(--c-brown); background: color-mix(in srgb, var(--c-brown) 9%, var(--c-paper)); border: 1px solid color-mix(in srgb, var(--c-brown) 40%, transparent); font-weight: 650; }
+.bb-synthese-bouton:hover { background: color-mix(in srgb, var(--c-brown) 16%, var(--c-paper)); color: var(--c-brown); }
+.bb-synthese-bouton[data-ouvert="true"] { background: var(--c-brown); border-color: var(--c-brown); color: #ffffff; }
+.bb-synthese-bouton svg { width: 16px; height: 16px; }
+
+/* Toasts sans type (information, chargement) : fond opaque et lisible, quel que soit le thème de sonner. */
+[data-sonner-toaster] [data-sonner-toast]:is([data-type="default"], [data-type="info"], [data-type="loading"], :not([data-type])) {
+  background: var(--c-paper) !important; color: var(--c-ink) !important;
+  border: 1px solid var(--c-line-2) !important; box-shadow: 0 6px 20px rgb(20 24 31 / .14) !important;
+}
+[data-sonner-toaster] [data-sonner-toast] [data-button] { background: var(--c-brown); color: #ffffff; }
+
+/* Bandeau « Données de démonstration » (jeux issus du seed, tant qu'aucune source réelle ne les remplace). */
+.bb-bandeau-demo{display:flex;gap:.6rem;align-items:flex-start;padding:.6rem .85rem;margin:0 0 .75rem;border:1px solid #e3b341;border-left:4px solid #b7791f;border-radius:6px;background:#fdf6e3;color:#5c3d0a;font-size:.82rem;line-height:1.4}
+.bb-bandeau-demo svg{flex:none;width:1rem;height:1rem;margin-top:.1rem;color:#b7791f}
+.bb-bandeau-demo strong{font-weight:650}
+
+/* Tiroir « Carte de l'axe » (Concurrence › Par axe) */
+.bb-axe-tiroir{width:min(760px,96vw)!important;max-width:none!important;gap:.75rem}
+.bb-axe-carte{position:relative;height:min(64vh,600px);margin:0 1rem;border:1px solid var(--c-line);border-radius:6px;overflow:hidden}
+.bb-axe-tiroir>p{margin:0 1rem}

@@ -1,8 +1,9 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
 // V7 — GET /api/auth/accounts : comptes de DÉMONSTRATION (écran de connexion
 // et changeur de compte). Le mot de passe démo « carbuscope » est public et
 // documenté sur l'écran de connexion — aucun secret ne transite ici.
 import { NextResponse } from "next/server"
-import { db } from "@/lib/db"
+import { platformDb as db } from "@/lib/db"
 import type { DemoAccount } from "@/lib/types"
 
 export const dynamic = "force-dynamic"
@@ -21,7 +22,8 @@ const CURATED = [
   "anis.ferjani@staroil.tn",
 ]
 
-export async function GET() {
+async function auditedGET() {
+  if(process.env.NODE_ENV==='production')return NextResponse.json({comptes:[]})
   const [users, brands] = await Promise.all([
     db.user.findMany({
       where: { email: { in: CURATED }, active: true },
@@ -41,3 +43,5 @@ export async function GET() {
     .sort((a, b) => (ordre.get(a.email) ?? 99) - (ordre.get(b.email) ?? 99))
   return NextResponse.json({ comptes }, { headers: { "Cache-Control": "no-store" } })
 }
+
+export const GET=withMatrix(auditedGET)

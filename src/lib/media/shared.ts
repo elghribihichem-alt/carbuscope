@@ -114,6 +114,8 @@ export interface PanelNestedDTO {
   ville: string
   governorat: string
   delegation: string
+  governorateCode?: string | null
+  delegationCode?: string | null
   lat: number
   lng: number
   ownerName: string

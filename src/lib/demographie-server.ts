@@ -6,6 +6,7 @@
 import { db } from "@/lib/db"
 import { logAudit, serializeDemographicCite, serializeDemographicDelegation, serializeDemographicGouvernorat } from "@/lib/saas-server"
 import { VEHICLE_CATEGORIES } from "@/lib/saas"
+import { libellesDemographie } from "@/lib/territoire/demographie"
 
 // ---- Champs éditables ----
 
@@ -257,6 +258,7 @@ export async function applyDelegationUpdate(
   id: string,
   values: DelegationValues,
   actor: string | undefined,
+  tenantId: string | null = null, // noms renvoyés : ceux de cette enseigne
 ): Promise<ApplyResult<ReturnType<typeof serializeDemographicDelegation>>> {
   const row = await db.demographicDelegation.findUnique({ where: { id } })
   if (!row) return { ok: false, status: 404, error: "Délégation introuvable" }
@@ -272,7 +274,7 @@ export async function applyDelegationUpdate(
     message: `Démographie — ${row.gouvernorat} / ${row.delegation} : ${changes}`,
     actor,
   })
-  return { ok: true, row: serializeDemographicDelegation(updated) }
+  return { ok: true, row: serializeDemographicDelegation((await libellesDemographie(tenantId)).ligne(updated)) }
 }
 
 /** Enregistre un patch validé sur un gouvernorat + journalise l'audit. */
@@ -280,6 +282,7 @@ export async function applyGouvernoratUpdate(
   id: string,
   values: GouvernoratValues,
   actor: string | undefined,
+  tenantId: string | null = null, // noms renvoyés : ceux de cette enseigne
 ): Promise<ApplyResult<ReturnType<typeof serializeDemographicGouvernorat>>> {
   const row = await db.governoratStat.findUnique({ where: { id } })
   if (!row) return { ok: false, status: 404, error: "Gouvernorat introuvable" }
@@ -295,7 +298,7 @@ export async function applyGouvernoratUpdate(
     message: `Démographie — gouvernorat ${row.name} : ${changes}`,
     actor,
   })
-  return { ok: true, row: serializeDemographicGouvernorat(updated) }
+  return { ok: true, row: serializeDemographicGouvernorat((await libellesDemographie(tenantId)).ligneGouvernorat(updated)) }
 }
 
 // ---- T45 : cités (3ᵉ niveau — Super Administration uniquement) ----
@@ -305,6 +308,7 @@ export async function applyCiteUpdate(
   id: string,
   values: CiteValues,
   actor: string | undefined,
+  tenantId: string | null = null, // noms renvoyés : ceux de cette enseigne
 ): Promise<ApplyResult<ReturnType<typeof serializeDemographicCite>>> {
   const row = await db.demographicCite.findUnique({ where: { id } })
   if (!row) return { ok: false, status: 404, error: "Cité introuvable" }
@@ -320,7 +324,7 @@ export async function applyCiteUpdate(
     message: `Démographie — cité ${row.gouvernorat} / ${row.delegation} / ${row.cite} : ${changes}`,
     actor,
   })
-  return { ok: true, row: serializeDemographicCite(updated) }
+  return { ok: true, row: serializeDemographicCite((await libellesDemographie(tenantId)).ligne(updated)) }
 }
 
 /** Supprime une cité (3ᵉ niveau) + journalise l'audit. */

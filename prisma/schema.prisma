@@ -8,20 +8,70 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
 }
 
 model Brand {
+  shadowSitesV2 ShadowSiteV2[]
+  shadowObservationsV2 ShadowObservationV2[]
+  shadowEventsV2 ShadowEventV2[]
+  missionCampaignsV2 MissionCampaignV2[]
+  missionMembersV2 MissionMemberV2[]
+  missionVisitsV2 MissionVisitV2[]
+  missionEventsV2 MissionEventV2[]
+ terrainBureaux TerrainBureau[]
+ nomsTerritoire TerritoireNomEnseigne[]
+ terrainLiens TerrainLienInscription[]
+ terrainControleurs TerrainControleur[]
+ terrainAcces TerrainAcces[]
+ terrainAffectations TerrainAffectation[]
   id             String    @id @default(cuid())
   slug           String    @unique
   name           String
   color          String
   isIndependents Boolean   @default(false)
   stations       Station[]
+  tenantReportRows Report[] @relation("ReportTenant")
+  tenantReportScheduleRows ReportSchedule[] @relation("ReportScheduleTenant")
+  tenantSavedCalculationRows SavedCalculation[] @relation("SavedCalculationTenant")
+  tenantWatchlistAlertRows WatchlistAlert[] @relation("WatchlistAlertTenant")
+  tenantNotificationRows Notification[] @relation("NotificationTenant")
+  tenantFieldAgentRows FieldAgent[] @relation("FieldAgentTenant")
+  tenantMissionRows Mission[] @relation("MissionTenant")
+  tenantMissionTaskRows MissionTask[] @relation("MissionTaskTenant")
+  tenantVisitReportRows VisitReport[] @relation("VisitReportTenant")
+  tenantShadowAuditorRows ShadowAuditor[] @relation("ShadowAuditorTenant")
+  tenantShadowCensusEventRows ShadowCensusEvent[] @relation("ShadowCensusEventTenant")
+  tenantFranchiseCandidateRows FranchiseCandidate[] @relation("FranchiseCandidateTenant")
+  tenantFranchiseContractRows FranchiseContract[] @relation("FranchiseContractTenant")
+  tenantMobilityHubRows MobilityHub[] @relation("MobilityHubTenant")
+  tenantHubServiceRows HubService[] @relation("HubServiceTenant")
+  tenantHubInterventionRows HubIntervention[] @relation("HubInterventionTenant")
+  tenantHubVehicleRows HubVehicle[] @relation("HubVehicleTenant")
+  tenantHubConversionRows HubConversion[] @relation("HubConversionTenant")
+  tenantHubSettingRows HubSetting[] @relation("HubSettingTenant")
+  tenantMediaMemberSettingRows MediaMemberSetting[] @relation("MediaMemberSettingTenant")
+  tenantMediaSimulationRows MediaSimulation[] @relation("MediaSimulationTenant")
+  tenantMediaShareLinkRows MediaShareLink[] @relation("MediaShareLinkTenant")
+  tenantMediaSavedFilterRows MediaSavedFilter[] @relation("MediaSavedFilterTenant")
+  tenantShadowPointRows ShadowPoint[] @relation("ShadowPointTenant")
+  tenantShadowPointUpdateRows ShadowPointUpdate[] @relation("ShadowPointUpdateTenant")
+  tenantShadowAlertRows ShadowAlert[] @relation("ShadowAlertTenant")
+  tenantShadowMonthlyStatRows ShadowMonthlyStat[] @relation("ShadowMonthlyStatTenant")
+  tenantUsers User[] @relation("UserTenant")
+  tenantZoneAlertRows ZoneAlert[] @relation("ZoneAlertTenant")
+  catalogValues TenantCatalogValue[]
+  tenantAudit TenantDataAudit[]
+  accessProfiles TenantAccessProfile[]
+  accessMembers TenantMemberAccess[]
+  accessConfig TenantAccessConfig?
 }
 
 model Station {
+  @@index([location], type: Gist, map: "Station_location_gist")
+  @@index([delegationCode])
   id           String            @id @default(cuid())
   code         String            @unique
   name         String
@@ -32,6 +82,16 @@ model Station {
   address      String
   lat          Float
   lng          Float
+  roadLinks    Json              @default("[]")
+  /// Codes officiels du référentiel administratif, posés par la position (tooling/codes-territoriaux.cjs).
+  governorateCode String?
+  delegationCode  String?
+  /// CONCORDANT | NOM_DIFFERENT | HORS_TERRITOIRE : contrôle du nom livré face à la position.
+  territoryCheck  String?
+  /// Station écartée du référentiel (à revoir sur place) : absente de toutes les lectures de listes, voir src/lib/tenant/stations-ecartees.ts.
+  ecarteeLe    DateTime?
+  ecarteeMotif String?
+  location     Unsupported("geography(Point,4326)")? @default(dbgenerated())
   status       String            @default("ACTIVE") // ACTIVE | RENOVATION | PROJECT | CLOSED
   traffic      Int               @default(0) // véhicules/jour captifs
   open24       Boolean           @default(false)
@@ -44,6 +104,7 @@ model Station {
   services     StationService[]
   reviews      Review[]
   history      StationHistory[]
+  events       StationEvent[]
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
 }
@@ -77,6 +138,28 @@ model StationHistory {
   createdAt DateTime @default(now())
 }
 
+/// Journal d'état des stations (13 déc. 2026). Append-only : un trigger SQL refuse toute modification.
+/// tenantId nul = événement du socle (super-administrateur) ; sinon personnalisation privée du tenant.
+model StationEvent {
+  id             String   @id @default(cuid())
+  stationId      String
+  station        Station  @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  tenantId       String?
+  previousStatus String
+  status         String   // ACTIVE | CLOSED | RENOVATION | BRAND_CHANGE
+  previousBrandId String?
+  newBrandId     String?
+  occurredOn     DateTime @db.Date
+  source         String   // TERRAIN | APPEL | MISSION | DOCUMENT | AUTRE
+  note           String   @default("")
+  actorId        String
+  actorName      String
+  createdAt      DateTime @default(now())
+
+  @@index([stationId, createdAt])
+  @@index([tenantId, createdAt])
+}
+
 model Review {
   id        String   @id @default(cuid())
   stationId String
@@ -90,6 +173,8 @@ model Review {
   replyText String?
   repliedAt DateTime?
   repliedBy String?
+  moderationHidden Boolean @default(false)
+  moderationVersion Int @default(0)
 }
 
 model Alert {
@@ -104,6 +189,8 @@ model Alert {
   impact      String // Fort | Moyen | Faible
   stationCode String?
   read        Boolean  @default(false)
+  /// Référentiel territorial (lot R3) : code officiel, nom affiché par nomLieu().
+  governorateCode String?
 }
 
 model Movement {
@@ -114,6 +201,10 @@ model Movement {
   station     String
   gouvernorat String
   impact      String
+  /// Ligne issue du jeu de démonstration (seed) : jamais présentée comme une donnée réelle. Passe à false à l’import d’une source.
+  demonstration Boolean @default(false)
+  /// Référentiel territorial (lot R3) : code officiel, nom affiché par nomLieu().
+  governorateCode String?
 }
 
 model GovernoratStat {
@@ -136,6 +227,10 @@ model GovernoratStat {
   estimated        Boolean @default(false) // chiffres INS estimés (« est. »)
   updatedAt        DateTime? // dernière édition (volet Gouvernorats)
   updatedBy        String? // e-mail du dernier éditeur
+  /// Ligne issue du jeu de démonstration (seed) : jamais présentée comme une donnée réelle. Passe à false à l’import d’une source.
+  demonstration Boolean @default(false)
+  /// Référentiel territorial (lot R3) : code officiel, nom affiché par nomLieu().
+  governorateCode String?
 }
 
 // ---- Module Démographie (T37/T45, volet « Paramétrage ») : visibilité du
@@ -174,7 +269,12 @@ model DemographicDelegation {
   vehiclesMotorcycles Int? // deux-roues motorisés
   updatedAt           DateTime?
   updatedBy           String? // e-mail du dernier éditeur
+  /// Ligne issue du jeu de démonstration (seed) : jamais présentée comme une donnée réelle. Passe à false à l’import d’une source.
+  demonstration Boolean @default(false)
 
+  /// Référentiel territorial (lot R3) : code officiel, nom affiché par nomLieu().
+  governorateCode String?
+  delegationCode  String?
   @@unique([gouvernorat, delegation])
   @@index([gouvernorat])
 }
@@ -197,7 +297,12 @@ model DemographicCite {
   source              String    @default("INS 2024") // INS 2024 | Import SA
   updatedAt           DateTime?
   updatedBy           String?
+  /// Ligne issue du jeu de démonstration (seed) : jamais présentée comme une donnée réelle. Passe à false à l’import d’une source.
+  demonstration Boolean @default(false)
 
+  /// Référentiel territorial (lot R3) : code officiel, nom affiché par nomLieu().
+  governorateCode String?
+  delegationCode  String?
   @@unique([gouvernorat, delegation, cite])
   @@index([gouvernorat, delegation])
 }
@@ -206,10 +311,16 @@ model RoadAxis {
   id              String @id @default(cuid())
   code            String
   name            String
-  type            String // AUTOROUTE | RN | GP
-  tmj             Int // trafic moyen journalier
-  heavyVehiclePct Float
-  segments        Json // [[lng, lat], ...]
+  type            String // AUTOROUTE | RN | RR | RL | VOIE_EXPRESS
+  /// Trafic moyen journalier : NULL tant qu'aucun comptage sourcé n'est disponible (jamais de valeur inventée).
+  tmj             Int?
+  heavyVehiclePct Float?
+  /// Tracé : MultiLineString GeoJSON [[[lng, lat], ...], ...] (ancien format accepté : [[lng, lat], ...]).
+  segments        Json
+  famille         String? // A | RN | RR | RL | X | Z
+  source          String? // ex. « OpenStreetMap (ODbL) · export Overpass 2026-12-13 »
+  sourceDate      DateTime?
+  lengthKm        Float? // longueur de chaussée cumulée (une route à deux chaussées compte deux fois)
 }
 
 model InfraProject {
@@ -222,9 +333,14 @@ model InfraProject {
   description String
   lat         Float
   lng         Float
+  /// Ligne issue du jeu de démonstration (seed) : jamais présentée comme une donnée réelle. Passe à false à l’import d’une source.
+  demonstration Boolean @default(false)
 }
 
 model Report {
+  tenantId String?
+  tenant Brand? @relation("ReportTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id          String   @id @default(cuid())
   name        String
   type        String // CONCURRENCE | IMPLANTATION | PERFORMANCE | VEILLE
@@ -238,6 +354,9 @@ model Report {
 }
 
 model ReportSchedule {
+  tenantId String?
+  tenant Brand? @relation("ReportScheduleTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id        String   @id @default(cuid())
   name      String
   type      String // WEEKLY | MONTHLY | REALTIME
@@ -250,6 +369,9 @@ model ReportSchedule {
 // Veille automatisée des notes (C.2.6+) : alerte email programmée déclenchée
 // lorsqu'une station chute de seuil points (règle watchlist de /api/stats/reputation).
 model WatchlistAlert {
+  tenantId String?
+  tenant Brand? @relation("WatchlistAlertTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id              String    @id @default(cuid())
   brandSlug       String
   scope           String // "ALL" (toute la watchlist) ou code d'une station
@@ -284,6 +406,9 @@ model AlertRun {
 // moment où un email part, consultées depuis le portail (cloche + centre de
 // notifications). Boucle de fermeture : email simulé + badge portail.
 model Notification {
+  tenantId String?
+  tenant Brand? @relation("NotificationTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id           String   @id @default(cuid())
   brandSlug    String
   kind         String   @default("WATCHLIST") // WATCHLIST | SYSTEM | DECREE | RELANCE (T43 : fraîcheur J+7)
@@ -314,6 +439,9 @@ model FuelPrice {
 }
 
 model SavedCalculation {
+  tenantId String?
+  tenant Brand? @relation("SavedCalculationTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id        String   @id @default(cuid())
   type      String
   label     String
@@ -339,6 +467,14 @@ model Contribution {
 }
 
 model User {
+  shadowAuthoredV2 ShadowObservationV2[] @relation("ShadowAuthorV2")
+  shadowVerifiedV2 ShadowObservationV2[] @relation("ShadowVerifierV2")
+  shadowValidatedV2 ShadowObservationV2[] @relation("ShadowValidatorV2")
+  shadowEventsV2 ShadowEventV2[]
+  matrixMembership TenantMemberAccess?
+  tenantId String?
+  tenant Brand? @relation("UserTenant", fields:[tenantId], references:[id], onDelete:Restrict)
+  @@index([tenantId])
   id           String    @id @default(cuid())
   email        String    @unique
   name         String
@@ -350,6 +486,47 @@ model User {
   totpEnabled  Boolean   @default(false) // 2FA active : la connexion exige un code à 6 chiffres
   lastLoginAt  DateTime?
   createdAt    DateTime  @default(now())
+}
+
+model TenantAccessProfile {
+  id String @id @default(cuid())
+  tenantId String
+  tenant Brand @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  name String
+  description String @default("")
+  permissions Json
+  stationScope Json
+  isProtected Boolean @default(false)
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  members TenantMemberAccess[]
+  @@unique([tenantId, id])
+  @@unique([tenantId, name])
+}
+
+model TenantMemberAccess {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  tenantId String
+  tenant Brand @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  profileId String
+  profile TenantAccessProfile @relation(fields: [tenantId, profileId], references: [tenantId, id], onDelete: Restrict)
+  enabled Boolean @default(true)
+  isOwner Boolean @default(false)
+  /// Périmètre propre à l'utilisateur, plafonné par celui du profil (codes de gouvernorats et de délégations) ; null : celui du profil.
+  stationScope Json?
+  version Int @default(1)
+  updatedAt DateTime @updatedAt
+  @@index([tenantId])
+}
+
+model TenantAccessConfig {
+  tenantId String @id
+  tenant Brand @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  disabledModules Json
+  version Int @default(1)
+  updatedAt DateTime @updatedAt
 }
 
 // ---- Super Administration (T33) : pilotage SaaS de la plateforme —
@@ -455,6 +632,35 @@ model AiAgentUserSetting {
 // zone de couverture (bounding box éditable). CarbuScope ne couvre que la
 // Tunisie — cette zone borne le chargement cartographique pour éviter le
 // poids et les zones hors pays inutiles.
+// Versioned shared reference. Operational districts are configured by each tenant.
+model AdministrativeDataset {
+  id            String   @id
+  source        String
+  receivedOn    DateTime @db.Date
+  importedAt    DateTime @default(now()) @db.Timestamptz
+  active        Boolean  @default(false)
+  normalization Json
+  areas         AdministrativeArea[]
+}
+
+model AdministrativeArea {
+  datasetId  String
+  code       String
+  level      String
+  parentCode String?
+  name       String
+  nameAr     String
+  properties Json
+  geometry   Unsupported("geometry(MultiPolygon,4326)")
+  dataset    AdministrativeDataset @relation(fields: [datasetId], references: [id], onDelete: Restrict)
+  parent     AdministrativeArea? @relation("AdministrativeParent", fields: [datasetId, parentCode], references: [datasetId, code], onDelete: Restrict, onUpdate: NoAction)
+  children   AdministrativeArea[] @relation("AdministrativeParent")
+
+  @@id([datasetId, code])
+  @@index([geometry], type: Gist, map: "AdministrativeArea_geometry_gist")
+  @@index([datasetId, level, parentCode])
+}
+
 model CartoBoundary {
   id        String   @id @default("zone-principale")
   name      String   @default("Zone de couverture — Tunisie")
@@ -473,8 +679,12 @@ model CartoBoundary {
 // l'application mobile « Espace agent ».
 
 model FieldAgent {
+  tenantId String?
+  tenant Brand? @relation("FieldAgentTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
+  @@unique([tenantId, code])
   id        String    @id @default(cuid())
-  code      String    @unique // code d'accès agent (connexion mobile)
+  code      String     // code d'accès agent (connexion mobile)
   name      String
   phone     String    @default("")
   brandSlug String // enseigne employeur ("" = agent plateforme)
@@ -486,6 +696,9 @@ model FieldAgent {
 }
 
 model Mission {
+  tenantId String?
+  tenant Brand? @relation("MissionTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id           String        @id @default(cuid())
   title        String
   type         String // CONTROLE | VEILLE_CONCURRENT
@@ -502,6 +715,9 @@ model Mission {
 }
 
 model MissionTask {
+  tenantId String?
+  tenant Brand? @relation("MissionTaskTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id            String        @id @default(cuid())
   missionId     String
   mission       Mission       @relation(fields: [missionId], references: [id], onDelete: Cascade)
@@ -524,9 +740,81 @@ model MissionTask {
 // la Super Administration (vision nationale) et aux enseignes (leurs pertes).
 
 // Point de vente informel recensé sur le terrain.
+model ShadowSiteV2 {
+  id String @id
+  tenantId String?
+  tenant Brand? @relation(fields:[tenantId],references:[id],onDelete:Restrict)
+  requestId String
+  code String @unique
+  label String
+  type String
+  address String @default("")
+  lat Float
+  lng Float
+  location Json
+  geometry Unsupported("geography(Point,4326)")? @default(dbgenerated())
+  createdAt DateTime @default(now()) @db.Timestamptz
+  observations ShadowObservationV2[]
+  events ShadowEventV2[]
+  @@unique([tenantId,requestId])
+  @@index([tenantId])
+  @@index([geometry],type:Gist,map:"ShadowSiteV2_geometry_gist")
+}
+
+model ShadowObservationV2 {
+  id String @id
+  tenantId String
+  tenant Brand @relation(fields:[tenantId],references:[id],onDelete:Restrict)
+  siteId String
+  site ShadowSiteV2 @relation(fields:[siteId],references:[id],onDelete:Restrict)
+  requestId String
+  status String @default("DRAFT")
+  version Int @default(1)
+  values Json
+  siteSnapshot Json
+  authorId String
+  author User @relation("ShadowAuthorV2",fields:[authorId],references:[id],onDelete:Restrict)
+  authorName String
+  verifiedBy String?
+  verifier User? @relation("ShadowVerifierV2",fields:[verifiedBy],references:[id],onDelete:Restrict)
+  validatedBy String?
+  validator User? @relation("ShadowValidatorV2",fields:[validatedBy],references:[id],onDelete:Restrict)
+  receivedAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @default(now()) @db.Timestamptz
+  submittedAt DateTime? @db.Timestamptz
+  verifiedAt DateTime? @db.Timestamptz
+  validatedAt DateTime? @db.Timestamptz
+  events ShadowEventV2[]
+  @@unique([tenantId,id])
+  @@unique([tenantId,requestId])
+  @@index([tenantId,siteId,receivedAt])
+}
+
+model ShadowEventV2 {
+  id String @id
+  tenantId String
+  tenant Brand @relation(fields:[tenantId],references:[id],onDelete:Restrict)
+  siteId String
+  site ShadowSiteV2 @relation(fields:[siteId],references:[id],onDelete:Restrict)
+  observationId String?
+  observation ShadowObservationV2? @relation(fields:[tenantId,observationId],references:[tenantId,id],onDelete:Restrict)
+  actorId String
+  actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+  actorName String
+  action String
+  reason String @default("")
+  snapshot Json
+  createdAt DateTime @default(now()) @db.Timestamptz
+  @@index([tenantId,siteId,createdAt])
+}
+
 model ShadowPoint {
+  tenantId String?
+  tenant Brand? @relation("ShadowPointTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
+  @@unique([tenantId, code])
   id            String              @id @default(cuid())
-  code          String              @unique // « SM-26-0847 »
+  code          String               // « SM-26-0847 »
   typologyCode  String              // BIDONS | KIOSQUE | CAMION_CITERNE | STATION_PIRATE | GARAGE | EPICERIE
   status        String              @default("BRUT") // BRUT | VERIFIE | VALIDE | REJETE | DOUBLON
   gouvernorat   String
@@ -552,6 +840,9 @@ model ShadowPoint {
 // Historique du cycle de vie d'un point : apparition, disparition,
 // réapparition, changement de volume / prix / typologie, déplacement.
 model ShadowPointUpdate {
+  tenantId String?
+  tenant Brand? @relation("ShadowPointUpdateTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id       String      @id @default(cuid())
   pointId  String
   point    ShadowPoint @relation(fields: [pointId], references: [id], onDelete: Cascade)
@@ -580,6 +871,9 @@ model ShadowTypology {
 
 // Équipe d'audit terrain dédiée au recensement du marché parallèle.
 model ShadowAuditor {
+  tenantId String?
+  tenant Brand? @relation("ShadowAuditorTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id         String   @id @default(cuid())
   name       String
   zone       String // gouvernorat sous responsabilité
@@ -593,6 +887,9 @@ model ShadowAuditor {
 
 // Calendrier des recensements : passages planifiés / effectués par équipe.
 model ShadowCensusEvent {
+  tenantId String?
+  tenant Brand? @relation("ShadowCensusEventTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id              String   @id @default(cuid())
   teamLabel       String // ex. « Équipe Sud-Est »
   zone            String // gouvernorat ou délégation
@@ -621,8 +918,12 @@ model ShadowConfig {
 // Série mensuelle nationale : points actifs, perte estimée — 12 mois glissants
 // (saisonnalité Ramadan / été / rentrée visible).
 model ShadowMonthlyStat {
+  tenantId String?
+  tenant Brand? @relation("ShadowMonthlyStatTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id           String  @id @default(cuid())
-  month        String  @unique // « 2026-09 »
+  month        String // « 2026-09 »
+  @@unique([tenantId, month])
   activePoints Int     @default(0)
   newPoints    Int     @default(0)
   closedPoints Int     @default(0)
@@ -633,6 +934,9 @@ model ShadowMonthlyStat {
 // Fil d'alertes du marché parallèle (nouveau point < 500 m d'une station,
 // recrudescence d'une zone, danger incendie camion-citerne…).
 model ShadowAlert {
+  tenantId String?
+  tenant Brand? @relation("ShadowAlertTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id          String   @id @default(cuid())
   severity    String // CRITICAL | MEDIUM | INFO → rouge / orange / jaune
   kind        String // NEW_POINTS | FIRE_RISK | SURGE | NEUTRALISE | DENSITE
@@ -647,6 +951,9 @@ model ShadowAlert {
 }
 
 model VisitReport {
+  tenantId String?
+  tenant Brand? @relation("VisitReportTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id                   String       @id @default(cuid())
   taskId               String
   task                 MissionTask  @relation(fields: [taskId], references: [id], onDelete: Cascade)
@@ -702,6 +1009,10 @@ model PurchasingPower {
   estimated    Boolean   @default(true) // valeurs estimées (« est. »)
   updatedAt    DateTime? // dernière édition (éditeur SA)
   updatedBy    String? // e-mail du dernier éditeur
+  /// Ligne issue du jeu de démonstration (seed) : jamais présentée comme une donnée réelle. Passe à false à l’import d’une source.
+  demonstration Boolean @default(false)
+  /// Référentiel territorial (lot R3) : code officiel, nom affiché par nomLieu().
+  governorateCode String?
 }
 
 // ---- Module « Opportunity Radar » (T54-A1) : indicateur foncier par
@@ -718,6 +1029,10 @@ model LandIndicator {
   estimated     Boolean  @default(true) // valeurs estimées (« est. »)
   updatedAt     DateTime? // dernière édition (éditeur SA)
   updatedBy     String? // e-mail du dernier éditeur
+  /// Ligne issue du jeu de démonstration (seed) : jamais présentée comme une donnée réelle. Passe à false à l’import d’une source.
+  demonstration Boolean @default(false)
+  /// Référentiel territorial (lot R3) : code officiel, nom affiché par nomLieu().
+  governorateCode String?
 }
 
 // ---- Module « Opportunity Radar » (T54-A1) : alertes de zones générées par
@@ -727,6 +1042,11 @@ model LandIndicator {
 // de scoring (B2), puis acquittable par l'enseigne.
 
 model ZoneAlert {
+  tenantId String?
+  tenant Brand? @relation("ZoneAlertTenant", fields:[tenantId], references:[id], onDelete:Restrict)
+  /// Référentiel territorial (lot R3) : code officiel, nom affiché par nomLieu().
+  governorateCode String?
+  @@index([tenantId])
   id             String   @id @default(cuid())
   gouvernorat    String
   type           String // OPPORTUNITE | ZONE_BLANCHE | FONCIER
@@ -746,6 +1066,12 @@ model ZoneAlert {
 // les contrats signés référencent le candidat.
 
 model FranchiseCandidate {
+  tenantId String?
+  tenant Brand? @relation("FranchiseCandidateTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  /// Référentiel territorial (lot R3) : code officiel, nom affiché par nomLieu().
+  governorateCode String?
+  delegationCode  String?
+  @@index([tenantId])
   id              String    @id @default(cuid())
   brandSlug       String // enseigne visée (ex. « agil »)
   fullName        String // nom & prénom du candidat
@@ -785,11 +1111,15 @@ model FranchiseKitItem {
 // TERMINATED. La suppression d'un candidat supprime ses contrats (Cascade).
 
 model FranchiseContract {
+  tenantId String?
+  tenant Brand? @relation("FranchiseContractTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id            String             @id @default(cuid())
   candidateId   String
   candidate     FranchiseCandidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
   brandSlug     String
-  reference     String             @unique // « FR-2025-001 »
+  reference     String // « FR-2025-001 »
+  @@unique([tenantId, reference])
   status        String             @default("DRAFT") // DRAFT | SENT | SIGNED | ACTIVE | TERMINATED
   royaltyPct    Float              @default(3) // royalties sur CA (%)
   entryFee      Float // droit d'entrée (DT)
@@ -807,8 +1137,14 @@ model FranchiseContract {
 // PLANNED / CONSTRUCTION restent à 0.
 
 model MobilityHub {
+  tenantId String?
+  tenant Brand? @relation("MobilityHubTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  /// Référentiel territorial (lot R3) : code officiel, nom affiché par nomLieu().
+  governorateCode String?
+  @@index([tenantId])
+  @@unique([tenantId, code])
   id             String            @id @default(cuid())
-  code           String            @unique // « TMP-TUN-01 »
+  code           String             // « TMP-TUN-01 »
   name           String
   gouvernorat    String
   address        String
@@ -837,6 +1173,9 @@ model MobilityHub {
 // colis) avec tarif indicatif, capacité/jour et réservations du mois.
 
 model HubService {
+  tenantId String?
+  tenant Brand? @relation("HubServiceTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id                String           @id @default(cuid())
   hubId             String
   hub               MobilityHub      @relation(fields: [hubId], references: [id], onDelete: Cascade)
@@ -857,6 +1196,9 @@ model HubService {
 // contrôle, recharge) — historique d'activité des ateliers TMP sur 90 jours.
 
 model HubIntervention {
+  tenantId String?
+  tenant Brand? @relation("HubInterventionTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id          String       @id @default(cuid())
   hubId       String
   hub         MobilityHub  @relation(fields: [hubId], references: [id], onDelete: Cascade)
@@ -882,10 +1224,14 @@ model HubIntervention {
 // clients consultée depuis la gestion des services du hub (C2).
 
 model HubVehicle {
+  tenantId String?
+  tenant Brand? @relation("HubVehicleTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
+  @@unique([tenantId, plate])
   id            String           @id @default(cuid())
   hubId         String
   hub           MobilityHub      @relation(fields: [hubId], references: [id], onDelete: Cascade)
-  plate         String           @unique // « 123 TU 4567 »
+  plate         String            // « 123 TU 4567 »
   brand         String
   model         String
   type          String // UTILITAIRE | BERLINE | SUV | POIDS_LOURD | ÉLECTRIQUE
@@ -908,6 +1254,9 @@ model HubVehicle {
 // aux stades SERVICE / FIDELISE.
 
 model HubConversion {
+  tenantId String?
+  tenant Brand? @relation("HubConversionTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id         String       @id @default(cuid())
   hubId      String
   hub        MobilityHub  @relation(fields: [hubId], references: [id], onDelete: Cascade)
@@ -938,6 +1287,9 @@ model HubConversion {
 // Supprimer un hub supprime ses paramètres (onDelete: Cascade).
 
 model HubSetting {
+  tenantId String?
+  tenant Brand? @relation("HubSettingTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id        String      @id @default(cuid())
   hubId     String      @unique
   hub       MobilityHub @relation(fields: [hubId], references: [id], onDelete: Cascade)
@@ -982,7 +1334,7 @@ model MediaPanel {
   name               String
   ownerId            String
   owner              MediaOwner   @relation(fields: [ownerId], references: [id])
-  mediaType          String       @default("URBAIN") // URBAIN | MOBILE | FERROVIAIRE — V1 livre URBAIN
+  mediaType          String       @default("URBAIN") // URBAIN | MOBILE (ferroviaire retiré le 16/12/2026)
   supportType        String // GRAND_FORMAT | ABribus | COLONNE | MUR | ENSEIGNE...
   format             String // 4x3 | 8x4 | 12x4 | COLONNE_L16 ...
   technology         String // PAPIER | BACKLIGHT | LED | ECRAN_DYNA ...
@@ -1005,6 +1357,9 @@ model MediaPanel {
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
 
+  /// Référentiel territorial (lot R3) : code officiel, nom affiché par nomLieu().
+  governorateCode String?
+  delegationCode  String?
   @@index([mediaType])
   @@index([governorat])
 }
@@ -1098,6 +1453,9 @@ model MediaBrandGroup {
 //   perimeterValue : { gouvernorats: [...] } | { lat, lng, rayonKm } | { polygon: [[lat,lng],...] }
 //   scoreWeights   : { audience, trafic, prix, partDeVoix } — pondérations du score composite
 model MediaMemberSetting {
+  tenantId String?
+  tenant Brand? @relation("MediaMemberSettingTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   userId          String   @id
   perimeterType   String   @default("TOUT")
   perimeterValue  Json
@@ -1113,6 +1471,9 @@ model MediaMemberSetting {
 //   params     : {remiseGlobale, saisonnalite: boolean}
 //   results    : sortie du moteur (ODV, reach, fréquence, CPM, stations touchées…)
 model MediaSimulation {
+  tenantId String?
+  tenant Brand? @relation("MediaSimulationTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id          String          @id @default(cuid())
   brandSlug   String
   authorEmail String
@@ -1134,6 +1495,9 @@ model MediaSimulation {
 
 // ---- Liens de partage signés (lecture seule, 30 jours) vers un rapport.
 model MediaShareLink {
+  tenantId String?
+  tenant Brand? @relation("MediaShareLinkTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id           String          @id @default(cuid())
   token        String          @unique
   simulationId String
@@ -1165,6 +1529,9 @@ model MediaAuditEntry {
 
 // ---- Filtres sauvegardés par membre (explorateur de faces).
 model MediaSavedFilter {
+  tenantId String?
+  tenant Brand? @relation("MediaSavedFilterTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  @@index([tenantId])
   id        String   @id @default(cuid())
   userEmail String
   name      String
@@ -1183,4 +1550,304 @@ model MediaEngineSetting {
   key       String   @unique
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+// Private overrides and additions. Business ownership (Station.brandId) is independent of tenantId.
+model TenantCatalogValue {
+  tenantId String
+  tenant Brand @relation(fields:[tenantId], references:[id], onDelete:Restrict)
+  entityType String
+  entityId String
+  kind String @default("OVERRIDE")
+  values Json
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@id([tenantId,entityType,entityId])
+}
+
+model TenantDataAudit {
+  id String @id @default(cuid())
+  tenantId String
+  tenant Brand @relation(fields:[tenantId], references:[id], onDelete:Restrict)
+  actorId String
+  actorName String
+  entityType String
+  entityId String
+  action String
+  before Json
+  after Json
+  createdAt DateTime @default(now())
+  @@index([tenantId,entityType,entityId,createdAt])
+}
+
+// Missions V2 — additive foundation, independent of historical Mission records.
+model MissionCampaignV2 {
+ dateStart DateTime?
+ dateEnd DateTime?
+ id String @id @default(cuid())
+ tenantId String
+ tenant Brand @relation(fields:[tenantId],references:[id],onDelete:Restrict)
+ title String
+ instructions String @default("")
+ status String @default("DRAFT")
+ version Int @default(1)
+ createdBy String
+ requestId String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ members MissionMemberV2[]
+ visits MissionVisitV2[]
+ events MissionEventV2[]
+ terrainAffectations TerrainAffectation[]
+ @@unique([tenantId,id])
+ @@unique([tenantId,requestId])
+ @@index([tenantId,createdAt,id])
+}
+model MissionMemberV2 {
+ id String @id @default(cuid())
+ tenantId String
+ tenant Brand @relation(fields:[tenantId],references:[id],onDelete:Restrict)
+ campaignId String
+ campaign MissionCampaignV2 @relation(fields:[tenantId,campaignId],references:[tenantId,id],onDelete:Restrict)
+ userId String
+ role String
+ createdAt DateTime @default(now())
+ @@unique([tenantId,campaignId,userId])
+ @@index([tenantId,userId])
+}
+model MissionVisitV2 {
+ id String @id @default(cuid())
+ tenantId String
+ tenant Brand @relation(fields:[tenantId],references:[id],onDelete:Restrict)
+ campaignId String
+ campaign MissionCampaignV2 @relation(fields:[tenantId,campaignId],references:[tenantId,id],onDelete:Restrict)
+ stationId String
+ stationSnapshot Json
+ assigneeId String?
+ coordinatorId String?
+ status String @default("UNASSIGNED")
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([tenantId,campaignId,stationId])
+ @@index([tenantId,assigneeId,campaignId])
+ @@index([tenantId,coordinatorId,campaignId])
+}
+model MissionEventV2 {
+ id String @id @default(cuid())
+ tenantId String
+ tenant Brand @relation(fields:[tenantId],references:[id],onDelete:Restrict)
+ campaignId String
+ campaign MissionCampaignV2 @relation(fields:[tenantId,campaignId],references:[tenantId,id],onDelete:Restrict)
+ actorId String
+ action String
+ payload Json
+ createdAt DateTime @default(now())
+ @@index([tenantId,campaignId,createdAt,id])
+}
+
+// Shared urban observations imported with provenance; no synthetic commercial/audience defaults.
+model MediaUrbanReference {
+ id String @id
+ sourceKey String
+ code String
+ values Json
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @default(now()) @updatedAt
+ @@unique([sourceKey,code])
+}
+
+// Public citizen identities are independent from professional users and tenant roles.
+model CitizenProfile {
+ id String @id
+ tokenHash String @unique
+ displayName String
+ active Boolean @default(true)
+ createdAt DateTime @default(now())
+ submissions CitizenSubmission[]
+ contributionSuspended Boolean @default(false)
+ moderationVersion Int @default(0)
+}
+model CitizenSubmission {
+ id String @id
+ citizenId String
+ citizen CitizenProfile @relation(fields:[citizenId],references:[id],onDelete:Restrict)
+ stationId String
+ stationLabel String
+ brandSlug String
+ kind String
+ recordId String
+ day String
+ requestId String
+ payloadHash String
+ createdAt DateTime @default(now())
+ @@unique([citizenId,stationId,kind,day])
+ @@unique([citizenId,requestId])
+ @@unique([kind,recordId])
+ @@index([citizenId,createdAt])
+}
+model CitizenRateBucket {
+ id String @id
+ count Int @default(0)
+ expiresAt DateTime
+ @@index([expiresAt])
+}
+
+// ---- Mission Builder, lot 1 : intervenants terrain (repris de STRATEXA). Montants en millimes. Aucun jeton en clair. ----
+model TerrainBureau {
+ id String @id @default(cuid())
+ tenantId String
+ tenant Brand @relation(fields:[tenantId],references:[id],onDelete:Restrict)
+ nom String
+ contactNom String
+ contactEmail String?
+ contactTel String?
+ zones Json @default("[]")
+ actif Boolean @default(true)
+ notes String?
+ primeJourMillimes Int @default(0)
+ prixQuestionnaireMillimes Int @default(0)
+ version Int @default(1)
+ createdBy String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ controleurs TerrainControleur[]
+  /// Référentiel territorial (lot R3) : codes des gouvernorats couverts.
+  zonesCodes Json @default("[]")
+ @@unique([tenantId,id])
+}
+model TerrainLienInscription {
+ id String @id @default(cuid())
+ tenantId String
+ tenant Brand @relation(fields:[tenantId],references:[id],onDelete:Restrict)
+ libelle String
+ canal String // SPONTANEE | BUREAU_EMPLOI | RECOMMANDATION
+ jetonHash String @unique
+ actif Boolean @default(true)
+ expireAt DateTime?
+ createdBy String
+ createdAt DateTime @default(now())
+ inscrits TerrainControleur[]
+ @@unique([tenantId,id])
+}
+model TerrainControleur {
+ id String @id @default(cuid())
+ tenantId String
+ tenant Brand @relation(fields:[tenantId],references:[id],onDelete:Restrict)
+ bureauId String?
+ bureau TerrainBureau? @relation(fields:[tenantId,bureauId],references:[tenantId,id],onDelete:Restrict,map:"TerrainControleur_bureau_fkey")
+ lienInscriptionId String?
+ lienInscription TerrainLienInscription? @relation(fields:[tenantId,lienInscriptionId],references:[tenantId,id],onDelete:Restrict,map:"TerrainControleur_lien_fkey")
+ nom String
+ telephone String
+ telephoneCle String
+ gouvernorat String
+ delegation String?
+ zones Json @default("[]")
+ source String // SALARIE | INDEPENDANT | BUREAU
+ origine String // SAISIE | IMPORT | INSCRIPTION | BUREAU
+ statut String @default("ESSAI") // ESSAI | ACTIF | ECARTE
+ motifEcart String?
+ aAppeler Boolean @default(false)
+ disponible Boolean @default(true)
+ indisponibleJusquA DateTime? @db.Date
+ notes String?
+ consentementAt DateTime?
+ consentementVersion String?
+ version Int @default(1)
+ createdBy String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ acces TerrainAcces[]
+ affectations TerrainAffectation[]
+  /// Référentiel territorial (lot R3) : code officiel, nom affiché par nomLieu().
+  governorateCode String?
+  delegationCode  String?
+  zonesCodes Json @default("[]")
+ @@unique([tenantId,id])
+ @@unique([tenantId,telephoneCle])
+ @@index([tenantId,gouvernorat,disponible])
+}
+model TerrainAcces {
+ id String @id @default(cuid())
+ tenantId String
+ tenant Brand @relation(fields:[tenantId],references:[id],onDelete:Restrict)
+ controleurId String
+ controleur TerrainControleur @relation(fields:[tenantId,controleurId],references:[tenantId,id],onDelete:Cascade,map:"TerrainAcces_controleur_fkey")
+ lienHash String @unique
+ codeHash String?
+ codeAffiche String? // code visible par le responsable pendant sa validité, effacé à l'usage ou à l'expiration
+ codeExpireAt DateTime?
+ codeDemandeAt DateTime?
+ tentatives Int @default(0)
+ sessionHash String? @unique
+ sessionExpireAt DateTime?
+ revoqueAt DateTime?
+ createdBy String
+ createdAt DateTime @default(now())
+ @@index([tenantId,controleurId])
+}
+model TerrainAffectation {
+ id String @id @default(cuid())
+ tenantId String
+ tenant Brand @relation(fields:[tenantId],references:[id],onDelete:Restrict)
+ campaignId String
+ campaign MissionCampaignV2 @relation(fields:[tenantId,campaignId],references:[tenantId,id],onDelete:Restrict,map:"TerrainAffectation_campagne_fkey")
+ controleurId String
+ controleur TerrainControleur @relation(fields:[tenantId,controleurId],references:[tenantId,id],onDelete:Restrict,map:"TerrainAffectation_controleur_fkey")
+ statut String @default("PROPOSE") // PROPOSE | CONFIRME | REFUSE
+ debut DateTime? @db.Date
+ fin DateTime? @db.Date
+ primeJourMillimes Int @default(0)
+ prixQuestionnaireMillimes Int @default(0)
+ confirmeAt DateTime?
+ ordreMissionCode String? @unique
+ version Int @default(1)
+ createdBy String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([campaignId,controleurId])
+ @@index([tenantId,controleurId])
+}
+
+// Référentiel territorial unique (lot R1, 20261218_referentiel_territorial) : le code est la seule référence ;
+// le nom par défaut est celui validé par l'utilisateur le 18/12/2026, chaque enseigne peut afficher le sien.
+model TerritoireNom {
+ code String @id
+ niveau String
+ parentCode String?
+ parent TerritoireNom? @relation("TerritoireParent", fields:[parentCode], references:[code], onDelete:Restrict)
+ enfants TerritoireNom[] @relation("TerritoireParent")
+ district String
+ nom String
+ updatedBy String
+ updatedAt DateTime @default(now())
+ variantes TerritoireVariante[]
+ nomsEnseigne TerritoireNomEnseigne[]
+ @@index([parentCode])
+}
+
+model TerritoireVariante {
+ id String @id @default(cuid())
+ code String
+ lieu TerritoireNom @relation(fields:[code], references:[code], onDelete:Cascade)
+ variante String
+ cle String
+ source String
+ createdAt DateTime @default(now())
+ @@unique([code,cle])
+ @@index([cle])
+}
+
+model TerritoireNomEnseigne {
+ tenantId String
+ tenant Brand @relation(fields:[tenantId], references:[id], onDelete:Restrict)
+ code String
+ lieu TerritoireNom @relation(fields:[code], references:[code], onDelete:Restrict)
+ nom String
+ updatedBy String
+ updatedAt DateTime @default(now())
+ @@id([tenantId,code])
 }

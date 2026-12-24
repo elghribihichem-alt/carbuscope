@@ -31,6 +31,7 @@ interface PendingImport {
 
 /** Compte-rendu d'import renvoyé par le serveur (T45). */
 interface ImportReport {
+  preview: boolean
   updated: number
   created: number
   warnings: { label: string; warning: string }[]
@@ -38,7 +39,7 @@ interface ImportReport {
   skipped: string[]
 }
 
-export function DemographieIoBar({ scope, title, columns, rows, actor, onRefresh }: {
+export function DemographieIoBar({ scope, title, columns, rows, onRefresh }: {
   scope: "gouvernorats" | "delegations" | "cites"
   title: string
   columns: ExportColumn[]
@@ -90,20 +91,21 @@ export function DemographieIoBar({ scope, title, columns, rows, actor, onRefresh
     }
   }
 
-  const confirmImport = async () => {
+  const confirmImport = async (preview: boolean) => {
     if (!pending) return
     setBusy(true)
     try {
       const r = await fetch("/api/super/demographie", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "import", scope, format: pending.format, rows: pending.rows, actor }),
+        body: JSON.stringify({ action: "import", scope, format: pending.format, rows: pending.rows, preview }),
       })
       const j = await r.json().catch(() => null)
       if (!r.ok || typeof j?.updated !== "number") {
         throw new Error(j?.error ?? "Échec de l'import")
       }
       const detail: ImportReport = {
+        preview,
         updated: j.updated,
         created: typeof j.created === "number" ? j.created : 0,
         warnings: Array.isArray(j.warnings) ? j.warnings : [],
@@ -111,6 +113,7 @@ export function DemographieIoBar({ scope, title, columns, rows, actor, onRefresh
         skipped: Array.isArray(j.skipped) ? j.skipped : [],
       }
       setReport(detail)
+      if (preview) return
       const label = IMPORT_FORMATS.find(f => f.value === pending.format)?.label ?? pending.format.toUpperCase()
       toast.success(`Import ${label} appliqué`, {
         description: `${detail.updated} ${scopeLabel} mise(s) à jour${detail.created > 0 ? `, ${detail.created} créée(s)` : ""}${detail.warnings.length ? `, ${detail.warnings.length} avertissement(s)` : ""}${detail.errors.length ? `, ${detail.errors.length} rejetée(s)` : ""}.`,
@@ -214,7 +217,7 @@ export function DemographieIoBar({ scope, title, columns, rows, actor, onRefresh
             <AlertDialogTitle className="flex items-center gap-2">
               <Upload className="h-4 w-4 text-emerald-600" aria-hidden />
               {report
-                ? `Import ${scopeLabel} — compte-rendu`
+                ? report.preview ? `Prévisualisation — ${scopeLabel}` : `Import ${scopeLabel} — compte-rendu`
                 : <>Importer {(IMPORT_FORMATS.find(f => f.value === pending?.format)?.label ?? "")} — {scopeLabel}</>}
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
@@ -259,7 +262,9 @@ export function DemographieIoBar({ scope, title, columns, rows, actor, onRefresh
                       </p>
                     )}
                     <p className="text-[11px] text-muted-foreground">
-                      Les lignes appliquées sont journalisées dans l&apos;audit « Démographie » ; le tableau a été rafraîchi.
+                      {report.preview
+                        ? "Aucune donnée enregistrée. Les lignes seront vérifiées à nouveau à la confirmation."
+                        : "Les lignes appliquées sont journalisées dans l’audit Démographie. Le tableau a été rafraîchi."}
                     </p>
                   </>
                 ) : (
@@ -288,7 +293,15 @@ export function DemographieIoBar({ scope, title, columns, rows, actor, onRefresh
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            {report ? (
+            {report?.preview ? (
+              <>
+                <AlertDialogCancel disabled={busy}>Annuler</AlertDialogCancel>
+                <AlertDialogAction disabled={busy || report.updated + report.created === 0}
+                  onClick={event => { event.preventDefault(); void confirmImport(false) }}>
+                  {busy ? "Import en cours…" : `Appliquer ${report.updated + report.created} ligne(s)`}
+                </AlertDialogAction>
+              </>
+            ) : report ? (
               <AlertDialogAction className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setPending(null)}>
                 Fermer
               </AlertDialogAction>
@@ -297,11 +310,11 @@ export function DemographieIoBar({ scope, title, columns, rows, actor, onRefresh
                 <AlertDialogCancel disabled={busy}>Annuler</AlertDialogCancel>
                 <AlertDialogAction
                   disabled={busy}
-                  onClick={e => { e.preventDefault(); void confirmImport() }}
+                  onClick={e => { e.preventDefault(); void confirmImport(true) }}
                   className="bg-emerald-600 hover:bg-emerald-700"
                 >
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Upload className="h-4 w-4" aria-hidden />}
-                  {busy ? "Import en cours…" : `Importer ${pending?.rows.length ?? 0} ligne(s)`}
+                  {busy ? "Import en cours…" : "Prévisualiser l’import"}
                 </AlertDialogAction>
               </>
             )}

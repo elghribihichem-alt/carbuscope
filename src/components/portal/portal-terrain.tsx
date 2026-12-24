@@ -22,11 +22,13 @@ import type { BrandDTO, MissionDetailDTO, MissionsResponse } from "@/lib/types"
 import {
   aggregateOwnStats, makeBrandLookup, OwnControlRow,
 } from "./terrain-shared"
+import {CampaignWorkspace} from '@/components/missions/campaign-workspace'
 import { TerrainMissions } from "./terrain-missions"
 import { TerrainOwnSheet } from "./terrain-own"
 import { TerrainCompetitorsSheet } from "./terrain-competitors"
 
-export function PortalTerrain({ brandSlug }: { brandSlug: string }) {
+export function PortalTerrain({brandSlug}:{brandSlug:string}){const identity=useAppStore(s=>(s.session?.tenantId??brandSlug)+':'+s.session?.id);const [history,setHistory]=useState(false);return history?<><button className="mb-4 text-sm underline" onClick={()=>setHistory(false)}>Revenir aux campagnes V2</button><HistoricalTerrain brandSlug={brandSlug}/></>:<CampaignWorkspace key={identity} onHistory={()=>setHistory(true)}/>}
+function HistoricalTerrain({ brandSlug }: { brandSlug: string }) {
   // Sous-navigation interne (T62 : onglets visibles in-page + entrée directe
   // sidebar, pattern T57) — store T46, clé « portal-terrain » :
   // missions | own | competitors

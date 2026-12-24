@@ -1,0 +1,8 @@
+import type {MissionTemplate} from './templates'
+import {WATCH_TEMPLATE_ID} from './watch-handoff'
+export const watchTemplate:MissionTemplate={id:WATCH_TEMPLATE_ID,family:'watch-verification',version:1,name:'Vérification d’un signal de veille',description:'Vérifier les faits signalés, sans extrapolation commerciale. Les références du dossier figurent dans les consignes de mission.',ratingScale:10,commentMax:300,questions:[
+ {id:'watch.access.v1',kind:'CHOICE',required:true,theme:'WATCH',label:'Accès au site observé',help:'Renseigner uniquement l’accès effectivement constaté.',choices:['ACCESSIBLE','INACCESSIBLE','NOT_FOUND'],choiceLabels:{ACCESSIBLE:'Site accessible',INACCESSIBLE:'Site inaccessible',NOT_FOUND:'Site non retrouvé'}},
+ {id:'watch.finding.v1',kind:'CHOICE',required:true,theme:'WATCH',label:'Résultat de la vérification du signal',help:'Un doute reste un résultat non concluant. Le responsable examinera le rapport.',choices:['SUPPORTED','CONTRADICTED','INCONCLUSIVE'],choiceLabels:{SUPPORTED:'Constat compatible avec le signal',CONTRADICTED:'Constat différent du signal',INCONCLUSIVE:'Observation insuffisante pour conclure'}},
+ {id:'watch.observation.v1',kind:'TEXT',required:true,theme:'WATCH',label:'Constat terrain factuel',help:'Décrire ce qui a été observé, en 300 caractères maximum.'},
+ {id:'watch.evidence.v1',kind:'CHOICE',required:true,theme:'WATCH',label:'Éléments justificatifs recueillis',help:'Les pièces peuvent être jointes au rapport de visite. Cette réponse ne remplace pas une pièce jointe.',choices:['PHOTO','DOCUMENT','BOTH','NONE'],choiceLabels:{PHOTO:'Photo(s)',DOCUMENT:'Document(s)',BOTH:'Photos et documents',NONE:'Aucun justificatif recueilli'}},
+]}

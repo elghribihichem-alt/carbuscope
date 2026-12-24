@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // PATCH / DELETE /api/media/owners/[id] — modification / suppression d'un
 // propriétaire (SA). Suppression refusée si des panneaux y sont rattachés.
 
@@ -8,7 +10,7 @@ import { db } from "@/lib/db"
 
 export const dynamic = "force-dynamic"
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
@@ -33,7 +35,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   return NextResponse.json({ ok: true })
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleDELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
@@ -50,3 +52,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   })
   return NextResponse.json({ ok: true })
 }
+
+export const PATCH=withMatrix(withTenantErrors(handlePATCH))
+
+export const DELETE=withMatrix(withTenantErrors(handleDELETE))

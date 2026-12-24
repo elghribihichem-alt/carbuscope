@@ -2,6 +2,7 @@ import { db } from "@/lib/db"
 import { computeWatchlist, type WatchEntry } from "@/lib/watchlist"
 import { relayNotifications } from "@/lib/notif-relay"
 import type { AlertRunDetail, AlertRunExample } from "@/lib/types"
+import { couleurEnseigne } from "./enseigne-couleurs"
 
 // Moteur périodique de veille des notes (C.2.6+) — cœur partagé :
 //   - POST /api/watchlist-alerts/run (passe manuelle back-office)
@@ -133,7 +134,7 @@ export async function runAlertEngine(mode: "MANUAL" | "SCHEDULED" = "MANUAL"): P
   for (const alert of alerts as AlertRow[]) {
     const brand = brandBySlug.get(alert.brandSlug)
     const brandName = brand?.name ?? alert.brandSlug
-    const brandColor = brand?.color ?? "#78716c"
+    const brandColor = couleurEnseigne(brand?.slug, brand?.color)
     const watchlist = watchlists.get(alert.brandSlug) ?? []
     const exceeded = watchlist.filter(w =>
       w.delta >= alert.thresholdPoints

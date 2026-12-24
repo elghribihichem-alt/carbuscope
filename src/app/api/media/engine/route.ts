@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // GET  /api/media/engine — paramétrage du moteur de simulation (SA) :
 // coefficients de saisonnalité mensuels par gouvernorat, matrice de
 // chevauchement, formules de coût.
@@ -16,7 +18,7 @@ const DEFAULTS: EngineSettingsDTO = {
   COUT: { cpmReference: 1.4, margePlateforme: 0.1 },
 }
 
-export async function GET() {
+async function handleGET() {
   const rows = await db.mediaEngineSetting.findMany()
   const map = new Map(rows.map(r => [r.key, r.value as unknown]))
   const dto: EngineSettingsDTO = {
@@ -27,7 +29,7 @@ export async function GET() {
   return NextResponse.json(dto, { headers: { "Cache-Control": "no-store" } })
 }
 
-export async function PATCH(req: NextRequest) {
+async function handlePATCH(req: NextRequest) {
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
   const { ctx } = guard
@@ -74,3 +76,7 @@ export async function PATCH(req: NextRequest) {
   })
   return NextResponse.json({ ok: true })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))
+
+export const PATCH=withMatrix(withTenantErrors(handlePATCH))

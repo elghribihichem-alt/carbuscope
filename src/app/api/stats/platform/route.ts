@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
 
@@ -15,7 +17,7 @@ const monthLabel = (m: string) => {
   return `${MONTHS_FR[Number(mo) - 1]} ${y.slice(2)}`
 }
 
-export async function GET() {
+async function handleGET() {
   const now = Date.now()
   const DAY90 = 90 * 86400_000
 
@@ -153,3 +155,5 @@ export async function GET() {
     },
   })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))

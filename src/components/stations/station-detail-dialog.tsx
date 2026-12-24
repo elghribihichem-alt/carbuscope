@@ -1,9 +1,19 @@
 'use client'
 
+import { nomGouvStation, nomDelegStation } from '@/lib/territoire/station'
+import {stationTrafficLabel} from '@/lib/station-source'
+import {StationSourceInfo} from './station-source-info'
+import {StationAdministrativeArea} from './station-administrative-area'
+import dynamic from 'next/dynamic'
+import {BrandLogo} from '@/components/shell/brand-logo'
+import {Images} from 'lucide-react'
+import {StationAssessment} from './station-assessment'
+import {canManageStation} from '@/lib/station-permissions'
+
 // CarbuScope — fiche station complète (A.4 / A.3.3) : identité, photo, services,
 // avis récents, historique des modifications et concurrents à proximité.
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   ArrowRight, Clock, Fuel, GitCompareArrows, History, Loader2, MapPin, MessageSquare,
   MessageSquareReply, Pencil, ShieldCheck, Star,
@@ -20,6 +30,8 @@ import {
 import { StatusBadge } from "@/components/shell/badges"
 import { ServiceChips } from "./service-chip"
 import { FIELD_LABELS, formatDateFr } from "./station-utils"
+
+const StationMiniMap=dynamic(()=>import('./station-mini-map'),{ssr:false,loading:()=> <div className="bb-mini-map-loading" role="status">Chargement de la carte…</div>})
 
 function Stars({ rating }: { rating: number }) {
   return (
@@ -87,6 +99,7 @@ export function StationDetailDialog({
   onLocate,
   onCompare,
   isStationPinned,
+  presentation = "dialog",
 }: {
   stationId: string | null
   onClose: () => void
@@ -96,8 +109,13 @@ export function StationDetailDialog({
   onCompare?: (station: StationDTO) => void
   /** Prédicat d'état épinglé — adapté à la clé du comparateur parent (code ou id) */
   isStationPinned?: (station: StationDTO) => boolean
+  presentation?: "dialog" | "drawer"
 }) {
+  const session = useAppStore(s=>s.session)
   const myBrand = useAppStore((s) => s.brandSlug)
+  const returnFocus = useRef<HTMLElement | null>(null)
+  const [photoFor,setPhotoFor]=useState<string|null>(null)
+  const [assessFor,setAssessFor]=useState<string|null>(null),[revision,setRevision]=useState(0)
   const [loaded, setLoaded] = useState<{ key: string; data: StationDetail } | null>(null)
   const [failed, setFailed] = useState<{ key: string; message: string } | null>(null)
 
@@ -118,7 +136,7 @@ export function StationDetailDialog({
         setFailed({ key: stationId, message: e instanceof Error ? e.message : "Erreur inconnue" })
       })
     return () => ctrl.abort()
-  }, [stationId])
+  }, [stationId,revision])
 
   const open = stationId != null
   const detail = open && loaded?.key === stationId ? loaded.data : null
@@ -126,8 +144,21 @@ export function StationDetailDialog({
   const s = detail?.station ?? null
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
-      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-3xl">
+    <><Dialog open={open} onOpenChange={(o) => { if (!o) {setPhotoFor(null);onClose()} }}>
+      <DialogContent
+        data-bb-drawer={presentation === "drawer" ? "true" : undefined}
+        style={presentation === "drawer" ? { translate: "0 0" } : undefined}
+        onOpenAutoFocus={() => {
+          if (presentation === "drawer") returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        }}
+        onCloseAutoFocus={event => {
+          if (presentation === "drawer" && returnFocus.current?.isConnected) {
+            event.preventDefault()
+            returnFocus.current.focus()
+          }
+        }}
+        className="max-h-[88vh] overflow-y-auto sm:max-w-3xl"
+      >
         {errorMsg ? (
           <div className="py-8 text-center">
             <DialogTitle className="sr-only">Fiche indisponible</DialogTitle>
@@ -144,91 +175,28 @@ export function StationDetailDialog({
           </div>
         ) : (
           <>
-            <DialogHeader className="space-y-2">
-              <DialogTitle asChild>
-                <div className="flex items-center gap-2.5 pr-8 text-left">
-                  <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: s.brandColor }} aria-hidden />
-                  <span className="truncate text-lg font-semibold leading-none">{s.name}</span>
-                </div>
-              </DialogTitle>
-              <DialogDescription className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">{s.code}</span>
-                <StatusBadge status={s.status} />
-                <Badge variant="outline" className="tabular-nums">{num(s.traffic)} véh./jour</Badge>
-                <Badge variant="outline" className="tabular-nums">
-                  <Star className="mr-1 h-3 w-3 fill-amber-400 text-amber-400" aria-hidden />
-                  {s.rating.toFixed(1).replace(".", ",")} · {s.reviewsCount} avis
-                </Badge>
-                {s.open24 && (
-                  <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400">
-                    24h/24
-                  </Badge>
-                )}
-                {s.open7j && (
-                  <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400">
-                    7j/7
-                  </Badge>
-                )}
-              </DialogDescription>
+           <DialogHeader className="bb-station-detail-heading">
+              <DialogTitle className="bb-station-title"><BrandLogo slug={s.brandSlug} name={s.brandName} decorative/><span className="bb-detail-reference">{s.code}</span><span className="bb-detail-name">{s.name}</span><Badge variant="outline" title={s.classification?`${s.classification.score}/100 · constat ${s.classification.assessedAt} · ${s.classification.assessedBy}`:'Aucune évaluation documentée pour votre enseigne'}>{s.classification?`Catégorie ${s.classification.category}`:'Non évaluée'}</Badge></DialogTitle>
+              <DialogDescription className="bb-detail-territory">{detail?.district??'District non renseigné'} <span aria-hidden>/</span> {nomGouvStation(s)} <span aria-hidden>/</span> {nomDelegStation(s)||'Délégation non renseignée'}</DialogDescription>
             </DialogHeader>
-
-            <div className="space-y-4">
-              {/* Photo ou placeholder dégradé */}
-              {s.photoUrl ? (
-                <img src={s.photoUrl} alt={`Photo de la station ${s.name}`} className="h-44 w-full rounded-xl object-cover" />
-              ) : (
-                <div className="flex h-44 w-full items-center justify-center rounded-xl bg-gradient-to-br from-emerald-100 via-amber-50 to-orange-100 dark:from-emerald-950 dark:via-slate-900 dark:to-amber-950">
-                  <Fuel className="h-10 w-10 text-muted-foreground/30" aria-hidden />
-                </div>
-              )}
-
-              {/* Bloc d'informations */}
-              <div className="grid gap-3 sm:grid-cols-2">
-                <section className="rounded-xl border p-3">
-                  <SectionTitle icon={MapPin}>Coordonnées</SectionTitle>
-                  <p className="text-sm font-medium">{s.address || "Adresse non renseignée"}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{s.delegation} · {s.gouvernorat}</p>
-                  <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
-                    {s.lat.toFixed(4).replace(".", ",")}° N — {s.lng.toFixed(4).replace(".", ",")}° E
-                  </p>
-                </section>
-
-                <section className="rounded-xl border p-3">
-                  <SectionTitle icon={Clock}>Horaires</SectionTitle>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="outline" className={s.open24
-                      ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400"
-                      : "text-muted-foreground"}>
-                      24h/24
-                    </Badge>
-                    <Badge variant="outline" className={s.open7j
-                      ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400"
-                      : "text-muted-foreground"}>
-                      7j/7
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">
-                      {s.open24 ? "service continu" : "horaires classiques"} · {s.open7j ? "ouverture 7 jours" : "fermeture hebdomadaire"}
-                    </span>
-                  </div>
-                </section>
-
-                <section className="rounded-xl border p-3">
-                  <SectionTitle icon={Fuel}>Services ({s.services.length})</SectionTitle>
-                  <ServiceChips services={s.services} max={99} showLabels className="max-w-72" />
-                </section>
-
-                <section className="rounded-xl border p-3">
-                  <SectionTitle icon={ShieldCheck}>Vérification</SectionTitle>
-                  <p className="text-sm font-medium">{formatDateFr(s.lastVerified)}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Source : {s.verifiedBy || "—"}</p>
-                </section>
+            <div className="bb-detail-body space-y-4">
+              <div className="bb-station-summary">
+                <StationSourceInfo station={s}/>
+                <p className="bb-detail-address"><MapPin aria-hidden/>{s.address||'Adresse non renseignée'}</p>
+                <div className="bb-detail-facts"><div className="bb-detail-indicators"><StatusBadge status={s.status}/><span>{stationTrafficLabel(s)}</span><span><Star aria-hidden/>{s.reviewsCount?`${s.rating.toFixed(1).replace('.',',')} · ${s.reviewsCount} avis`:'Aucun avis collecté'}</span>{s.open24&&<span>24h/24</span>}{s.open7j&&<span>7j/7</span>}</div><div className="bb-detail-verification"><span><ShieldCheck aria-hidden/>Vérification {formatDateFr(s.lastVerified)}</span><span>Source : {s.verifiedBy||'Non renseignée'}</span></div></div>
+                <div className="bb-detail-services"><strong>Services ({s.services.length})</strong><ServiceChips services={s.services} max={99} showLabels className="max-w-none"/></div>
+                <div className="bb-detail-photo-access">{s.photoUrl?<Button variant="outline" size="sm" className="gap-2" onClick={()=>setPhotoFor(s.id)}><Images className="h-4 w-4" aria-hidden/>Photos (1)</Button>:<span>Photo non renseignée</span>}</div>
+              </div>
+              <div className="bb-detail-location-grid">
+                <section className="bb-detail-map-panel rounded-xl border p-3"><SectionTitle icon={MapPin}>Localisation</SectionTitle><StationMiniMap key={s.id} station={s} nearby={detail?.nearby.slice(0,6)??[]}/><StationAdministrativeArea lat={s.lat} lng={s.lng}/><p className="bb-detail-coordinates">{s.lat.toFixed(5)}° N · {s.lng.toFixed(5)}° E</p></section>
+                <section className="rounded-xl border p-3"><SectionTitle icon={MapPin}>Les six stations les plus proches</SectionTitle><div className="bb-detail-nearby-list">{detail?.nearby.slice(0,6).map(n=><div key={n.id} className="bb-detail-nearby-row"><button type="button" onClick={()=>onLocate(n.code)} title={`Voir ${n.name} sur la carte`}><BrandLogo slug={n.brandSlug} name={n.brandName} decorative/><span><strong>{n.name}</strong><small>{n.brandName}{n.brandSlug===myBrand?' · mon réseau':''}</small></span><b>{n.distanceKm<1?`${Math.round(n.distanceKm*1000)} m`:`${n.distanceKm.toFixed(1).replace('.',',')} km`}</b></button>{onCompare&&<button type="button" className="bb-nearby-compare" onClick={()=>onCompare(n)} aria-label={isStationPinned?.(n)?`Retirer ${n.name} du comparateur`:`Comparer ${n.name}`} aria-pressed={isStationPinned?.(n)??false}><GitCompareArrows className="h-4 w-4" aria-hidden/></button>}</div>)}{!detail?.nearby.length&&<p className="text-xs text-muted-foreground">Aucune station recensée dans un rayon de 40 km.</p>}</div><StationAdministrativeArea lat={s.lat} lng={s.lng}/><p className="bb-detail-coordinates">Stations recensées hors fermetures et projets · rayon de 40 km · distance à vol d’oiseau</p></section>
               </div>
 
               {/* Avis récents + historique */}
               <div className="grid gap-3 lg:grid-cols-2">
                 <section className="rounded-xl border p-3">
-                  <SectionTitle icon={MessageSquare}>Avis récents ({detail?.reviews.length ?? 0})</SectionTitle>
-                  {detail && detail.reviews.length > 0 ? (
+                  <SectionTitle icon={MessageSquare}>Avis clients ({s.reviewsCount})</SectionTitle>
+                  {detail?.reviewsVisibility==='AGGREGATED'?<p className="text-xs text-muted-foreground">Seuls la note globale et le nombre d’avis sont visibles. Le partage des avis détaillés de cette enseigne n’est pas activé.</p>:detail && detail.reviews.length > 0 ? (
                     <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
                       {detail.reviews.slice(0, 6).map((r) => <ReviewRow key={r.id} review={r} />)}
                       {detail.reviews.length > 6 && (
@@ -266,68 +234,6 @@ export function StationDetailDialog({
                 </section>
               </div>
 
-              {/* Concurrents à proximité */}
-              <section className="rounded-xl border p-3">
-                <SectionTitle icon={MapPin}>
-                  Stations à proximité
-                  {onCompare && <span className="ml-1.5 font-normal normal-case tracking-normal text-muted-foreground/70">— épinglez pour comparer</span>}
-                </SectionTitle>
-                {detail && detail.nearby.length > 0 ? (
-                  <div className="max-h-64 space-y-1 overflow-y-auto pr-1">
-                    {detail.nearby.slice(0, 10).map((n) => {
-                      const pinned = isStationPinned?.(n) ?? false
-                      return (
-                        <div
-                          key={n.id}
-                          className="flex items-center gap-1 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted/60"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => onLocate(n.code)}
-                            className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left"
-                            title={`Voir ${n.name} sur la carte`}
-                          >
-                            <span className="flex min-w-0 items-center gap-2">
-                              <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: n.brandColor }} aria-hidden />
-                              <span className="min-w-0">
-                                <span className="block truncate text-xs font-medium">{n.name}</span>
-                                <span className="block text-[10px] text-muted-foreground">
-                                  {n.brandName}
-                                  {n.brandSlug === myBrand ? " · mon réseau" : ""}
-                                </span>
-                              </span>
-                            </span>
-                            <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground">
-                              {n.distanceKm < 1
-                                ? `${Math.round(n.distanceKm * 1000)} m`
-                                : `${n.distanceKm.toFixed(1).replace(".", ",")} km`}
-                            </span>
-                          </button>
-                          {onCompare && (
-                            <button
-                              type="button"
-                              onClick={() => onCompare(n)}
-                              aria-label={pinned ? `Retirer ${n.name} du comparateur` : `Comparer ${n.name}`}
-                              aria-pressed={pinned}
-                              title={pinned ? "Retirer du comparateur" : "Épingler dans le comparateur"}
-                              className={cn(
-                                "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors",
-                                pinned
-                                  ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400"
-                                  : "border-transparent text-muted-foreground/60 hover:border-muted hover:bg-muted hover:text-foreground"
-                              )}
-                            >
-                              <GitCompareArrows className="h-3.5 w-3.5" aria-hidden />
-                            </button>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
-                ) : (
-                  <p className="text-xs italic text-muted-foreground">Aucune station recensée à proximité.</p>
-                )}
-              </section>
             </div>
 
             <DialogFooter className="gap-2 sm:justify-between">
@@ -354,14 +260,17 @@ export function StationDetailDialog({
                   </Button>
                 )}
               </div>
-              <Button size="sm" className="gap-1.5" onClick={() => onEdit(s)}>
+              {canManageStation(session,s.brandSlug) && <Button size="sm" variant="outline" onClick={()=>setAssessFor(s.id)}>Évaluer la station</Button>}
+              {canManageStation(session,s.brandSlug) && <Button size="sm" className="gap-1.5" onClick={() => onEdit(s)}>
                 <Pencil className="h-4 w-4" aria-hidden />
                 Modifier la fiche
-              </Button>
+              </Button>}
             </DialogFooter>
           </>
         )}
       </DialogContent>
     </Dialog>
+    <StationAssessment key={assessFor} stationId={assessFor} onClose={()=>setAssessFor(null)} onSaved={()=>{setRevision(r=>r+1);window.dispatchEvent(new Event('black-baril-stations-changed'))}}/>
+    <Dialog open={photoFor===stationId&&open&&Boolean(s?.photoUrl)} onOpenChange={value=>setPhotoFor(value?stationId:null)}><DialogContent className="bb-photo-gallery sm:max-w-4xl"><DialogHeader><DialogTitle>Photo de {s?.name}</DialogTitle><DialogDescription>Photographie disponible dans la fiche de cette station.</DialogDescription></DialogHeader>{s?.photoUrl&&<img src={s.photoUrl} alt={`Photo de la station ${s.name}`} className="max-h-[70dvh] w-full object-contain"/>}</DialogContent></Dialog></>
   )
 }

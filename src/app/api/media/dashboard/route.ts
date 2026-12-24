@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // GET /api/media/dashboard — tableau de bord Média.
 //  · Enseigne : campagnes actives, budget consommé, stations couvertes,
 //    faces marquantes du périmètre visible.
@@ -11,7 +13,7 @@ import { db } from "@/lib/db"
 
 export const dynamic = "force-dynamic"
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
   const { ctx } = guard
@@ -116,3 +118,5 @@ export async function GET(req: NextRequest) {
     simulations: sims.slice(0, 6).map(s => ({ id: s.id, name: s.name, status: s.status, updatedAt: s.updatedAt.toISOString() })),
   })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))

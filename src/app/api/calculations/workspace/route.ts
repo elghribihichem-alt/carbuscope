@@ -1,0 +1,11 @@
+import {NextResponse} from 'next/server'
+import {getSessionUser} from '@/lib/auth'
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {calculationResponse} from '@/lib/calculations/http.server'
+import {calculationContext} from '@/lib/calculations/context.server'
+import {listCalculations} from '@/lib/calculations/repository.server'
+import {METHOD_CATALOG,ACTIVE_TOOLS} from '@/lib/calculations/method-catalog'
+import {allows} from '@/lib/tenant/matrix-policy'
+import {tunisDay} from '@/lib/intelligence'
+export const dynamic='force-dynamic'
+export const GET=withMatrix((req:Request)=>calculationResponse(async()=>{const actor=await getSessionUser();if(!actor)return NextResponse.json({error:'Connexion requise.'},{status:401});const params=new URL(req.url).searchParams;if([...params.keys()].some(k=>!['tool','state','q'].includes(k))||(params.get('q')?.length??0)>120||params.has('tool')&&!['all',...ACTIVE_TOOLS].includes(params.get('tool') as typeof ACTIVE_TOOLS[number])||params.has('state')&&!['all','DRAFT','FINAL','ARCHIVED'].includes(params.get('state')!))return NextResponse.json({error:'Filtres invalides.'},{status:400});const [ctx,list]=await Promise.all([calculationContext(actor),listCalculations(actor,{tool:params.get('tool')??'all',state:params.get('state')??'all',q:params.get('q')??''})]);return NextResponse.json({context:{governorates:ctx.governorates,stations:ctx.stations,roads:ctx.roads.references},...list,methods:METHOD_CATALOG,permissions:{create:allows(actor.matrix,'calculations','create'),update:allows(actor.matrix,'calculations','update'),finalize:allows(actor.matrix,'calculations','manage'),archive:allows(actor.matrix,'calculations','delete'),export:allows(actor.matrix,'calculations','export')},legacyAvailable:actor.matrix?.stationScope.type==='ALL',today:tunisDay(),loadedAt:new Date().toISOString()},{headers:{'Cache-Control':'private, no-store',Vary:'Cookie'}})}))

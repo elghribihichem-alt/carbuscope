@@ -2,6 +2,7 @@
 
 // D.2.2 — Données souveraines : sources nationales, injection versionnée
 
+import { BandeauDemonstration } from "@/components/demonstration/bandeau-demonstration"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import {
@@ -109,7 +110,8 @@ export function BoSovereign() {
   }
   if (!roads || !govs || !projects) return <TabSkeleton title="Chargement des données souveraines…" />
 
-  const totalTmj = roads.reduce((acc, r) => acc + (r.tmj || 0), 0)
+  const avecTmj = roads.filter(r => r.tmj != null)
+  const totalTmj = avecTmj.reduce((acc, r) => acc + (r.tmj ?? 0), 0)
   const totalVehicles = govs.reduce((acc, g) => acc + (g.vehicles || 0), 0)
   const avgMotorization = govs.length > 0 ? govs.reduce((a, g) => a + g.motorizationRate, 0) / govs.length : 0
   const totalPopulation = govs.reduce((acc, g) => acc + (g.population || 0), 0)
@@ -118,6 +120,7 @@ export function BoSovereign() {
 
   return (
     <div className="space-y-4">
+      <BandeauDemonstration jeux={['parc', 'projets', 'pouvoirAchat', 'foncier', 'trafic']} />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {SOURCES.map(def => {
           const Icon = def.icon
@@ -141,7 +144,7 @@ export function BoSovereign() {
                     <>
                       <p className="font-semibold tabular-nums">{roads.length} axes routiers suivis</p>
                       <p className="text-xs text-muted-foreground">
-                        TMJ cumulé : {num(totalTmj)} véh/j · poids lourds selon axes
+                        {avecTmj.length ? <>TMJ cumulé : {num(totalTmj)} véh/j sur {avecTmj.length} axe(s) compté(s)</> : <>Trafic non disponible : aucun comptage sourcé</>}
                       </p>
                     </>
                   )}

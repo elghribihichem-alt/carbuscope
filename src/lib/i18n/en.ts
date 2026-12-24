@@ -3,6 +3,17 @@
 import type { Dict } from "./fr"
 
 export const en: Partial<Dict> = {
+  "sb.groups.saas": "SaaS management",
+  "sb.groups.platformOperations": "Operations and security",
+  "sb.groups.platformReference": "Reference data and modules",
+  "sb.sa.reportProgramming": "Scheduled reports",
+  "sb.sa.missions": "Missions and staff",
+  "sb.sa.shadowPublication": "Shadow Market",
+  "sb.sa.stationNetwork": "Station network",
+  "sb.sa.traffic": "Road traffic",
+  "sb.sa.citizen": "Driver app",
+  "sb.sa.moduleRegistry": "SaaS modules",
+  "sb.sa.supervision": "Monitoring",
   "sb.sa.media": "Media (referential)",
   "sb.media.title": "Media & Urban Panels",
   // ---------- Common ----------
@@ -405,6 +416,8 @@ export const en: Partial<Dict> = {
   "chrome.themeAria": "Change theme",
   "chrome.themeLabel": "Interface theme",
   "chrome.themeCorporate": "Corporate",
+  "chrome.themeRiviera": "Riviera",
+  "chrome.themeRivieraHint": "Lagoon · coral · saffron",
   "chrome.themeCorporateHint": "Institutional blue",
   "chrome.themeClair": "Clair",
   "chrome.themeClairHint": "White · green focus",
@@ -446,6 +459,7 @@ export const en: Partial<Dict> = {
   "rm.tabs.implantation": "Expansion",
   "rm.tabs.prices": "Prices & margins",
   "rm.tabs.veille": "Watch",
+  "rm.tabs.traffic": "Road traffic",
   "rm.tabs.reports": "Reports",
   "rm.tabs.demographie": "Demographics",
   "rm.tabs.settings": "Settings",

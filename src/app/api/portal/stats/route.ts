@@ -1,3 +1,4 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic"
 // même source que /api/stats/reputation) et les 8 dernières traces
 // d'historique (StationHistory, inclut le nom de la station).
 
-export async function GET(req: NextRequest) {
+async function matrixHandleGET(req: NextRequest) {
   const brand = req.nextUrl.searchParams.get("brand") ?? "agil"
 
   const stations = await db.station.findMany({
@@ -86,3 +87,5 @@ export async function GET(req: NextRequest) {
     })),
   })
 }
+
+export const GET=withMatrix(matrixHandleGET)

@@ -1,3 +1,4 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
 // CarbuScope — T54-B2 — GET /api/radar/config : configuration du moteur de
 // scoring (poids des 5 critères + seuils, singleton OpportunityConfig).
 // PATCH (Super Administration UNIQUEMENT) : { weightParc, weightPurchasing,
@@ -5,14 +6,14 @@
 // alertThreshold } — la somme des poids DOIT faire 100 (sinon 400 avec
 // message FR), chaque écriture trace un AuditEvent (pattern des routes
 // /api/super/*) et porte updatedBy = e-mail de la session SA.
+import { withPlatformSession } from "@/lib/tenant/route-errors"
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
-import { logAudit } from "@/lib/sa-server"
 import { loadConfig, requireSuperAdmin } from "../_lib"
 
 export const dynamic = "force-dynamic"
 
-export async function GET() {
+async function matrixHandleGET() {
   const config = await loadConfig()
   return NextResponse.json({ config })
 }
@@ -26,7 +27,7 @@ const num = (v: unknown): number | null => {
   return null
 }
 
-export async function PATCH(req: NextRequest) {
+async function matrixHandlePATCH(req: NextRequest) {
   const sa = await requireSuperAdmin()
   if (!sa.ok) {
     return NextResponse.json({ error: sa.error }, { status: sa.status })
@@ -90,46 +91,40 @@ export async function PATCH(req: NextRequest) {
     patch[k] = v
   }
 
-  // Cohérence : le seuil d'alerte doit rester au-dessus du seuil zone blanche.
-  const nextZone =
-    typeof patch.zoneBlancheThreshold === "number"
-      ? patch.zoneBlancheThreshold
-      : (await loadConfig()).thresholds.zoneBlanche
-  const nextAlert =
-    typeof patch.alertThreshold === "number" ? patch.alertThreshold : (await loadConfig()).thresholds.alert
+  const before = await loadConfig()
+  const nextZone = typeof patch.zoneBlancheThreshold === "number" ? patch.zoneBlancheThreshold : before.thresholds.zoneBlanche
+  const nextAlert = typeof patch.alertThreshold === "number" ? patch.alertThreshold : before.thresholds.alert
   if (nextZone > nextAlert) {
     return NextResponse.json(
-      {
-        error: `Incohérence : le seuil zone blanche (${nextZone}) doit rester inférieur ou égal au seuil d'alerte (${nextAlert}).`,
-      },
+      { error: `Le seuil zone blanche (${nextZone}) doit rester inférieur ou égal au seuil d'alerte (${nextAlert}).` },
       { status: 400 },
     )
   }
 
-  const before = await db.opportunityConfig.findUnique({ where: { id: "default" } })
-  const maj = await db.opportunityConfig.update({
-    where: { id: "default" },
-    data: {
-      ...weights,
-      ...patch,
-      updatedBy: sa.email,
-    },
-  })
+  const maj = await db.$transaction(async tx => {
+    const updated = await tx.opportunityConfig.updateMany({
+      where: { id: "default", updatedAt: new Date(before.updatedAt) },
+      data: { ...weights, ...patch, updatedBy: sa.email },
+    })
+    if (updated.count !== 1) return null
 
-  await logAudit({
-    acteur: { nom: sa.email, email: sa.email, role: "SUPER_ADMIN" },
-    module: "RADAR",
-    action: "Configuration du moteur de scoring modifiée",
-    cibleType: "OPPORTUNITY_CONFIG",
-    cibleLabel: "default",
-    details:
-      `poids ${maj.weightParc}/${maj.weightPurchasing}/${maj.weightTrafic}/${maj.weightConcurrence}/${maj.weightFoncier}` +
-      (before
-        ? ` (avant ${before.weightParc}/${before.weightPurchasing}/${before.weightTrafic}/${before.weightConcurrence}/${before.weightFoncier})`
-        : "") +
-      ` · seuils ${maj.zoneBlancheThreshold}/${maj.alertThreshold}`,
-    severite: "SENSIBLE",
+    const config = await tx.opportunityConfig.findUniqueOrThrow({ where: { id: "default" } })
+    await tx.auditEvent.create({
+      data: {
+        kind: "RADAR",
+        actor: sa.email,
+        message: [
+          "Configuration du moteur de scoring modifiée",
+          `Poids : ${Object.values(before.weights).join("/")} → ${keys.map(key => weights[key]).join("/")}`,
+          `Seuils : ${before.thresholds.zoneBlanche}/${before.thresholds.alert} → ${nextZone}/${nextAlert}`,
+        ].join(" · "),
+      },
+    })
+    return config
   })
+  if (!maj) {
+    return NextResponse.json({ error: "La configuration vient de changer. Rechargez avant de réessayer." }, { status: 409 })
+  }
 
   return NextResponse.json({
     config: {
@@ -149,3 +144,7 @@ export async function PATCH(req: NextRequest) {
     },
   })
 }
+
+export const GET=withMatrix(matrixHandleGET)
+
+export const PATCH=withPlatformSession(matrixHandlePATCH)

@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 
@@ -11,7 +13,7 @@ export const dynamic = "force-dynamic"
 
 type Params = { params: Promise<{ id: string }> }
 
-export async function DELETE(req: NextRequest, { params }: Params) {
+async function handleDELETE(req: NextRequest, { params }: Params) {
   const { id } = await params
 
   const decree = await db.fuelPrice.findUnique({ where: { id } })
@@ -56,3 +58,5 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     { headers: { "Cache-Control": "no-store" } }
   )
 }
+
+export const DELETE=withMatrix(withTenantErrors(handleDELETE))

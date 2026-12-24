@@ -1,3 +1,5 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 // PATCH /api/media/members/[id] — attribution du périmètre géographique média
 // d'un membre de SON enseigne (TOUT / GOUVERNORATS / RAYON / POLYGONE).
 // Réservé à l'administrateur enseigne. Audit MEMBRE.
@@ -11,7 +13,7 @@ export const dynamic = "force-dynamic"
 
 const PERIMETER_TYPES = ["TOUT", "GOUVERNORATS", "RAYON", "POLYGONE"] as const
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const guard = await requireMedia(req)
   if ("error" in guard) return guard.error
@@ -70,3 +72,5 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     member: { id: member.id, email: member.email, name: member.name, role: toMediaRole(member.role), perimeterType: type, perimeterValue: value },
   })
 }
+
+export const PATCH=withMatrix(withTenantErrors(handlePATCH))

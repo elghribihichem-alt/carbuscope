@@ -41,6 +41,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react"
+import { useLieux } from "@/components/territoire/lieux"
 import { toast } from "sonner"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
@@ -59,6 +60,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { num } from "@/lib/chart"
 import { cn } from "@/lib/utils"
+import { useAppStore } from '@/store/app-store'
+import { radarDraftKey, readFranchiseProgress } from '@/lib/radar/draft-storage'
+import { useRadarDraft } from './use-radar-draft'
 
 /* ============================== Types ============================== */
 
@@ -197,9 +201,6 @@ const KIT_CATEGORIES: Array<{ id: string; label: string; icon: LucideIcon; tone:
     tone: "border-zinc-300 bg-zinc-100/70 dark:border-zinc-700 dark:bg-zinc-800/40 text-zinc-700 dark:text-zinc-300",
   },
 ]
-
-/** Clé sessionStorage de la progression du kit (DÉCISION T54-B3b : pas de base). */
-const KIT_STORAGE_KEY = "carbuscope-kit-franchise"
 
 const fmt1 = (v: number) => v.toLocaleString("fr-FR", { maximumFractionDigits: 1 })
 const fmtDateFr = (iso: string | null) =>
@@ -501,6 +502,8 @@ const EMPTY_FORM: NewCandidateForm = {
   notes: "",
 }
 
+type GouvernoratListe = { governorateCode: string; nom: string; vehicles: number }
+
 function NewCandidateDialog({
   open,
   onOpenChange,
@@ -516,11 +519,11 @@ function NewCandidateDialog({
   const [form, setForm] = useState<NewCandidateForm>(EMPTY_FORM)
   const [errors, setErrors] = useState<Partial<Record<keyof NewCandidateForm, string>>>({})
 
-  // Gouvernorats (référentiel léger /api/governorats) + délégations drill-down
-  // (/api/radar/scoring?gouvernorat= — spec T54-B3b).
-  const [govs, setGovs] = useState<Array<{ name: string; vehicles: number; delegationCount: number }>>([])
-  const [delegations, setDelegations] = useState<string[]>([])
-  const [delegLoading, setDelegLoading] = useState(false)
+  // Les deux listes portent les codes officiels et affichent les noms choisis par l'enseigne.
+  const [govs, setGovs] = useState<GouvernoratListe[]>([])
+  const lieux = useLieux()
+  const delegations = lieux.delegations(form.gouvernorat)
+  const delegLoading = !lieux.pret && !lieux.erreur
 
   // NOTE : le formulaire est REMONTÉ À NEUF à chaque ouverture (prop key du
   // parent, incrémentée par le bouton « Nouvelle candidature ») — aucun reset
@@ -531,32 +534,12 @@ function NewCandidateDialog({
     fetch("/api/governorats", { signal: ctrl.signal })
       .then(async r => {
         if (!r.ok) throw new Error("governorats")
-        return (await r.json()) as { governorats: Array<{ name: string; vehicles: number; delegationCount: number }> }
+        return (await r.json()) as { governorats: GouvernoratListe[] }
       })
       .then(d => setGovs(d.governorats))
       .catch(() => {})
     return () => ctrl.abort()
   }, [open])
-
-  useEffect(() => {
-    // Gouvernorat vide (montage frais) : rien à charger — le composant est
-    // remonté par clé à chaque ouverture, les délégations repartent vides.
-    // Le drapeau « chargement » est armé dans le handler du sélecteur (pas de
-    // setState synchrone dans l'effet) et baissé à la résolution.
-    if (!form.gouvernorat) return
-    const ctrl = new AbortController()
-    fetch(`/api/radar/scoring?gouvernorat=${encodeURIComponent(form.gouvernorat)}`, { signal: ctrl.signal })
-      .then(async r => {
-        if (!r.ok) throw new Error("scoring")
-        return (await r.json()) as { delegations?: Array<{ name: string }> }
-      })
-      .then(d => {
-        setDelegations((d.delegations ?? []).map(x => x.name).sort((a, b) => a.localeCompare(b, "fr")))
-      })
-      .catch(() => setDelegations([]))
-      .finally(() => setDelegLoading(false))
-    return () => ctrl.abort()
-  }, [form.gouvernorat])
 
   const maj = (patch: Partial<NewCandidateForm>) => setForm(f => ({ ...f, ...patch }))
 
@@ -649,15 +632,15 @@ function NewCandidateDialog({
               <Label htmlFor="nc-gouv" className="text-xs">
                 Gouvernorat visé
               </Label>
-              <Select value={form.gouvernorat} onValueChange={v => { setDelegations([]); setDelegLoading(true); maj({ gouvernorat: v, delegation: "" }) }}>
+              <Select value={form.gouvernorat} onValueChange={v => maj({ gouvernorat: v, delegation: "" })}>
                 <SelectTrigger id="nc-gouv" className="h-11 w-full">
                   <SelectValue placeholder="Choisir un gouvernorat" />
                 </SelectTrigger>
                 <SelectContent className="max-h-72">
                   {govs.map(g => (
-                    <SelectItem key={g.name} value={g.name}>
+                    <SelectItem key={g.governorateCode} value={g.governorateCode}>
                       <span className="flex items-center justify-between gap-2">
-                        <span className="truncate">{g.name}</span>
+                        <span className="truncate">{g.nom}</span>
                         <span className="text-[10px] text-muted-foreground tabular-nums">
                           {num(g.vehicles)} véh.
                         </span>
@@ -684,7 +667,7 @@ function NewCandidateDialog({
                       !form.gouvernorat
                         ? "Choisir d'abord un gouvernorat"
                         : delegations.length === 0
-                          ? "Aucune délégation documentée"
+                          ? "Liste indisponible"
                           : "Préciser la délégation"
                     }
                   />
@@ -694,8 +677,8 @@ function NewCandidateDialog({
                     <span className="text-muted-foreground">(non précisée)</span>
                   </SelectItem>
                   {delegations.map(d => (
-                    <SelectItem key={d} value={d}>
-                      {d}
+                    <SelectItem key={d.code} value={d.code}>
+                      {d.nom}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1112,6 +1095,9 @@ function NewContractDialog({
 
 export function RadarFranchise({ brandSlug }: { brandSlug: string }) {
   const enseigne = brandSlug || "agil"
+  const session = useAppStore(s => s.session)
+  const draftKey = radarDraftKey(session, enseigne, 'franchise-kit')
+  const { value: prepared, save: persistKit } = useRadarDraft(draftKey, readFranchiseProgress)
 
   const [candidates, setCandidates] = useState<CandidateDTO[] | null>(null)
   const [contracts, setContracts] = useState<ContractDTO[] | null>(null)
@@ -1136,7 +1122,6 @@ export function RadarFranchise({ brandSlug }: { brandSlug: string }) {
   const [newContractSeq, setNewContractSeq] = useState(0)
 
   // Kit : progression sessionStorage (DÉCISION T54-B3b — honnête, pas de base)
-  const [prepared, setPrepared] = useState<Record<string, boolean>>({})
   const [kitConfirmAll, setKitConfirmAll] = useState(false)
   const [openCats, setOpenCats] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {}
@@ -1175,26 +1160,6 @@ export function RadarFranchise({ brandSlug }: { brandSlug: string }) {
       })
     return () => ctrl.abort()
   }, [reloadKey, enseigne])
-
-  // ---- Progression du kit : lecture sessionStorage au montage ----
-  useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem(KIT_STORAGE_KEY)
-      const parsed = raw ? (JSON.parse(raw) as Record<string, boolean>) : {}
-      setPrepared(parsed && typeof parsed === "object" ? parsed : {})
-    } catch {
-      setPrepared({})
-    }
-  }, [])
-
-  const persistKit = (next: Record<string, boolean>) => {
-    setPrepared(next)
-    try {
-      sessionStorage.setItem(KIT_STORAGE_KEY, JSON.stringify(next))
-    } catch {
-      /* sessionStorage indisponible : l'état reste local au rendu */
-    }
-  }
 
   /* ---- Mutations (PATCH/POST → toasts + mise à jour locale) ---- */
   const patchCandidate = async (id: string, patch: { status?: string; notes?: string }): Promise<boolean> => {
@@ -1237,8 +1202,8 @@ export function RadarFranchise({ brandSlug }: { brandSlug: string }) {
           fullName: form.fullName.trim(),
           email: form.email.trim(),
           phone: form.phone.trim(),
-          gouvernorat: form.gouvernorat,
-          delegation: form.delegation === "(non précisée)" ? null : form.delegation || null,
+          governorateCode: form.gouvernorat,
+          delegationCode: form.delegation === "(non précisée)" ? null : form.delegation || null,
           experience: form.experience,
           investmentRange: form.investmentRange,
           notes: form.notes.trim() || null,
@@ -1603,9 +1568,8 @@ export function RadarFranchise({ brandSlug }: { brandSlug: string }) {
                   />
                 </div>
                 <p className="text-[11px] leading-snug text-muted-foreground">
-                  Progression locale à votre session (sessionStorage) — le référentiel des 12 pièces est
-                  global à l&apos;enseigne et partagé avec les candidats. Aucune donnée n&apos;est écrite en
-                  base V1.
+                  Progression personnelle conservée dans votre session de navigation,
+                  pour votre compte et votre enseigne.
                 </p>
               </div>
             </CardContent>

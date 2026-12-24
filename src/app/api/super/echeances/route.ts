@@ -1,3 +1,4 @@
+import {withPlatformSession} from '@/lib/tenant/route-errors'
 // Super Administration — échéances SaaS consolidées (T52-R1, réécriture).
 // Lecture seule : aucune écriture, pas d'audit — les alertes sont RECALCULÉES
 // à chaque consultation depuis les contrats SaaS (SaasContract) et les
@@ -73,7 +74,7 @@ function joursEntre(cible: Date, now: Date): number {
   return Math.round((cible.getTime() - now.getTime()) / DAY_MS)
 }
 
-export async function GET() {
+async function platformGET() {
   try {
     const now = new Date()
     const [contrats, factures] = await Promise.all([
@@ -123,7 +124,7 @@ export async function GET() {
         dateEcheance: f.dueAt.toISOString(),
         joursRestants: j,
         gravite: graviteDe(j),
-        detail: `Facture ${f.number} (${f.amount} DT) de ${f.contract.brandName} échue le ${f.dueAt.toLocaleDateString("fr-FR")} — en retard de ${Math.abs(j)} jour(s)${f.reminderCount > 0 ? ` · ${f.reminderCount} relance(s) envoyée(s)` : " · aucune relance envoyée"}.`,
+        detail: `Facture ${f.number} (${f.amount} DT) de ${f.contract.brandName} échue le ${f.dueAt.toLocaleDateString("fr-FR")} — en retard de ${Math.abs(j)} jour(s).`,
         montantMensuelDt: null,
         montantDt: f.amount,
       })
@@ -150,3 +151,5 @@ export async function GET() {
     )
   }
 }
+
+export const GET=withPlatformSession(platformGET)

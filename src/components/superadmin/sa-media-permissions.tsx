@@ -481,7 +481,7 @@ export function SaMediaPermissions() {
                               className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] dark:border-zinc-700 dark:bg-zinc-900"
                               title={b?.name ?? slug}
                             >
-                              <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: b?.color ?? "#a1a1aa" }} aria-hidden />
+                              <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: b?.color ?? "var(--c-ink-ghost)" }} aria-hidden />
                               {b?.name ?? slug}
                             </span>
                           )

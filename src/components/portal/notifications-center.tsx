@@ -38,7 +38,7 @@ function timeAgo(iso: string): string {
 
 const fr1 = (n: number) => n.toFixed(1).replace(".", ",")
 
-export function NotificationsCenter({ brandSlug, onNavigate }: { brandSlug: string; onNavigate?: (kind: string) => void }) {
+export function NotificationsCenter({ brandSlug, onNavigate,realtime=true,compact=false }: { brandSlug: string; onNavigate?: (kind: string) => void;realtime?:boolean;compact?:boolean }) {
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState<NotificationDTO[]>([])
   const [unread, setUnread] = useState(0)
@@ -76,6 +76,7 @@ export function NotificationsCenter({ brandSlug, onNavigate }: { brandSlug: stri
   // 45 s reste en repli. Connexion via la passerelle (XTransformPort), path "/".
   useEffect(() => {
     let disposed = false
+    if(!realtime)return
     const socket: Socket = io("/?XTransformPort=3036", {
       transports: ["websocket", "polling"],
       reconnection: true,
@@ -96,7 +97,7 @@ export function NotificationsCenter({ brandSlug, onNavigate }: { brandSlug: stri
       disposed = true
       socket.disconnect()
     }
-  }, [brandSlug, refresh])
+  }, [brandSlug, refresh,realtime])
 
   // Toast discret quand de nouvelles notifications arrivent pendant la session.
   useEffect(() => {
@@ -171,7 +172,7 @@ export function NotificationsCenter({ brandSlug, onNavigate }: { brandSlug: stri
           variant="outline"
           size="sm"
           aria-label={unread > 0 ? `Notifications — ${unread} non lues` : "Notifications"}
-          className="relative h-10 gap-2 rounded-lg border-border/80 bg-background/60 px-3 shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-400/60 hover:shadow-md focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+          className={cn("relative h-10 gap-2 rounded-lg border-border/80 bg-background/60 px-3 shadow-sm transition-all hover:border-emerald-400/60 focus-visible:ring-2 focus-visible:ring-emerald-500/50",compact&&"bb-notifications-compact")}
         >
           <span className="relative flex items-center">
             {unread > 0 ? (

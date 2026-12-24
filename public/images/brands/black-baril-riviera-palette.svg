@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="640" viewBox="0 0 1440 640">
+<rect width="1440" height="640" fill="#F3F8FB"/>
+<rect width="1440" height="195" fill="#123B53"/>
+<path d="M64 77h7v36h-7zm15-10h7v46h-7zm15 20h7v26h-7z" fill="#59E0CE"/>
+<text x="126" y="94" fill="white" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" letter-spacing="3">BLACK BARIL</text>
+<text x="65" y="155" fill="#BFD9E5" font-family="Segoe UI,Arial,sans-serif" font-size="15" letter-spacing="4">RIVIERA / PALETTE 01</text>
+<circle cx="1330" cy="98" r="36" fill="#F47865"/><circle cx="1275" cy="98" r="14" fill="#F6BF4F"/>
+<g font-family="Segoe UI,Arial,sans-serif">
+<text x="65" y="257" fill="#123B53" font-size="32" font-weight="650">L’énergie du littoral. La précision du terrain.</text>
+<text x="65" y="292" fill="#526C7D" font-size="17">Des surfaces claires, une navigation profonde, des accents vivants.</text>
+<rect x="65" y="338" width="205" height="148" rx="12" fill="#123B53"/>
+<rect x="286" y="338" width="205" height="148" rx="12" fill="#087E8B"/>
+<rect x="507" y="338" width="205" height="148" rx="12" fill="#59E0CE"/>
+<rect x="728" y="338" width="205" height="148" rx="12" fill="#F47865"/>
+<rect x="949" y="338" width="205" height="148" rx="12" fill="#F6BF4F"/>
+<rect x="1170" y="338" width="205" height="148" rx="12" fill="#8D77D8"/>
+<g fill="#123B53" font-size="18" font-weight="650"><text x="65" y="521">Pétrole</text><text x="286" y="521">Lagon</text><text x="507" y="521">Aqua</text><text x="728" y="521">Corail</text><text x="949" y="521">Safran</text><text x="1170" y="521">Iris</text></g>
+<g fill="#526C7D" font-size="15"><text x="65" y="550">#123B53</text><text x="286" y="550">#087E8B</text><text x="507" y="550">#59E0CE</text><text x="728" y="550">#F47865</text><text x="949" y="550">#F6BF4F</text><text x="1170" y="550">#8D77D8</text></g>
+<text x="65" y="606" fill="#526C7D" font-size="13">Accents décoratifs ≠ statuts métier. Textes et états conservent leurs couleurs de lecture dédiées.</text>
+</g></svg>

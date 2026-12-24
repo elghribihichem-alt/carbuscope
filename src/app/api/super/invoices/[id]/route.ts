@@ -1,66 +1,30 @@
 import { NextRequest, NextResponse } from "next/server"
-import { db } from "@/lib/db"
-import { effectiveStatusInDb, logAudit, serializeInvoice } from "@/lib/saas-server"
+import { z } from "zod"
+import { getSessionUser } from "@/lib/auth"
+import { BillingError, changeInvoice } from "@/lib/saas-billing"
+import { withPlatformSession } from "@/lib/tenant/route-errors"
 
 export const dynamic = "force-dynamic"
 
-// PATCH /api/super/invoices/[id] — deux usages :
-//  • {status:"PAYEE"} : encaissement (marque la facture PAYEE) ;
-//  • {action:"relancer"} : relance d'échéance — incrémente le compteur de
-//    relances, pose la date de dernière relance et journalise en audit.
-export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+const payload = z.union([
+  z.object({ status: z.literal("PAYEE") }),
+  z.object({ action: z.enum(["prepare", "relancer"]) }),
+  z.object({ action: z.enum(["record-sent", "record-failure"]), version: z.number().int().positive() }),
+])
+
+export const PATCH = withPlatformSession(async function platformPATCH(
+  req: NextRequest, ctx: { params: Promise<{ id: string }> },
+) {
+  const parsed = payload.safeParse(await req.json().catch(() => null))
+  if (!parsed.success) return NextResponse.json({ error: "Action de facturation invalide." }, { status: 400 })
+  const actor = (await getSessionUser())!
   const { id } = await ctx.params
-  const body = await req.json().catch(() => null)
-
-  const invoice = await db.saasInvoice.findUnique({ where: { id }, include: { contract: true } })
-  if (!invoice) return NextResponse.json({ error: "Facture introuvable" }, { status: 404 })
-
-  // ---------- Relance d'échéance ----------
-  if (body?.action === "relancer") {
-    if (effectiveStatusInDb(invoice.status, invoice.dueAt) === "PAYEE") {
-      return NextResponse.json(
-        { error: "Une facture déjà encaissée ne peut pas être relancée" },
-        { status: 400 }
-      )
-    }
-    const updated = await db.saasInvoice.update({
-      where: { id },
-      data: {
-        reminderCount: { increment: 1 },
-        lastReminderAt: new Date(),
-      },
-      include: { contract: true },
-    })
-    await logAudit({
-      kind: "FACTURE",
-      message: `Relance envoyée : ${invoice.number} — ${invoice.contract.brandName}, ${invoice.amount.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DT impayés (relance n° ${updated.reminderCount})`,
-      actor: body?.actor,
-      brandSlug: invoice.contract.brandSlug,
-    })
-    return NextResponse.json({ invoice: serializeInvoice(updated) })
+  const input = parsed.data
+  const action = "status" in input ? "pay" : input.action === "relancer" ? "prepare" : input.action
+  try {
+    return NextResponse.json(await changeInvoice(id, action, actor, "version" in input ? input.version : undefined))
+  } catch (error) {
+    if (!(error instanceof BillingError)) throw error
+    return NextResponse.json({ error: error.message }, { status: error.status })
   }
-
-  // ---------- Encaissement (comportement historique) ----------
-  if (body?.status !== "PAYEE") {
-    return NextResponse.json({ error: "Seul l'encaissement (PAYEE) est modifiable ici" }, { status: 400 })
-  }
-
-  if (invoice.status === "PAYEE") {
-    return NextResponse.json({ error: "Facture déjà encaissée" }, { status: 409 })
-  }
-
-  const updated = await db.saasInvoice.update({
-    where: { id },
-    data: { status: "PAYEE", paidAt: new Date() },
-    include: { contract: true },
-  })
-
-  await logAudit({
-    kind: "FACTURE",
-    message: `Facture ${invoice.number} encaissée (${invoice.contract.brandName}, ${invoice.amount.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DT)`,
-    actor: body?.actor,
-    brandSlug: invoice.contract.brandSlug,
-  })
-
-  return NextResponse.json({ invoice: serializeInvoice(updated) })
-}
+})

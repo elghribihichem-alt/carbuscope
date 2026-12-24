@@ -3,13 +3,10 @@
 import { ThemeProvider as NextThemesProvider } from 'next-themes'
 
 /**
- * Design system « Observatoire du Café » — 4 thèmes, pas de thème système :
- *  - corporate : bleu institutionnel (DÉFAUT du SaaS)
- *  - clair     : blanc + tints beige, focus vert
- *  - light     : « Café » (beige torréfié, :root)
- *  - dark      : « Espresso » (bruns, texte crème)
+ * Thème unique. Les couleurs sont dans le :root de
+ * src/styles/black-baril-jetons.css, sans aucune variante.
  */
-export const THEMES = ['corporate', 'clair', 'light', 'dark'] as const
+export const THEMES = ['light'] as const
 export type ThemeName = (typeof THEMES)[number]
 
 export function ThemeProvider(props: React.ComponentProps<typeof NextThemesProvider>) {

@@ -1,3 +1,6 @@
+import {requireLegacyMissionPilot} from '@/lib/missions-v2/legacy-access'
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { agentsWithStats } from "@/lib/missions"
@@ -9,7 +12,8 @@ export const dynamic = "force-dynamic"
 // POST  { code, name, phone?, brandSlug, zone } → création d'un agent
 // PATCH ?id= { active?, zone?, phone?, name? } → mise à jour (back-office)
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
+  await requireLegacyMissionPilot()
   const sp = req.nextUrl.searchParams
   const brand = sp.get("brand")
   const zone = sp.get("zone")
@@ -23,7 +27,8 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ agents, total: agents.length })
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
+  await requireLegacyMissionPilot()
   const body = await req.json().catch(() => null)
   const code = typeof body?.code === "string" ? body.code.trim().toUpperCase() : ""
   const name = typeof body?.name === "string" ? body.name.trim() : ""
@@ -40,7 +45,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Champs 'name', 'brandSlug' et 'zone' requis." }, { status: 400 })
   }
 
-  const duplicate = await db.fieldAgent.findUnique({ where: { code } })
+  const duplicate = await db.fieldAgent.findFirst({ where: { code } })
   if (duplicate) return NextResponse.json({ error: `Le code agent « ${code} » existe déjà.` }, { status: 409 })
 
   const agent = await db.fieldAgent.create({
@@ -65,14 +70,15 @@ export async function POST(req: NextRequest) {
   )
 }
 
-export async function PATCH(req: NextRequest) {
+async function handlePATCH(req: NextRequest) {
+  await requireLegacyMissionPilot()
   const sp = req.nextUrl.searchParams
   const id = sp.get("id")
   if (!id) return NextResponse.json({ error: "Paramètre 'id' requis." }, { status: 400 })
   const body = await req.json().catch(() => null)
   if (!body) return NextResponse.json({ error: "Corps JSON requis." }, { status: 400 })
 
-  const existing = await db.fieldAgent.findUnique({ where: { id } })
+  const existing = await db.fieldAgent.findFirst({ where: { id } })
   if (!existing) return NextResponse.json({ error: "Agent introuvable." }, { status: 404 })
 
   const data: Record<string, unknown> = {}
@@ -100,3 +106,9 @@ export async function PATCH(req: NextRequest) {
     },
   })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))
+
+export const POST=withMatrix(withTenantErrors(handlePOST))
+
+export const PATCH=withMatrix(withTenantErrors(handlePATCH))

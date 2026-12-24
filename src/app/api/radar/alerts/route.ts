@@ -1,3 +1,8 @@
+import {withMatrix} from '@/lib/tenant/matrix-route-guard'
+import {allows} from '@/lib/tenant/matrix-policy'
+import {withTenantErrors} from '@/lib/tenant/route-errors'
+import {getSessionUser} from '@/lib/auth'
+import {SCORING_METHOD_REVIEWED} from '@/lib/radar/scoring-audit'
 // CarbuScope — T54-B2 — GET /api/radar/alerts : passe de détection du Radar
 // d'opportunités, UPSERT IDEMPOTENT dans ZoneAlert puis liste (non acquittées
 // d'abord). Trois types :
@@ -15,6 +20,8 @@
 // acknowledgedBy = e-mail de la session (updatedBy équivalent).
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
+import { codesLieu } from "@/lib/territoire/rattacher"
+import { cleGouvernorat } from "@/lib/territoire/gouvernorats"
 import { logAudit } from "@/lib/sa-server"
 import { loadConfig, loadScoringInputs, requireSessionOr401 } from "../_lib"
 import {
@@ -40,13 +47,16 @@ type Detected = {
 }
 
 /** Garde-fou anti-concurrence : une seule passe de détection à la fois. */
-let inflight: Promise<{ created: number }> | null = null
+const inflight=new Map<string,Promise<{created:number}>>()
 
-async function runDetection(): Promise<{ created: number }> {
+async function runDetection(tenantId:string|null): Promise<{ created: number }> {
+  // Preserve existing signals and acknowledgements while the business method is in review.
+  if (!SCORING_METHOD_REVIEWED) return { created: 0 }
   const [config, inputs] = await Promise.all([loadConfig(), loadScoringInputs()])
   // Même moteur que /api/radar/scoring : critères + scores pondérés.
   const criteria = computeCriteria(inputs)
   const scores = new Map(scoreGouvernorats(inputs, config.weights).map(r => [r.name, r.score]))
+  const scoresParCode = new Map([...scores].map(([nom, score]) => [cleGouvernorat(nom), score]))
   const q3 = zoneBlancheRatioThreshold(inputs)
 
   const detected: Detected[] = []
@@ -87,7 +97,7 @@ async function runDetection(): Promise<{ created: number }> {
       detected.push({
         gouvernorat: l.gouvernorat,
         type: "FONCIER",
-        score: scores.get(l.gouvernorat) ?? 0,
+        score: scoresParCode.get(cleGouvernorat(l.gouvernorat)) ?? 0,
         threshold: FONCIER_AVAILABILITY_THRESHOLD,
         message: `Foncier tendu : ${l.gouvernorat} — disponibilité ${Math.round(l.availability)}/100`,
       })
@@ -109,7 +119,7 @@ async function runDetection(): Promise<{ created: number }> {
   const now = Date.now()
   for (const d of detected) {
     const recent = await db.zoneAlert.findFirst({
-      where: {
+      where: { tenantId,
         gouvernorat: d.gouvernorat,
         type: d.type,
         threshold: d.threshold,
@@ -121,24 +131,26 @@ async function runDetection(): Promise<{ created: number }> {
       if (!recent.acknowledged) {
         // Rafraîchissement du message/score (pas de recréation).
         await db.zoneAlert.update({
-          where: { id: recent.id },
-          data: { score: d.score, message: d.message },
+          where: { tenantId, id: recent.id },
+          data: { tenantId, score: d.score, message: d.message },
         })
       }
       continue
     }
     // Remplacement des non acquittées périmées (> 24 h) du même couple.
     await db.zoneAlert.deleteMany({
-      where: {
+      where: { tenantId,
         gouvernorat: d.gouvernorat,
         type: d.type,
         acknowledged: false,
         createdAt: { lt: new Date(now - DEDUP_WINDOW_MS) },
       },
     })
+    // Référentiel territorial (R4a) : le gouvernorat vient des statistiques, toutes rattachées en R3.
+    const { governorateCode } = await codesLieu({ gouvernorat: d.gouvernorat }, { tenantId, delegation: "aucune" })
     await db.zoneAlert.create({
-      data: {
-        gouvernorat: d.gouvernorat,
+      data: { tenantId,
+        gouvernorat: d.gouvernorat, governorateCode,
         type: d.type,
         score: d.score,
         threshold: d.threshold,
@@ -150,15 +162,19 @@ async function runDetection(): Promise<{ created: number }> {
   return { created }
 }
 
-export async function GET() {
-  if (!inflight) {
-    inflight = runDetection().finally(() => {
-      inflight = null
-    })
+async function handleGET() {
+  const actor=await getSessionUser()
+  if(!actor)return NextResponse.json({error:'Connexion requise.'},{status:401})
+  const key=actor.role==='SUPER_ADMIN'?'platform':actor.tenantId
+  if(!key)return NextResponse.json({error:'Tenant requis.'},{status:403})
+  let created=0
+  if(actor.role==='SUPER_ADMIN'||(actor.matrix?allows(actor.matrix,'radar','create'):actor.role!=='VIEWER')){
+    if(!inflight.has(key))inflight.set(key,runDetection(actor.tenantId).finally(()=>inflight.delete(key)))
+    created=(await inflight.get(key)!).created
   }
-  const { created } = await inflight
 
   const alerts = await db.zoneAlert.findMany({
+    where:{tenantId:actor.role==='SUPER_ADMIN'?null:actor.tenantId},
     orderBy: [{ acknowledged: "asc" }, { createdAt: "desc" }],
   })
   return NextResponse.json({
@@ -174,11 +190,12 @@ export async function GET() {
       createdAt: a.createdAt.toISOString(),
     })),
     newCount: created,
+    detectionStatus: SCORING_METHOD_REVIEWED ? 'ACTIVE' : 'METHOD_REVIEW',
     generatedAt: new Date().toISOString(),
   })
 }
 
-export async function PATCH(req: NextRequest) {
+async function handlePATCH(req: NextRequest) {
   const session = await requireSessionOr401()
   if (!session.ok) {
     return NextResponse.json(
@@ -233,3 +250,7 @@ export async function PATCH(req: NextRequest) {
     },
   })
 }
+
+export const GET=withMatrix(withTenantErrors(handleGET))
+
+export const PATCH=withMatrix(withTenantErrors(handlePATCH))

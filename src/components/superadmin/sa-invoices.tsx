@@ -1,11 +1,5 @@
 'use client'
 
-// Super Administration — Facturation : registre des factures SaaS avec filtres
-// de statut, recherche, encaissement (marque PAYEE, journalisé en audit),
-// relances d'échéance unitaires et groupées (T30 — la relance groupée exige
-// désormais une confirmation, T52-R2), encours/vieillissement (T52-R2) et
-// export CSV du filtre actif (T30, colonne relances T52-R2).
-
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { Banknote, BellRing, Download, Loader2, RefreshCw, Search } from "lucide-react"
@@ -14,10 +8,10 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DataViews, type DataViewColumn } from "@/components/ui/data-views"
 import { Input } from "@/components/ui/input"
-import { useAppStore } from "@/store/app-store"
-import { DEMO_ACCOUNTS_MAP } from "@/lib/demo-accounts"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Textarea } from "@/components/ui/textarea"
 import { fmtDT, INVOICE_STATUS_META, type SaasInvoiceDTO } from "@/lib/saas"
-import { fmtDate, daysUntil, timeAgo } from "./sa-shared"
+import { fmtDate, daysUntil } from "./sa-shared"
 import { SaConfirmDialog } from "./sa-confirm-dialog"
 import { SaInvoicesRecap } from "./sa-invoices-recap"
 
@@ -68,7 +62,7 @@ const fmtCsvAmount = (v: number) =>
 function exportInvoicesCsv(rows: SaasInvoiceDTO[], filter: string, search: string): string {
   const total = rows.reduce((s, i) => s + i.amount, 0)
   const lines: string[] = [
-    csvRow(["Numéro", "Enseigne", "Émise le", "Échéance", "Montant (DT)", "Statut", "Payée le", "Relances"]),
+    csvRow(["Numéro", "Enseigne", "Émise le", "Échéance", "Montant (DT)", "Statut", "Payée le", "Dernier état de relance", "Historique non vérifié"]),
   ]
   for (const i of rows) {
     lines.push(csvRow([
@@ -79,12 +73,13 @@ function exportInvoicesCsv(rows: SaasInvoiceDTO[], filter: string, search: strin
       fmtCsvAmount(i.amount),
       INVOICE_STATUS_META[i.status]?.label ?? i.status,
       i.paidAt ? new Date(i.paidAt).toLocaleDateString("fr-FR") : "",
+      i.reminder ? REMINDER_LABEL[i.reminder.state] : "",
       i.reminderCount > 0
         ? `${i.reminderCount}${i.lastReminderAt ? ` — dernière le ${new Date(i.lastReminderAt).toLocaleDateString("fr-FR")}` : ""}`
         : "0",
     ]))
   }
-  lines.push(csvRow(["Total", "", "", "", fmtDT(total), "", "", ""]))
+  lines.push(csvRow(["Total", "", "", "", fmtDT(total), "", "", "", ""]))
   const scope = search.trim()
     ? `recherche-${csvEscape(search.trim()).slice(0, 24)}`
     : (FILTER_SLUGS[filter] ?? "toutes")
@@ -93,26 +88,24 @@ function exportInvoicesCsv(rows: SaasInvoiceDTO[], filter: string, search: strin
   return filename
 }
 
-// ---------- Note de relance (discrète, sous la ligne / la carte) ----------
+const REMINDER_LABEL = {
+  PREPARED: "Relance préparée",
+  SENT: "Envoi déclaré",
+  FAILED: "Échec déclaré",
+  CLOSED: "Relance clôturée",
+}
 
 function ReminderNote({ invoice }: { invoice: SaasInvoiceDTO }) {
-  if (!invoice.reminderCount || !invoice.lastReminderAt) return null
   return (
-    <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-      <BellRing className="h-3 w-3 shrink-0" aria-hidden />
-      <span>
-        Relancée {invoice.reminderCount}× · dernière {timeAgo(invoice.lastReminderAt)}
-      </span>
-    </p>
+    <div className="space-y-0.5 text-[11px] text-muted-foreground">
+      {invoice.reminder && <p>{REMINDER_LABEL[invoice.reminder.state]} · {fmtDate(invoice.reminder.changedAt)}</p>}
+      {invoice.reminderCount > 0 && <p>Ancien historique non vérifié ({invoice.reminderCount})</p>}
+    </div>
   )
 }
 
 export function SaInvoices() {
-  const userId = useAppStore(s => s.userId)
-  // T52-R2 : acteur d'audit = e-mail de la session V7 (repli ancien flux démo
-  //  userId, puis « system ») — cohérent avec la journalisation sa-users.
-  const session = useAppStore(s => s.session)
-  const actor = session?.email ?? (userId ? DEMO_ACCOUNTS_MAP[userId]?.email ?? "system" : "system")
+  const [draftId, setDraftId] = useState<string | null>(null)
   const [invoices, setInvoices] = useState<SaasInvoiceDTO[] | null>(null)
   const [filter, setFilter] = useState("TOUTES")
   const [search, setSearch] = useState("")
@@ -139,6 +132,13 @@ export function SaInvoices() {
 
   useEffect(() => { reload() }, [reload])
 
+  const draft = invoices?.find(i => i.id === draftId && i.reminder?.state === "PREPARED")
+  const recipient = draft?.reminder?.recipient ?? ""
+  const subject = draft ? `Relance de règlement · ${draft.number}` : ""
+  const message = draft
+    ? `Bonjour,\n\nLa facture ${draft.number} de ${fmtDT(draft.amount)}, dont l’échéance est le ${fmtDate(draft.dueAt)}, figure parmi les factures à régler. Merci de nous indiquer la date prévue de règlement. Si vous avez déjà procédé au paiement, vous pouvez nous communiquer sa référence.\n\nCordialement,\nBLACK BARIL`
+    : ""
+
   const counts = useMemo(() => {
     const c: Record<string, number> = { TOUTES: invoices?.length ?? 0, PAYEE: 0, IMPAYEE: 0, RETARD: 0 }
     invoices?.forEach(i => { c[i.status] = (c[i.status] ?? 0) + 1 })
@@ -164,7 +164,7 @@ export function SaInvoices() {
       const r = await fetch(`/api/super/invoices/${inv.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "PAYEE", actor }),
+        body: JSON.stringify({ status: "PAYEE" }),
       })
       if (!r.ok) {
         const j = await r.json().catch(() => null)
@@ -180,53 +180,70 @@ export function SaInvoices() {
   }
 
   async function remind(inv: SaasInvoiceDTO) {
+    if (inv.reminder?.state === "PREPARED") {
+      setDraftId(inv.id)
+      return
+    }
     setBusyId(inv.id)
     try {
       const r = await fetch(`/api/super/invoices/${inv.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "relancer", actor }),
+        body: JSON.stringify({ action: "prepare" }),
       })
-      if (!r.ok) {
-        const j = await r.json().catch(() => null)
-        throw new Error(j?.error ?? "Erreur")
-      }
-      toast.success("Relance enregistrée", {
-        description: `${inv.number} — ${inv.brandName} · ${fmtDT(inv.amount)} impayés.`,
-      })
+      const result = await r.json().catch(() => null)
+      if (!r.ok) throw new Error(result?.error ?? "Échec de la préparation.")
+      if (result.prepared) toast.success("Relance préparée")
       await reload()
+      setDraftId(inv.id)
     } catch (e) {
-      toast.error(e instanceof Error && e.message !== "Erreur" ? e.message : "Échec de la relance.")
+      toast.error(e instanceof Error ? e.message : "Échec de la préparation.")
     } finally {
       setBusyId(null)
     }
   }
 
-  // Relance groupée — T52-R2 : confirmation obligatoire (dialogue), puis
-  // compteurs de résultat dans le toast (contrat de relance-all : POST →
-  // {relanced, totalMillimes}, chaque facture relancée est auditée FACTURE).
+  async function recordOutcome(action: "record-sent" | "record-failure") {
+    if (!draft?.reminder) return
+    setBusyId(draft.id)
+    try {
+      const response = await fetch(`/api/super/invoices/${draft.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, version: draft.reminder.version }),
+      })
+      const result = await response.json().catch(() => null)
+      if (!response.ok) {
+        if (response.status === 409) await reload()
+        throw new Error(result?.error ?? "Échec de l’enregistrement.")
+      }
+      toast.success(action === "record-sent" ? "Envoi déclaré" : "Échec déclaré")
+      setDraftId(null)
+      await reload()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Échec de l’enregistrement.")
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   async function remindAll() {
     setRemindingAll(true)
     try {
       const r = await fetch("/api/super/invoices/relance-all", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ actor }),
       })
       if (!r.ok) {
         const j = await r.json().catch(() => null)
         throw new Error(j?.error ?? "Erreur")
       }
       const j = await r.json()
-      if (j.relanced === 0) {
-        toast.info("Aucune facture à relancer", {
-          description: "Aucune facture impayée ou en retard actuellement.",
-        })
-      } else {
-        toast.success(`${j.relanced} relances enregistrées — ${fmtDT(j.totalMillimes / 1000)} impayés`, {
-          description: "Compteurs et dates de dernière relance mis à jour, événements FACTURE journalisés.",
-        })
-      }
+      if (j.prepared > 0) toast.success(`${j.prepared} relance(s) préparée(s)`)
+      else toast.info("Aucune nouvelle relance préparée")
+      if (j.blocked.length > 0) toast.warning(`${j.blocked.length} facture(s) à vérifier`, {
+        description: j.blocked.slice(0, 3).map((row: { number: string; reason: string }) => `${row.number} · ${row.reason}`).join(" · "),
+      })
       await reload()
       setConfirmRelance(false)
     } catch (e) {
@@ -319,12 +336,12 @@ export function SaInvoices() {
     },
     {
       key: "actions",
-      header: "Encaisser",
+      header: "Actions",
       align: "center",
       sortDisabled: true,
       render: i => {
         if (i.status === "PAYEE") {
-          return <span className="text-[11px] text-muted-foreground">{i.paidAt ? `payée le ${fmtDate(i.paidAt)}` : "—"}</span>
+          return <div className="text-[11px] text-muted-foreground">{i.paidAt && <p>Payée le {fmtDate(i.paidAt)}</p>}<ReminderNote invoice={i} /></div>
         }
         if (busyId === i.id) {
           return <Loader2 className="mx-auto h-4 w-4 animate-spin text-muted-foreground" aria-label="Traitement…" />
@@ -337,8 +354,8 @@ export function SaInvoices() {
                 <Banknote className="h-3.5 w-3.5" aria-hidden /> Encaisser
               </Button>
               <Button variant="outline" size="sm" className="h-7 w-7 p-0"
-                onClick={() => remind(i)} aria-label={`Relancer la facture ${i.number}`}
-                title="Relancer l'enseigne (échéance impayée)">
+                onClick={() => remind(i)} aria-label={`${i.reminder?.state === "PREPARED" ? "Ouvrir" : "Préparer"} la relance de la facture ${i.number}`}
+                title={i.reminder?.state === "PREPARED" ? "Ouvrir la relance" : "Préparer une relance"}>
                 <BellRing className="h-3.5 w-3.5" aria-hidden />
               </Button>
             </div>
@@ -395,12 +412,12 @@ export function SaInvoices() {
           className="h-7 gap-1.5 px-2.5 text-xs"
           onClick={() => setConfirmRelance(true)}
           disabled={remindingAll || pending.count === 0}
-          title={pending.count === 0 ? "Aucune facture impayée ou en retard à relancer" : "Relancer toutes les factures impayées et en retard"}
+          title={pending.count === 0 ? "Aucune facture impayée ou en retard à relancer" : "Préparer les relances des factures impayées"}
         >
           {remindingAll
             ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
             : <BellRing className="h-3.5 w-3.5" aria-hidden />}{" "}
-          Relancer tout impayé
+          Préparer les relances
         </Button>
         <Button
           variant="outline"
@@ -417,7 +434,7 @@ export function SaInvoices() {
         </span>
       </div>
       <p className="text-[11px] text-muted-foreground">
-        Politique : relance manuelle groupée — l&apos;automatisation planifiée (J+7) est prévue en phase 3.
+        Ouvrez une relance préparée pour la traiter dans votre messagerie et déclarer son résultat.
       </p>
 
       {/* Confirmation de la relance groupée (T52-R2) */}
@@ -428,9 +445,9 @@ export function SaInvoices() {
         busy={remindingAll}
         tone="amber"
         icon={BellRing}
-        title="Relancer tout impayé ?"
-        description="Chaque facture non encaissée recevra une relance : compteur incrémenté, date de dernière relance posée et événement FACTURE journalisé dans l'audit."
-        confirmLabel={`Relancer ${pending.count} facture(s)`}
+        title="Préparer les relances des impayés ?"
+        description="Un brouillon sera créé pour chaque facture impayée sans relance dans le nouveau suivi. Chaque message sera ensuite traité depuis sa fiche."
+        confirmLabel="Préparer les brouillons"
       >
         <div className="rounded-lg border bg-muted/40 p-3 text-sm">
           <div className="flex items-baseline justify-between gap-2">
@@ -446,7 +463,7 @@ export function SaInvoices() {
             </span>
           </div>
           <div className="mt-2 flex items-baseline justify-between gap-2 border-t pt-2">
-            <span className="font-medium">Encours total relancé</span>
+            <span className="font-medium">Encours examiné</span>
             <span className="font-bold tabular-nums text-amber-700 dark:text-amber-400">{fmtDT(pending.total)}</span>
           </div>
           {pending.overdue.length > 0 && (
@@ -457,6 +474,33 @@ export function SaInvoices() {
           )}
         </div>
       </SaConfirmDialog>
+
+      <Dialog open={!!draft} onOpenChange={open => { if (!open && !busyId) setDraftId(null) }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Relance {draft?.number}</DialogTitle>
+            <DialogDescription>Utilisez votre messagerie, puis déclarez le résultat de l’envoi.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 text-sm">
+            <p className="break-all">Destinataire · {recipient}</p>
+            <p>Objet · {subject}</p>
+            <Textarea readOnly rows={7} value={message} aria-label="Message de relance" />
+            <Button variant="outline" size="sm" asChild>
+              <a href={`mailto:${encodeURIComponent(recipient)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`}>
+                Ouvrir la messagerie
+              </a>
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" size="sm" disabled={!!busyId} onClick={() => void recordOutcome("record-failure")}>
+              Déclarer l’échec
+            </Button>
+            <Button size="sm" disabled={!!busyId} onClick={() => void recordOutcome("record-sent")}>
+              Déclarer l’envoi effectué
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <DataViews<SaasInvoiceDTO>
         viewKey="sa-invoices"
@@ -504,8 +548,8 @@ export function SaInvoices() {
                 </Button>
                 <Button variant="outline" size="sm" className="h-7 w-8 p-0"
                   onClick={() => remind(i)} disabled={busyId === i.id}
-                  aria-label={`Relancer la facture ${i.number}`}
-                  title="Relancer l'enseigne (échéance impayée)">
+                  aria-label={`${i.reminder?.state === "PREPARED" ? "Ouvrir" : "Préparer"} la relance de la facture ${i.number}`}
+                  title={i.reminder?.state === "PREPARED" ? "Ouvrir la relance" : "Préparer une relance"}>
                   <BellRing className="h-3.5 w-3.5" aria-hidden />
                 </Button>
               </div>

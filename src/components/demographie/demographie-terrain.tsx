@@ -1,4 +1,5 @@
 'use client'
+import {ModuleHeader} from '@/components/shell/module-page'
 
 // CarbuScope — Onglet « Démographie » de l'Observatoire B2B (T37/T45) : vue du
 // module démographique pour les utilisateurs AUTORISÉS par la Super
@@ -207,16 +208,16 @@ export function DemographieTerrain() {
 
   if (loadError) {
     return (
-      <Alert variant="destructive" className="m-4 md:m-6">
+      <div className="bb-module-page"><ModuleHeader title="Démographie" category="Statistiques territoriales"/><Alert variant="destructive">
         <Info aria-hidden />
         <AlertDescription>{loadError}</AlertDescription>
-      </Alert>
+      </Alert></div>
     )
   }
 
   if (denied || !email) {
     return (
-      <div className="p-4 md:p-6">
+      <div className="bb-module-page"><ModuleHeader title="Démographie" category="Statistiques territoriales"/>
         <Card>
           <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
@@ -224,7 +225,7 @@ export function DemographieTerrain() {
             </span>
             <p className="text-sm font-semibold">Aucun accès au module Démographie</p>
             <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
-              La visibilité de ce module est paramétrée par la Super Administration de CarbuScope
+              La visibilité de ce module est paramétrée par la Super Administration de BLACK BARIL
               (volet « Paramétrage »). Contactez votre administrateur si vous y avez droit.
             </p>
           </CardContent>
@@ -235,7 +236,7 @@ export function DemographieTerrain() {
 
   if (!page) {
     return (
-      <div className="p-4 md:p-6">
+      <div className="bb-module-page"><ModuleHeader title="Démographie" category="Statistiques territoriales"/>
         <Card>
           <CardContent className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Chargement du module Démographie…
@@ -248,27 +249,8 @@ export function DemographieTerrain() {
   const canEdit = page.access.canEdit
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
-      {/* En-tête du module */}
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
-              <Users className="h-5.5 w-5.5" aria-hidden />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-lg font-bold leading-tight">Démographie — statistiques territoriales</h1>
-              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                Population, urbanisation et parc automobile de la Tunisie (source INS 2024) —{" "}
-                {page.access.level === "CITES"
-                  ? ` ${page.governorats.length} gouvernorats, ${page.delegations.length} délégations et ${page.cites.length} cités.`
-                  : page.access.level === "DELEGATIONS"
-                    ? ` ${page.governorats.length} gouvernorats et ${page.delegations.length} délégations.`
-                    : ` ${page.governorats.length} gouvernorats.`}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+    <div className="bb-module-page space-y-4">
+      <ModuleHeader title="Démographie" category="Statistiques territoriales" description={<>Population, urbanisation et parc automobile · source INS 2024 · {page.governorats.length} gouvernorats{page.access.level!=='GOUVERNORATS'&&(' · '+page.delegations.length+' délégations')}{page.access.level==='CITES'&&(' · '+page.cites.length+' cités')}.</>} actions={<>          <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline" className="gap-1.5 border-emerald-300 bg-emerald-50 text-[11px] font-medium text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400">
               <Eye className="h-3.5 w-3.5" aria-hidden />
               {LEVEL_LABELS[page.access.level]}
@@ -279,12 +261,10 @@ export function DemographieTerrain() {
               {canEdit ? <PencilLine className="h-3.5 w-3.5" aria-hidden /> : <Lock className="h-3.5 w-3.5" aria-hidden />}
               {canEdit ? "Édition autorisée" : "Lecture seule"}
             </Badge>
-          </div>
-        </CardContent>
-      </Card>
+          </div></>}/>
 
       {/* Gouvernorats (vue gouvernorat) */}
-      <Card>
+      <Card className="bb-module-table-section">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Table2 className="h-4 w-4 text-emerald-600" aria-hidden /> Gouvernorats
@@ -544,7 +524,7 @@ export function DemographieTerrain() {
         <AlertDescription>
           Référence : Institut National de la Statistique (recensement 2024) — les valeurs marquées
           « est. » sont des estimations. Ce module est administré par la Super Administration de
-          CarbuScope ; votre niveau de visibilité et vos droits d&apos;édition y sont paramétrés.
+          BLACK BARIL ; votre niveau de visibilité et vos droits d&apos;édition y sont paramétrés.
         </AlertDescription>
       </Alert>
     </div>

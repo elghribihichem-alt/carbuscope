@@ -1,26 +1,18 @@
 'use client'
 
-// CarbuScope — T54-A2/B1 → B2/B3 → B3b (TERMINÉ) — Module 1 « Opportunity
-// Radar » : coque du module (spec verrouillée T54-A0). 6 volets pilotés par
-// nav.radar (?? "zones") via le store — même contrat que la sidebar (groupe
-// « Opportunity Radar », accent ambre). Le volet « zones » fusionne l'ex-
-// branche Implantation (radar-zones) ; le volet « scoring » est le moteur
-// 5 critères + Top 50 délégations + alertes (T54-B2) ; les volets « formats »
-// et « simulations » (T54-B3a) recommandent les formats d'implantation et
-// chiffrent la rentabilité (handoff léger nav.radarSim = JSON
-// { gouvernorat, format } entre les deux volets) ; les volets « faisabilité »
-// et « franchise » (T54-B3b) closent le module : étude 4 axes + SVG +
-// checklist terrain + export PDF, et pipeline candidatures / kit / contrats.
-// MODULE 1 COMPLET : 6/6 volets réels. En tête de module : bandeau discret
-// des alertes de zone non acquittées (détection idempotente /api/radar/alerts,
-// acquittement session, toast au 1er chargement).
+// BLACK BARIL — six business views, shared navigation and fullscreen owner.
+// Territorial exploration uses the tenant reference; the existing study tools
+// keep their separate calculations and require their own methodology review.
 
+import { BandeauDemonstration } from "@/components/demonstration/bandeau-demonstration"
 import { useEffect, useRef, useState } from "react"
 import type * as React from "react"
-import { Calculator, FileSearch, Gauge, Handshake, LayoutGrid, MapPinPlus, Radar } from "lucide-react"
+import { Calculator, FileSearch, Fuel, Gauge, Handshake, LayoutGrid, MapPinPlus, Maximize, Minimize } from "lucide-react"
+import { useNomLieu } from "@/components/territoire/lieux"
 import { toast } from "sonner"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { useNetworkFullscreen } from "@/components/stations/network-fullscreen"
+import styles from './radar.module.css'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useI18n, type DictKey } from "@/lib/i18n"
 import { useAppStore } from "@/store/app-store"
@@ -30,11 +22,13 @@ import { RadarFormats } from "./radar-formats"
 import { RadarSimulations } from "./radar-simulations"
 import { RadarFaisabilite } from "./radar-faisabilite"
 import { RadarFranchise } from "./radar-franchise"
+import { RadarStation } from "./radar-station"
 import { RadarAlertsBanner, type ZoneAlertRow } from "./radar-alerts-banner"
 
-/** Les 6 volets du Radar (spec T54-A0 — n'ont pas vocation à changer). */
+/** Business views shared with the sidebar navigation. */
 const RADAR_SUBTABS: ReadonlyArray<{ id: string; icon: React.ComponentType<{ className?: string }>; labelKey: DictKey }> = [
   { id: "zones", icon: MapPinPlus, labelKey: "sb.radar.zones" },
+  { id: "station", icon: Fuel, labelKey: "sb.radar.station" },
   { id: "scoring", icon: Gauge, labelKey: "sb.radar.scoring" },
   { id: "formats", icon: LayoutGrid, labelKey: "sb.radar.formats" },
   { id: "faisabilite", icon: FileSearch, labelKey: "sb.radar.faisabilite" },
@@ -45,7 +39,9 @@ const RADAR_SUBTABS: ReadonlyArray<{ id: string; icon: React.ComponentType<{ cla
 const SUB_IDS = new Set<string>([...RADAR_SUBTABS.map(s => s.id), ...RADAR_ZONE_TOOLS])
 
 export function RadarModule({ brandSlug }: { brandSlug: string }) {
+  const fullscreen = useNetworkFullscreen()
   const { t } = useI18n()
+  const lieu = useNomLieu()
   const setNav = useAppStore(s => s.setNav)
   const raw = useAppStore(s => s.nav.radar) ?? "zones"
   // Handoff formats → simulations : JSON léger { gouvernorat, format } posé
@@ -78,7 +74,7 @@ export function RadarModule({ brandSlug }: { brandSlug: string }) {
           const actives = d.newCount > 0 ? d.newCount : unack
           if (actives > 0) {
             toast(`Radar : ${actives} alerte${actives > 1 ? "s" : ""} de zone active${actives > 1 ? "s" : ""}`, {
-              description: "Opportunités fortes, zones blanches à fort potentiel ou signaux fonciers à examiner.",
+              description: "Signaux conservés, à requalifier. La méthode de scoring est en revue.",
             })
           }
         }
@@ -106,9 +102,9 @@ export function RadarModule({ brandSlug }: { brandSlug: string }) {
       const maj = body.alert
       setAlerts(prev => (prev ? prev.map(a => (a.id === id ? { ...a, ...maj } : a)) : prev))
       if (acknowledged) {
-        toast.success("Alerte acquittée", { description: maj.message })
+        toast.success("Alerte acquittée", { description: maj.message.replaceAll(maj.gouvernorat, lieu.gouv(maj.gouvernorat)) })
       } else {
-        toast.info("Acquittement annulé", { description: `L'alerte ${maj.gouvernorat} redevient active.` })
+        toast.info("Acquittement annulé", { description: `L'alerte ${lieu.gouv(maj.gouvernorat)} redevient active.` })
       }
       return true
     } catch {
@@ -126,50 +122,21 @@ export function RadarModule({ brandSlug }: { brandSlug: string }) {
   const mainTab = (RADAR_ZONE_TOOLS as readonly string[]).includes(activeSub) ? "zones" : activeSub
 
   return (
-    <div className="min-w-0 space-y-4">
-      {/* ---- En-tête du module (dégradé subtil émeraude → ambre, motif
-              bandeau du back-office T53-T6b) ---- */}
-      <Card className="overflow-hidden border-amber-200 bg-gradient-to-br from-emerald-50/70 via-white to-amber-50/80 dark:border-amber-900/60 dark:from-emerald-950/25 dark:via-transparent dark:to-amber-950/30">
-        <CardContent className="flex flex-col gap-4 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 items-start gap-3">
-            <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700 shadow-sm dark:bg-amber-950 dark:text-amber-400"
-              aria-hidden
-            >
-              <Radar className="h-5.5 w-5.5" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <h1 className="text-lg font-bold leading-tight">{t("sb.radar.title")}</h1>
-                <Badge
-                  variant="outline"
-                  className="border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-400"
-                >
-                  Module
-                </Badge>
-              </div>
-              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                {t("sb.radar.desc")}
-              </p>
-            </div>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Badge variant="outline" className="gap-1 text-[11px]">
-              6 volets · zones blanches incluses
-            </Badge>
-            <Badge variant="secondary" className="text-[11px]">
-              Module complet · B2 + B3 actifs
-            </Badge>
-          </div>
-        </CardContent>
-      </Card>
+    <div className={`${styles.root} ${fullscreen.fullScreen ? styles.full : ''} ${fullscreen.fullScreen && mainTab === 'zones' && activeSub === 'zones' ? styles.fullMap : ''}`}>
+      <header className={styles.header}>
+        <div><h1>{t("sb.radar.title")}<span>·</span><small>Implantation de stations-service</small></h1>
+          <p>Observer le réseau, examiner les potentiels et préparer les études d’implantation.</p></div>
+        <Button variant="outline" size="sm" onClick={fullscreen.toggle}><Maximize className="size-4" />Plein écran</Button>
+      </header>
+      {fullscreen.fullScreen && <Button className={styles.exitFull} variant="ghost" size="icon" aria-label="Quitter le plein écran du Radar" onClick={fullscreen.toggle}><Minimize className="size-4" /></Button>}
 
       {/* ---- Bandeau discret des alertes de zone (T54-B2, tous volets) ---- */}
-      <RadarAlertsBanner alerts={alerts} loading={alertsLoading} onAcknowledge={acknowledge} />
+      <BandeauDemonstration jeux={['parc', 'pouvoirAchat', 'foncier', 'trafic', 'projets']} />
+      <div className={styles.alerts}><RadarAlertsBanner alerts={alerts} loading={alertsLoading} onAcknowledge={acknowledge} /></div>
 
       {/* ---- 6 sous-onglets (pilotés par nav.radar, synchronisés sidebar) ---- */}
-      <Tabs value={mainTab} onValueChange={v => setNav("radar", v)} className="space-y-4">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 p-1 sm:grid-cols-3 lg:grid-cols-6">
+      <Tabs value={mainTab} onValueChange={v => setNav("radar", v)} className={`bb-module-tabs ${styles.tabs}`}>
+        <TabsList aria-label="Volets Opportunity Radar" className="bb-module-tablist">
           {RADAR_SUBTABS.map(st => (
             <TabsTrigger
               key={st.id}
@@ -190,7 +157,7 @@ export function RadarModule({ brandSlug }: { brandSlug: string }) {
         {/* Volet 2 — Scoring d'opportunités (T54-B2) : moteur 5 critères,
             Top 50 délégations, simulation de poids locale. */}
         <TabsContent value="scoring" className="mt-0 space-y-4">
-          <RadarScoring alertCount={unackCount} />
+          <RadarScoring key={brandSlug} alertCount={unackCount} />
         </TabsContent>
         {/* Volet 3 — Formats recommandés (T54-B3a) : classement des 5 formats
             réels par gouvernorat (adéquation + justifications + comparateur). */}
@@ -202,6 +169,10 @@ export function RadarModule({ brandSlug }: { brandSlug: string }) {
         </TabsContent>
         <TabsContent value="simulations" className="mt-0 space-y-4">
           <RadarSimulations prefill={simHandoff} />
+        </TabsContent>
+        {/* Simulateur de station : moteur « fiche d'un point », lecture station (cannibalisation, pression, hubs réels). */}
+        <TabsContent value="station" className="mt-0 space-y-4">
+          <RadarStation />
         </TabsContent>
         <TabsContent value="franchise" className="mt-0 space-y-4">
           <RadarFranchise brandSlug={brandSlug} />
