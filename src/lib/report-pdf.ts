@@ -1,6 +1,5 @@
-// CarbuScope (T45-b) — socle de composition de rapports PDF côté client.
-// Réutilisé par les rapports B2B (A.8, émeraude) et les rapports Shadow Market
-// (rouge #E53935). Construit sur jsPDF + jspdf-autotable (déjà installés et
+// BLACK BARIL — socle de composition des rapports PDF. Un seul habillage, la
+// sarcelle de la marque, pour tous les modules. Construit sur jsPDF + jspdf-autotable (déjà installés et
 // utilisés par lib/demographie-io.ts — mêmes conventions d'habillage).
 //
 // Le rendu et les pieds de page sont utilisables côté serveur. finish() déclenche le téléchargement côté navigateur.
@@ -11,6 +10,7 @@
 import { jsPDF } from "jspdf"
 import autoTable from "jspdf-autotable"
 import type { UserOptions } from "jspdf-autotable"
+import { MARQUE_RGB } from "./enseigne-couleurs"
 
 // ---------------------------------------------------------------------------
 // Constantes de mise en page (A4, mm)
@@ -63,8 +63,6 @@ export type CreateReportPdfOptions = {
   subtitle?: string
   /** Mention de classification (défaut « Diffusion restreinte »). */
   classification?: string
-  /** Couleur de marque hex — défaut émeraude #059669 (PAS de bleu). */
-  brandColor?: string
   /** Lignes de métadonnées complémentaires (ex. « Enseigne : Agil »). */
   metaLines?: string[]
   /** Logo affiché à gauche du bandeau, devant « BLACK BARIL ». */
@@ -92,13 +90,6 @@ export type PdfTableDef = {
 // ---------------------------------------------------------------------------
 // Petits utilitaires couleur / texte
 // ---------------------------------------------------------------------------
-
-function hexToRgb(hex: string): [number, number, number] | null {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
-  if (!m) return null
-  const n = parseInt(m[1], 16)
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-}
 
 const mix = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] =>
   [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)]
@@ -133,8 +124,9 @@ export function pdfStamp(d = new Date()): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}h${p(d.getMinutes())}`
 }
 
-function makeTheme(brandColor: string): PdfTheme {
-  const brand = hexToRgb(brandColor) ?? hexToRgb("#059669")!
+/** Un seul habillage pour tous les PDF : la sarcelle BLACK BARIL. */
+function makeTheme(): PdfTheme {
+  const brand = MARQUE_RGB
   return {
     brand,
     head: mix(brand, BLACK, 0.32),
@@ -156,7 +148,7 @@ function dateFr(d = new Date()): string {
 }
 
 /**
- * Crée le document A4 + la page de garde (bandeau coloré, « CarbuScope »,
+ * Crée le document A4 + la page de garde (bandeau coloré, « BLACK BARIL »,
  * titre, sous-titre, métadonnées, date FR, mention de classification, filet).
  * Retourne { doc, cursor } — le contenu suit le bloc de garde sur la page 1.
  */
@@ -164,8 +156,8 @@ export function createReportPdf(opts: CreateReportPdfOptions): ReportPdf {
   const doc = new jsPDF({ orientation: opts.orientation ?? "portrait", unit: "mm", format: "a4", compress: true })
   const pageWidth = doc.internal.pageSize.getWidth()
   const contentWidth = pageWidth - 2 * MARGIN_X
-  const theme = makeTheme(opts.brandColor ?? "#059669")
-  const pdf: ReportPdf = { doc, margin: MARGIN_X, contentWidth, cursor: { y: 0 }, theme, meta: { title: opts.title, filenameBase: "carbuscope-rapport", piedDePage: opts.piedDePage, filigrane: opts.filigrane } }
+  const theme = makeTheme()
+  const pdf: ReportPdf = { doc, margin: MARGIN_X, contentWidth, cursor: { y: 0 }, theme, meta: { title: opts.title, filenameBase: "black-baril-rapport", piedDePage: opts.piedDePage, filigrane: opts.filigrane } }
 
   // --- Bandeau supérieur coloré ---
   doc.setFillColor(...theme.brand)

@@ -20,10 +20,13 @@
  * état, enseignes comparées). La distance à la station de l'enseigne la plus
  * proche, elle, est cherchée dans TOUT le réseau de l'enseigne : la plus proche
  * peut se trouver dans la délégation voisine.
+ *
+ * Une station au lieu non fiable (lieuNonFiable) ne compte dans aucune délégation : l'écran annonce leur nombre. Si c'est une
+ * station de l'enseigne de référence, sa délégation n'est pas dite « absente » : elle est mise de côté, à confirmer.
  */
 import type { StationDTO } from './types'
 import { cleDelegStation, nomDelegStation, nomGouvStation } from './territoire/station'
-import { positionExploitable, positionPrecise } from './proximite-stations'
+import { lieuNonFiable, positionExploitable, positionPrecise } from './proximite-stations'
 import { compteDansLeReseau, statutNonVerifie } from './statut-station'
 import { stationFieldKnown } from './station-source'
 
@@ -56,7 +59,15 @@ export type LigneDelegation = {
   stationAncre: StationDTO | null
 }
 
-export type AnalyseTrous = { lignes: LigneDelegation[]; totaux: Record<SituationDelegation, number>; sansDelegation: number }
+export type AnalyseTrous = {
+  lignes: LigneDelegation[]; totaux: Record<SituationDelegation, number>; sansDelegation: number
+  /** Stations filtrées écartées du calcul, position à relever. */
+  horsCalcul: number
+  /** Délégations où seule une station non fiable de l'enseigne de référence est annoncée. */
+  aConfirmer: number
+  /** Tout le réseau de référence est à relever : aucune lecture possible. */
+  ancreARelever: boolean
+}
 
 function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number): number {
   const r = Math.PI / 180, dLat = (bLat - aLat) * r, dLng = (bLng - aLng) * r
@@ -71,8 +82,10 @@ function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number): num
  */
 export function analyserTrous(filtrees: StationDTO[], ancre: string, reseauAncre: StationDTO[]): AnalyseTrous {
   const groupes = new Map<string, { gouvernorat: string; delegation: string; stations: StationDTO[] }>()
-  let sansDelegation = 0
+  const ancreARelever = reseauAncre.length > 0 && reseauAncre.every(lieuNonFiable), annoncees = new Set(reseauAncre.filter(lieuNonFiable).map(s => cleDelegStation(s)))
+  let sansDelegation = 0, horsCalcul = 0, aConfirmer = 0
   for (const s of filtrees) {
+    if (lieuNonFiable(s)) { horsCalcul++; continue }
     // Sans code ni nom utilisable (position par défaut : le nom livré est celui du chef-lieu), on ne la range nulle part.
     if (!s.delegationCode && !nomDelegStation(s).trim()) { sansDelegation++; continue }
     const cle = cleDelegStation(s)
@@ -82,9 +95,10 @@ export function analyserTrous(filtrees: StationDTO[], ancre: string, reseauAncre
   const reperes = reseauAncre.filter(s => positionPrecise(s) && compteDansLeReseau(s.status, stationFieldKnown(s, 'status')))
   const totaux: Record<SituationDelegation, number> = { ABSENTE: 0, DOMINEE: 0, SEULE: 0, EQUILIBREE: 0 }
   const lignes: LigneDelegation[] = []
-  for (const [cle, g] of groupes) {
+  if (!ancreARelever) for (const [cle, g] of groupes) {
     const propres = g.stations.filter(s => s.brandSlug === ancre), rivales = g.stations.filter(s => s.brandSlug !== ancre)
     const situation: SituationDelegation = !propres.length ? 'ABSENTE' : !rivales.length ? 'SEULE' : rivales.length >= SEUIL_DOMINATION * propres.length ? 'DOMINEE' : 'EQUILIBREE'
+    if (situation === 'ABSENTE' && annoncees.has(cle)) { aConfirmer++; continue }
     const comptes = new Map<string, { slug: string; nom: string; nombre: number }>()
     for (const s of rivales) { const k = s.brandSlug ?? '?'; const c = comptes.get(k) ?? { slug: k, nom: s.brandName, nombre: 0 }; c.nombre++; comptes.set(k, c) }
     let plusProche: LigneDelegation['plusProche'] = null, stationAncre: StationDTO | null = null
@@ -110,5 +124,5 @@ export function analyserTrous(filtrees: StationDTO[], ancre: string, reseauAncre
   }
   const ordre: Record<SituationDelegation, number> = { ABSENTE: 0, DOMINEE: 1, EQUILIBREE: 2, SEULE: 3 }
   lignes.sort((a, b) => ordre[a.situation] - ordre[b.situation] || b.concurrents - a.concurrents || a.gouvernorat.localeCompare(b.gouvernorat, 'fr') || a.delegation.localeCompare(b.delegation, 'fr'))
-  return { lignes, totaux, sansDelegation }
+  return { lignes, totaux, sansDelegation, horsCalcul, aConfirmer, ancreARelever }
 }

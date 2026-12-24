@@ -455,7 +455,6 @@ export const en: Partial<Dict> = {
   "rm.tabs.map": "Interactive map",
   "rm.tabs.stations": "My stations",
   "rm.tabs.competition": "Competition",
-  "rm.tabs.calculators": "Calculators",
   "rm.tabs.implantation": "Expansion",
   "rm.tabs.prices": "Prices & margins",
   "rm.tabs.veille": "Watch",

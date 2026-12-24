@@ -647,7 +647,7 @@ export function SaDemographie() {
                 Une ligne par gouvernorat : référence INS 2024, superficie, urbanisation et parc
                 automobile. Édition en ligne au clic — le taux complémentaire se calcule
                 automatiquement (urbain + rural = 100 %, hommes + femmes = 100 %). Ces données
-                alimentent la carte, l&apos;implantation, les rapports et les calculateurs.
+                alimentent la carte, l&apos;implantation et les rapports.
               </CardDescription>
             </CardHeader>
             <CardContent>

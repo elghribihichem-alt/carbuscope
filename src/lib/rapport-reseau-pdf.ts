@@ -44,7 +44,7 @@ export async function telechargerRapportReseau(o: OptionsRapportReseau) {
   const prox = calculerProximites(o.reseau)
   const S = o.stations, n = S.length
   const pdf = createReportPdf({
-    title: `Rapport de réseau · ${o.ancre.nom}`, subtitle: o.perimetre, brandColor: '#0f7d8c',
+    title: `Rapport de réseau · ${o.ancre.nom}`, subtitle: o.perimetre,
     logoGauche: logoBB, logoDroite: { image: logoEspace, libelle: o.ancre.nom },
     piedDePage: `Généré par BLACK BARIL pour ${o.ancre.nom} · ${o.auteur} · ${genereLe}`,
     filigrane: [`${o.ancre.nom} · Diffusion restreinte`, `${o.auteur} · ${genereLe}`],
@@ -116,7 +116,8 @@ export async function telechargerRapportReseau(o: OptionsRapportReseau) {
   const trous = analyserTrous(perimetreReseau, o.ancre.slug, o.reseau.filter(s => s.brandSlug === o.ancre.slug))
   checkPage(pdf, 60)
   sectionTitle(pdf, `Trous du réseau ${o.ancre.nom} · gouvernorats de la vue`)
-  paragraph(pdf, `${(Object.keys(SITUATIONS) as (keyof typeof SITUATIONS)[]).map(k => `${SITUATIONS[k].libelle} : ${nb(trous.totaux[k])}`).join(' · ')} délégation(s).`, { size: 9, bold: true })
+  if (trous.ancreARelever) paragraph(pdf, `Les positions de ${o.ancre.nom} sont à relever : ses trous du réseau ne peuvent pas encore être lus.`, { size: 9, bold: true })
+  else paragraph(pdf, `${(Object.keys(SITUATIONS) as (keyof typeof SITUATIONS)[]).map(k => `${SITUATIONS[k].libelle} : ${nb(trous.totaux[k])}`).join(' · ')} délégation(s).${trous.horsCalcul ? ` ${nb(trous.horsCalcul)} station(s) Staroil hors calcul, position à relever.` : ''}`, { size: 9, bold: true })
   const absentes = trous.lignes.filter(l => l.situation === 'ABSENTE').slice(0, 10)
   if (absentes.length) table(pdf, { head: ['Délégation', 'Gouvernorat', 'Concurrents', `${o.ancre.nom} la plus proche`], fontSize: 7.8, rowPageBreak: 'avoid', colStyles: { 2: { halign: 'right' } },
     body: absentes.map(l => [l.delegation, l.gouvernorat, l.concurrents, l.plusProche ? `${km(l.plusProche.distanceKm)} · ${l.plusProche.nom}` : '-']) })

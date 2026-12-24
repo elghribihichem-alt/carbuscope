@@ -22,7 +22,7 @@ Du référentiel BLACK BARIL et de vos propres modifications. La carte signale l
 ## Comment c'est calculé
 
 - **Présence** : vos stations divisées par toutes les stations recensées du gouvernorat.
-- **Trous du réseau** : mêmes règles que dans Concurrence. Les stations fermées ou en projet ne comptent pas ; une station dont l'état est inconnu est comptée comme présente.
+- **Trous du réseau** : mêmes règles que dans Concurrence. Les stations fermées ou en projet ne comptent pas ; une station dont l'état est inconnu est comptée comme présente. Les stations Staroil à relever sont hors calcul.
 
 ## Limites connues
 
@@ -32,6 +32,6 @@ Du référentiel BLACK BARIL et de vos propres modifications. La carte signale l
 
 ## Questions fréquentes
 
-**Où sont passés le trafic, les services et l'état du réseau ?** Les services sont dans Concurrence, l'état dans Mes stations. Le trafic moyen a été retiré : aucune station n'a encore de comptage.
+**Où sont passés le trafic, les services et l'état du réseau ?** Les services sont dans la fiche de chaque station, l'état dans Mes stations. Le trafic moyen a été retiré : aucune station n'a encore de comptage.
 
 **Où est l'onglet « Qualité et activité » ?** Ses compteurs sont dans Mes stations, où un clic affiche les fiches à compléter.

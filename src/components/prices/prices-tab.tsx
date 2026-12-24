@@ -5,7 +5,7 @@ import {ModuleHeader} from '@/components/shell/module-page'
 // réglementé — prix pompe et marge détaillant fixés par décret ministériel,
 // identiques pour toutes les enseignes. Cet onglet restitue l'observatoire des
 // décrets (historique, variations) et le simulateur d'impact marge qui rend
-// concrète l'entrée « marge par litre » du calculateur de rentabilité (A.6.4).
+// concrète l'entrée « marge par litre » de la simulation de rentabilité (Opportunity Radar).
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import {
@@ -485,7 +485,7 @@ function MarginSimulator({ current }: { current: FuelPriceCurrent[] }) {
             <div>
               <CardTitle className="text-base leading-tight">Simulateur d&apos;impact marge</CardTitle>
               <CardDescription className="mt-0.5 text-xs">
-                La « marge par litre » du calculateur de rentabilité (A.6.4), chiffrée pour une station
+                La « marge par litre » de la simulation de rentabilité, chiffrée pour une station
               </CardDescription>
             </div>
           </div>

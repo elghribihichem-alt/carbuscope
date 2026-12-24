@@ -17,7 +17,7 @@ Console BLACK BARIL › Réseau de stations › **Stations écartées**. L'écra
 
 ## 4. Ce que cela change
 
-Une station écartée disparaît des cartes, des listes, de la concurrence, du Radar, des statistiques, des rapports, des exports, des calculateurs et de l'application grand public, pour toutes les enseignes.
+Une station écartée disparaît des cartes, des listes, de la concurrence, du Radar, des statistiques, des rapports, des exports et de l'application grand public, pour toutes les enseignes.
 
 ## 5. Limites connues
 

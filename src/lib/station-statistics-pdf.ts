@@ -3,12 +3,13 @@ import autoTable from 'jspdf-autotable'
 import {DIMENSIONS,MEASURES,NETWORK_BRANDS,type StatisticsSnapshot} from './station-statistics'
 import {SERVICE_LABELS,STATUS_LABELS} from './types'
 import {SITUATIONS,type Situation} from './situation'
+import {MARQUE_RGB} from './enseigne-couleurs'
 
 // Built-in Helvetica supports French accents; normalize typographic characters.
 const text=(value:string)=>value.replace(/[’‘]/g,"'").replace(/[–—]/g,'-').replace(/\u202f|\u00a0/g,' ').replace(/…/g,'...')
 export function statisticsPdf(snapshot:StatisticsSnapshot,title:string,author:string,nomLieu:(code:string)=>string|null|undefined=()=>null){
  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),{result:r,definition:d}=snapshot
- const color:[number,number,number]=[18,59,83],percent=d.measure==='share'||d.measure==='coverage',densite=d.measure==='density'
+ const color=MARQUE_RGB,percent=d.measure==='share'||d.measure==='coverage',densite=d.measure==='density'
  const format=(v:number)=>v.toLocaleString('fr-FR',{maximumFractionDigits:percent||densite?1:0})+(percent?' %':'')
  const filterValue=(key:string,value:string)=>key==='scope'?({own:'Mon enseigne',all:'Toutes les enseignes',competitors:'Concurrents'}[value as 'own']):key==='district'?snapshot.districts.find(g=>g.id===value)?.name??value:key==='status'?STATUS_LABELS[value]??value:key==='service'?SERVICE_LABELS[value]??value:key==='situation'?SITUATIONS[value as Situation]?.libelle??'À établir':key==='governorate'||key==='delegation'?nomLieu(value)??value:value==='unrated'?'Non classées':value==='unassigned'?'Rattachement non renseigné':value
  const filterText=Object.entries(d.filters).filter(([key,value])=>key==='scope'||value!==''&&value!=='all').map(([key,value])=>`${({scope:'Réseau',status:'État',search:'Recherche',district:'District',governorate:'Gouvernorat',delegation:'Délégation',category:'Classe',service:'Service',road:'Axe',situation:'Situation'} as Record<string,string>)[key]} : ${filterValue(key,value)}`).join(' / ')
@@ -24,7 +25,7 @@ export function statisticsPdf(snapshot:StatisticsSnapshot,title:string,author:st
  for(let i=0;i<top.length;i++){
   const g=top[i],rowY=chartY+i*5.3
   doc.setFontSize(7);doc.text(text(g.label.length>37?g.label.slice(0,34)+'...':g.label),12,rowY+3)
-  doc.setFillColor(8,126,139);doc.rect(83,rowY,g.value/max*165,3.6,'F');doc.text(text(format(g.value)),252,rowY+3)
+  doc.setFillColor(...color);doc.rect(83,rowY,g.value/max*165,3.6,'F');doc.text(text(format(g.value)),252,rowY+3)
  }
  let tableY=chartY+top.length*5.3+8
  doc.setFontSize(8);doc.text(text(`Graphique : ${top.length} premiers groupes sur ${r.groups.length}. Tableau complet ci-dessous. ${r.overlapping?'Groupes non exclusifs : une station peut figurer plusieurs fois.':''}`),12,tableY,{maxWidth:270});tableY+=10

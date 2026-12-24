@@ -19,6 +19,12 @@
  * vérités différentes.
  */
 
+/** Marque BLACK BARIL (jeton --bb-brand) : habillage de tous les PDF et couleur de « mon réseau » face aux autres. */
+export const MARQUE = '#0f7d8c'
+export const MARQUE_RGB: [number, number, number] = [15, 125, 140]
+/** « Les autres enseignes » réunies en une seule série. */
+export const AUTRES_ENSEIGNES = '#a55330'
+
 export const COULEURS_ENSEIGNE: Record<string, string> = {
   agil: '#4b3bd4',
   shell: '#8a5a08',
@@ -31,8 +37,8 @@ export const COULEURS_ENSEIGNE: Record<string, string> = {
 }
 
 /**
- * Le cyan #0f7d8c est RÉSERVÉ À L'INTERFACE : bouton d'action principale,
- * liens, focus, sélection. Aucune enseigne ne le porte, sinon une barre Shell
+ * La sarcelle #0f7d8c est RÉSERVÉE À L'INTERFACE : bouton d'action principale,
+ * liens, focus, sélection, et « mon réseau » quand on l'oppose à tous les autres. Aucune enseigne ne le porte, sinon une barre Shell
  * aurait la couleur du bouton posé juste au-dessus d'elle. Les cinq teintes
  * ci-dessus s'en écartent toutes.
  */

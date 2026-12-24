@@ -24,11 +24,10 @@ async function handleGET(req: NextRequest, { params }: { params: Promise<{ id: s
   if (ctx.role !== "SA" && sim.brandSlug !== ctx.brandSlug) return json404()
   if (!sim.results) return json403("Aucun résultat — lancez d'abord la simulation (étape 3).")
 
-  const brand = await db.brand.findUnique({ where: { slug: sim.brandSlug }, select: { name: true, color: true } })
+  const brand = await db.brand.findUnique({ where: { slug: sim.brandSlug }, select: { name: true } })
   const pdf = buildSimulationPdf(serializeSimulation(sim), {
     watermark: req.nextUrl.searchParams.get("watermark") === "1",
     brandName: brand?.name ?? sim.brandSlug,
-    brandColor: brand?.color,
   })
 
   return new NextResponse(new Uint8Array(pdf), {

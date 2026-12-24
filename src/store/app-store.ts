@@ -23,7 +23,6 @@ export type Tab =
   | "stations"
   | "competition"
   | "traffic"
-  | "calculators"
   | "implantation"
   | "prices"
   | "veille"
@@ -50,7 +49,6 @@ export const TAB_ACCESS: Record<Tab, Role[]> = {
   stations: ["ADMIN", "NETWORK", "COMMERCIAL", "EXPANSION", "VIEWER", "DG"],
   competition: ["ADMIN", "COMMERCIAL", "DG"],
   traffic: ["ADMIN", "NETWORK", "COMMERCIAL", "EXPANSION", "VIEWER", "DG"],
-  calculators: ["ADMIN", "EXPANSION", "DG"],
   implantation: ["ADMIN", "EXPANSION", "COMMERCIAL", "DG"],
   prices: ["ADMIN", "NETWORK", "COMMERCIAL", "EXPANSION", "VIEWER", "DG"],
   veille: ["ADMIN", "NETWORK", "COMMERCIAL", "EXPANSION", "VIEWER", "DG"],

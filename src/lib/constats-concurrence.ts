@@ -3,15 +3,13 @@
  *
  * Chaque constat part d'un chiffre du périmètre filtré et dit ce qu'il
  * signifie pour l'enseigne de référence. Aucun seuil commercial n'est inventé :
- * on compare des nombres de stations, des distances et des taux de services
- * documentés. Quand la donnée ne permet pas de conclure, le constat le dit.
+ * on compare des nombres de stations et des distances. Quand la donnée ne permet pas de conclure, le constat le dit.
  */
 import type { CompetitionResult } from './competition'
 import type { AnalyseTrous } from './trous-reseau'
-import { SERVICE_LABELS } from './types'
 
 export type TonConstat = 'alerte' | 'atout' | 'info'
-export type Constat = { ton: TonConstat; titre: string; texte: string; vue?: 'trous' | 'nearby' | 'services' | 'method' }
+export type Constat = { ton: TonConstat; titre: string; texte: string; vue?: 'trous' | 'nearby' }
 
 const nombre = (v: number, d = 0) => v.toLocaleString('fr-FR', { maximumFractionDigits: d })
 const distance = (km: number) => km < 1 ? `${nombre(Math.round(km * 100) * 10)} m` : `${nombre(km, 1)} km`
@@ -68,18 +66,9 @@ export function genererConstats(a: CompetitionResult, trous: AnalyseTrous, ancre
     constats.push({ ton: 'info', titre: 'Écarts territoriaux', texte: `Part la plus faible : ${faible.name}, ${nombre(part(faible) * 100)} % (${faible.mine} sur ${faible.mine + faible.rivals}). Part la plus forte : ${fort.name}, ${nombre(part(fort) * 100)} % (${fort.mine} sur ${fort.mine + fort.rivals}). Gouvernorats d’au moins 10 stations.` })
   }
 
-  // 5. Services : le plus grand retard documenté
-  const comparables = a.services.filter(s => s.gap !== null && s.mine.known >= 10 && s.rivals.known >= 10)
-  const retard = [...comparables].sort((x, y) => x.gap! - y.gap!)[0], avance = [...comparables].sort((x, y) => y.gap! - x.gap!)[0]
-  if (retard && retard.gap! <= -10) constats.push({ ton: 'alerte', titre: `Retard de services : ${SERVICE_LABELS[retard.slug] ?? retard.slug}`, vue: 'services',
-    texte: `${nombre(retard.mine.pct!)} % des stations ${ancreNom} documentées l’offrent, contre ${nombre(retard.rivals.pct!)} % chez les concurrents (${nombre(-retard.gap!)} points d’écart).` })
-  if (avance && avance.gap! >= 10) constats.push({ ton: 'atout', titre: `Avance de services : ${SERVICE_LABELS[avance.slug] ?? avance.slug}`, vue: 'services',
-    texte: `${nombre(avance.mine.pct!)} % chez ${ancreNom} contre ${nombre(avance.rivals.pct!)} % chez les concurrents.` })
-  if (!comparables.length) constats.push({ ton: 'info', titre: 'Services insuffisamment documentés', vue: 'services', texte: 'Moins de 10 stations documentées par service de part et d’autre : aucun écart n’est affirmé.' })
-
-  // 6. Qualité des données
+  // 5. Qualité des données
   const sansEtat = a.brands.filter(b => (b.slug === ancre || retenues.includes(b.slug)) && b.count && b.count - b.statusKnown > b.count / 2)
-  if (sansEtat.length) constats.push({ ton: 'info', titre: 'États à établir', vue: 'method',
+  if (sansEtat.length) constats.push({ ton: 'info', titre: 'États à établir',
     texte: `${sansEtat.map(b => `${b.name} (${nombre(b.count - b.statusKnown)} sur ${nombre(b.count)})`).join(', ')} : plus de la moitié des états ne sont pas établis. Toute comparaison de stations « actives » serait biaisée ; les calculs les comptent comme présentes.` })
   return constats
 }

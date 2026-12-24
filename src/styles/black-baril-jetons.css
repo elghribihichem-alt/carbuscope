@@ -109,7 +109,7 @@
 
   --c-tip-bg: #14181f;
   --c-tip-text: #f4f2ed;
-  --c-landing-glow-1: rgba(75, 59, 212, 0.1);
+  --c-landing-glow-1: rgba(15, 125, 140, 0.1);
   --c-landing-glow-2: rgba(15, 125, 140, 0.08);
 
   --chart-1: #4b3bd4;
@@ -125,7 +125,7 @@
   --chart-axisline: #c2bcae;
   --chart-tooltip-bg: #ffffff;
   --chart-tooltip-border: #c6c0b3;
-  --chart-cursor: rgba(75, 59, 212, 0.07);
+  --chart-cursor: rgba(15, 125, 140, 0.07);
 
   --sidebar: #ffffff;
   --sidebar-foreground: #14181f;
@@ -148,7 +148,7 @@
   --secondary-foreground: #14181f;
   --muted: #efece5;
   --muted-foreground: #545d68;
-  --accent: #e6e3f6;
+  --accent: #ddeff1;
   --accent-foreground: #14181f;
   --destructive: #b3261e;
   --border: #d5d0c5;

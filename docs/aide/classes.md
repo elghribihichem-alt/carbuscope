@@ -30,7 +30,7 @@ Donner à chaque station une classe selon ce qu'elle vaut pour **votre** enseign
 | Critère | Poids de départ | Note sur 100 |
 |---|---|---|
 | Situation | 40 | Autoroute 100, Porte de ville 85, Centre-ville 75, Grande route 60, Quartier 45, Village 25 |
-| Concurrence proche | 25 | Selon le nombre de concurrents à moins de 2 km : 0 donne 100, 1 donne 80, 2 donne 60, 3 donne 40, 4 donne 20, 5 et plus donnent 0 |
+| Concurrence proche | 25 | Selon le nombre de concurrents à moins de 2 km : 0 donne 100, 1 donne 90, 2 donne 80, 3 donne 70, 4 donne 60, 5 et plus donnent 50 |
 | Services | 20 | Part des 6 familles relevées : boutique, restauration, lavage, entretien, gaz et recharge, cartes et paiement |
 | Population de la délégation | 15 | 100 à partir de 60 000 habitants, en proportion en dessous |
 
@@ -40,7 +40,7 @@ A à partir de 80, B à partir de 65, C à partir de 50, D en dessous.
 - Si moins de la moitié des poids est mesurable, la station reste « Non classée ».
 - La classe est **provisoire** quand une mesure manque ou que la situation n'est pas confirmée.
 
-**La concurrence se lit de deux façons.** Un voisin peut prendre des clients, ou prouver que l'axe travaille. La grille de départ choisit la première lecture ; pour la seconde, donnez plus de points quand il y a plus de concurrents.
+**La concurrence se lit de deux façons.** Un voisin peut prendre des clients, ou prouver que l'axe travaille. La grille de départ choisit une baisse douce ; pour la seconde lecture, donnez plus de points quand il y a plus de concurrents.
 
 ## Limites connues
 

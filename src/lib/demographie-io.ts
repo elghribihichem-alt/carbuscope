@@ -7,6 +7,7 @@
 // formats de restitution. Toutes les valeurs numériques acceptent la saisie
 // FR (« 1 056 247 », « 88,8 », « 88 % »).
 
+import { MARQUE, MARQUE_RGB } from "@/lib/enseigne-couleurs"
 import { VEHICLE_CATEGORIES } from "@/lib/saas"
 
 // ---- Types publics ----
@@ -188,12 +189,12 @@ export async function exportDemographie(options: {
       const doc = new jsPDF({ orientation: columns.length > 6 ? "landscape" : "portrait", unit: "mm", format: "a4" })
       doc.setFont("helvetica", "bold")
       doc.setFontSize(14)
-      doc.setTextColor(6, 78, 59)
+      doc.setTextColor(...MARQUE_RGB)
       doc.text(title, 14, 16)
       doc.setFont("helvetica", "normal")
       doc.setFontSize(9)
       doc.setTextColor(100, 116, 139)
-      doc.text(`CarbuScope — Super Administration · module Démographie · source INS 2024 · ${rows.length} ligne(s)`, 14, 22)
+      doc.text(`BLACK BARIL · Super Administration · module Démographie · source INS 2024 · ${rows.length} ligne(s)`, 14, 22)
       doc.text(`Généré le ${new Date().toLocaleString("fr-FR")}`, 14, 26.5)
       autoTable(doc, {
         startY: 31,
@@ -203,7 +204,7 @@ export async function exportDemographie(options: {
           return v === null ? "—" : typeof v === "number" ? cellValue(v, c.type, "display") : v
         })),
         styles: { fontSize: 7.5, cellPadding: 1.6, lineColor: [226, 232, 240], lineWidth: 0.15 },
-        headStyles: { fillColor: [4, 120, 87], textColor: 255, fontStyle: "bold", fontSize: 7.5 },
+        headStyles: { fillColor: MARQUE_RGB, textColor: 255, fontStyle: "bold", fontSize: 7.5 },
         alternateRowStyles: { fillColor: [246, 247, 245] },
         margin: { left: 10, right: 10, top: 31 },
         didDrawPage: () => {
@@ -211,7 +212,7 @@ export async function exportDemographie(options: {
           doc.setFontSize(7.5)
           doc.setTextColor(148, 163, 184)
           doc.text(
-            `CarbuScope — module Démographie (page ${page})`,
+            `BLACK BARIL · module Démographie (page ${page})`,
             14, doc.internal.pageSize.getHeight() - 6,
           )
         },
@@ -221,7 +222,7 @@ export async function exportDemographie(options: {
     }
 
     case "word": {
-      const th = columns.map(c => `<th style="background:#047857;color:#fff;padding:6px 8px;font-size:11px;text-align:${c.type === "text" ? "left" : "right"}">${c.label}</th>`).join("")
+      const th = columns.map(c => `<th style="background:${MARQUE};color:#fff;padding:6px 8px;font-size:11px;text-align:${c.type === "text" ? "left" : "right"}">${c.label}</th>`).join("")
       const tr = rows.map(r => `<tr>${columns.map(c => {
         const v = r[c.key] ?? null
         const txt = v === null ? "—" : typeof v === "number" ? cellValue(v, c.type, "display") : v
@@ -230,7 +231,7 @@ export async function exportDemographie(options: {
       const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head><meta charset="utf-8"><title>${title}</title></head>
 <body style="font-family:Calibri,Arial,sans-serif">
-<h2 style="color:#065f46;margin:0 0 2pt">${title}</h2>
+<h2 style="color:${MARQUE};margin:0 0 2pt">${title}</h2>
 <p style="color:#64748b;font-size:9pt;margin:0 0 10pt">${meta}</p>
 <table style="border-collapse:collapse;border:1px solid #cbd5e1"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table>
 </body></html>`

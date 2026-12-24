@@ -231,15 +231,6 @@ export type ContributionDTO = {
   createdAt: string
 }
 
-export type SavedCalculationDTO = {
-  id: string
-  type: string
-  label: string
-  params: Record<string, unknown>
-  result: Record<string, unknown>
-  createdAt: string
-}
-
 export type PortalStats = {
   published: number
   completenessPct: number

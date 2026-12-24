@@ -47,6 +47,13 @@ export function positionExploitable(s: Situee): boolean {
 export function positionApprochee(s: Pick<StationDTO, 'territoryCheck'>): boolean {
   return (s.territoryCheck ?? '').startsWith('POSITION_')
 }
+/**
+ * Enseignes dont le fichier livré associe les noms à d'autres positions (Staroil, décision du 24/12/2026). Avant le relevé, leur
+ * délégation et leur axe ne sont pas plus sûrs que leur point : elles sortent aussi des trous du réseau et de la lecture par axe.
+ * Elles restent dans les effectifs et sur les cartes ; le relevé (CONFIRMEE_TERRAIN) les réintègre sans rien changer ici.
+ */
+const ENSEIGNES_A_RELEVER = ['staroil']
+export const lieuNonFiable = (s: Pick<StationDTO, 'territoryCheck' | 'brandSlug'>): boolean => positionApprochee(s) && ENSEIGNES_A_RELEVER.includes(s.brandSlug ?? '')
 /** Mention à ajouter au nom d'une station sur une carte ou dans une liste. */
 export const mentionPosition = (s: Pick<StationDTO, 'territoryCheck'>) => positionApprochee(s) ? ' · position à relever' : ''
 /** Position utilisable pour mesurer une distance : exploitable ET relevée (pas approchée). */

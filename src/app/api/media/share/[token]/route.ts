@@ -29,11 +29,10 @@ async function handleGET(req: NextRequest, { params }: { params: Promise<{ token
     return NextResponse.json({ simulation: serializeSimulation(sim) })
   }
 
-  const brand = await db.brand.findUnique({ where: { slug: sim.brandSlug }, select: { name: true, color: true } })
+  const brand = await db.brand.findUnique({ where: { slug: sim.brandSlug }, select: { name: true } })
   const pdf = buildSimulationPdf(serializeSimulation(sim), {
     watermark: true,
     brandName: brand?.name ?? sim.brandSlug,
-    brandColor: brand?.color,
     shareInfo: `Lecture seule · valable jusqu'au ${link.expiresAt.toLocaleDateString("fr-FR")}`,
   })
   return new NextResponse(new Uint8Array(pdf), {

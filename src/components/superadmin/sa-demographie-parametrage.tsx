@@ -324,7 +324,7 @@ export function SaDemographieParametrage({ access, actor, onChanged }: {
           Un accès accordé fait apparaître l&apos;onglet « Démographie » dans l&apos;Observatoire B2B du compte
           concerné (immédiatement après changement de profil ou rechargement). L&apos;édition en ligne suit le
           même référentiel que la Super Administration — mêmes validations françaises et journal d&apos;audit.
-          Le socle démographique alimente par ailleurs carte, implantation, rapports et calculateurs.
+          Le socle démographique alimente par ailleurs carte, implantation et rapports.
         </AlertDescription>
       </Alert>
     </div>

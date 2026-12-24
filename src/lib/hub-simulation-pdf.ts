@@ -1,6 +1,7 @@
 'use client'
 
 import { createReportPdf, finish, paragraph, sectionTitle, table, type ReportPdf } from './report-pdf'
+import { AUTRES_ENSEIGNES, MARQUE } from './enseigne-couleurs'
 import {
   HUB_SIM_LEVELS, HUB_SIM_LIMIT, HUB_SIM_METHOD, hubDistanceLabel, hubPointColor, hubRadiusLabel, hubSimulationReason,
   type HubCoordinates, type HubSimulationResult,
@@ -8,8 +9,6 @@ import {
 
 const count = new Intl.NumberFormat('fr-FR')
 const stamp = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Africa/Tunis', dateStyle: 'short', timeStyle: 'short' })
-const ownColor = [0, 107, 89] as const
-const rivalColor = [169, 74, 35] as const
 
 function drawMap(pdf: ReportPdf, result: HubSimulationResult) {
   const { doc } = pdf
@@ -30,8 +29,8 @@ function drawMap(pdf: ReportPdf, result: HubSimulationResult) {
     const point = metres(position)
     return { x: left + width / 2 + (point.x - (minX + maxX) / 2) * scale, y: top + height / 2 + (point.y - (minY + maxY) / 2) * scale }
   }
-  doc.setFillColor(248, 250, 247)
-  doc.setDrawColor(221, 228, 222)
+  doc.setFillColor(250, 248, 244)
+  doc.setDrawColor(213, 208, 197)
   doc.rect(left, top, width, height, 'FD')
   doc.setLineWidth(0.55)
   points.forEach((point, index) => {
@@ -44,12 +43,12 @@ function drawMap(pdf: ReportPdf, result: HubSimulationResult) {
     const centre = project(point)
     for (const link of point.links) {
       const marker = project(link)
-      const color = link.own ? ownColor : rivalColor
-      doc.setDrawColor(color[0], color[1], color[2])
+      const color = link.own ? MARQUE : AUTRES_ENSEIGNES
+      doc.setDrawColor(color)
       doc.setLineWidth(link.own ? 0.45 : 0.24)
       doc.setLineDashPattern(link.own ? [] : [1.1, 0.7], 0)
       doc.line(centre.x, centre.y, marker.x, marker.y)
-      doc.setFillColor(color[0], color[1], color[2])
+      doc.setFillColor(color)
       doc.circle(marker.x, marker.y, 0.8, 'F')
     }
   }
@@ -71,7 +70,7 @@ function drawMap(pdf: ReportPdf, result: HubSimulationResult) {
   doc.line(left + 5, top + 8.2, left + 6, top + 7)
   doc.line(left + 7, top + 8.2, left + 6, top + 7)
   pdf.cursor.y = top + height + 5
-  paragraph(pdf, 'Vert continu : réseau de l’enseigne. Terre cuite en pointillé : stations rivales. Chaque cercle reprend la couleur du point numéroté.', { size: 7.5, muted: true })
+  paragraph(pdf, 'Bleu-vert continu : réseau de l’enseigne. Terre cuite en pointillé : stations rivales. Chaque cercle reprend la couleur du point numéroté.', { size: 7.5, muted: true })
 }
 
 export function downloadHubSimulationPdf(result: HubSimulationResult) {

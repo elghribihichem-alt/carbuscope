@@ -24,7 +24,7 @@ const LEGACY_ESPACES: Record<string, string> = {
   agents: "agents",
 }
 const VALID_TABS: string[] = [
-  "dashboard", "map", "stations", "competition", "traffic", "calculators",
+  "dashboard", "map", "stations", "competition", "traffic",
   "implantation", "prices", "veille", "reports", "demographie", "settings",
 ]
 

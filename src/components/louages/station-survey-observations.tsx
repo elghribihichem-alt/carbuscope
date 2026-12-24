@@ -11,7 +11,7 @@ export function StationSurveyObservations({stationId,canRead,onLoaded}:{stationI
  useEffect(()=>{
   if(!canRead)return
   const controller=new AbortController()
-  fetch('/api/calculations/louages/observations?stationId='+encodeURIComponent(stationId)+(cursor?'&cursor='+encodeURIComponent(cursor):''),{signal:controller.signal,cache:'no-store'}).then(async response=>{
+  fetch('/api/louages/observations?stationId='+encodeURIComponent(stationId)+(cursor?'&cursor='+encodeURIComponent(cursor):''),{signal:controller.signal,cache:'no-store'}).then(async response=>{
    const body=await response.json();if(!response.ok)throw Error(body.error??'Observations indisponibles.');return body as SurveyPage
   }).then(page=>{if(controller.signal.aborted)return;setPages(old=>({...old,[cursor??'first']:page}));setError('');setBusy(false)}).catch(cause=>{if(!controller.signal.aborted){setError(cause instanceof Error?cause.message:'Observations indisponibles.');setBusy(false)}})
   return()=>controller.abort()

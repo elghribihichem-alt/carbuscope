@@ -8,7 +8,7 @@ import { Printer } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
 import { FileText } from 'lucide-react'
 import { RapportAxesDialog } from './rapport-axes-dialog'
-import { positionApprochee, positionPrecise } from '@/lib/proximite-stations'
+import { lieuNonFiable, positionApprochee, positionPrecise } from '@/lib/proximite-stations'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { BrandLogo } from '@/components/shell/brand-logo'
 import { analyserAxes, FAMILLES_AXE, type FamilleAxe } from '@/lib/concurrence-axes'
@@ -26,7 +26,7 @@ const n = (v: number | null, d = 0) => v === null ? '—' : v.toLocaleString('fr
 const RELATION = { ON_AXIS: 'Sur l’axe', ACCESS: 'Accès depuis l’axe', NEARBY: 'À proximité' } as const
 const PAGE = 20
 
-export function ConcurrenceParAxe({ stations, ancre, enseignes, nomEnseigne, onDossier, onCarte, peutExporter = false }: {
+export function ConcurrenceParAxe({ stations: filtrees, ancre, enseignes, nomEnseigne, onDossier, onCarte, peutExporter = false }: {
   stations: StationDTO[]; ancre: string; enseignes: string[]; nomEnseigne: (slug: string) => string
   onDossier: (id: string) => void; onCarte: (code: string) => void; peutExporter?: boolean
 }) {
@@ -35,6 +35,8 @@ export function ConcurrenceParAxe({ stations, ancre, enseignes, nomEnseigne, onD
   const [situation, setSituation] = useState<SituationAxe | 'all'>('all')
   const [recherche, setRecherche] = useState(''), [page, setPage] = useState(0), [ouvert, setOuvert] = useState<string | null>(null), [filtreEnseigne, setFiltreEnseigne] = useState<string | null>(null), [carte, setCarte] = useState<string | null>(null), [impression, setImpression] = useState(false)
   const session = useAppStore(st => st.session)
+  // Lieu non fiable : l'axe livré ne l'est pas non plus. Ces stations restent sur la carte générale.
+  const stations = useMemo(() => filtrees.filter(s => !lieuNonFiable(s)), [filtrees]), horsCalcul = filtrees.length - stations.length
   const lignes = useMemo(() => analyserAxes(stations, ancre), [stations, ancre])
   const ouvrirFiltre = (code: string, slug: string) => { setOuvert(code); setFiltreEnseigne(slug) }
   const colonnes = useMemo(() => [ancre, ...enseignes.filter(e => e !== ancre)], [ancre, enseignes])
@@ -54,7 +56,7 @@ export function ConcurrenceParAxe({ stations, ancre, enseignes, nomEnseigne, onD
         {peutExporter && <Button variant="outline" size="sm" onClick={() => setRapport(true)} disabled={!avecStations.length}><FileText aria-hidden />Rapport PDF</Button>}
       </div>
     </div>
-    <p className={styles.help}>Stations posées sur chaque axe (« sur l’axe » et « accès depuis l’axe »), par enseigne. Les stations seulement à proximité (≤ 300 m) sont comptées à part. Les filtres ci-dessus s’appliquent.</p>
+    <p className={styles.help}>Stations posées sur chaque axe (« sur l’axe » et « accès depuis l’axe »), par enseigne. Les stations seulement à proximité (≤ 300 m) sont comptées à part. Les filtres ci-dessus s’appliquent.{horsCalcul > 0 ? ` ${n(horsCalcul)} station(s) Staroil à relever sont hors calcul.` : ''}</p>
     <div className={`${styles.situations} ${styles.situationsAxe}`} role="group" aria-label="Filtrer par situation">
       <button type="button" data-situation="TOUTES" aria-pressed={situation === 'all'} onClick={() => { setSituation('all'); setPage(0) }}><strong>{n(Object.values(totaux).reduce((a, b) => a + b, 0))}</strong><span>Tous les axes</span><small>Revenir à la liste complète</small></button>
       {(Object.keys(SITUATIONS) as SituationAxe[]).map(key => <button key={key} type="button" data-situation={key} aria-pressed={situation === key} onClick={() => { setSituation(situation === key ? 'all' : key); setPage(0) }}><strong>{n(totaux[key])}</strong><span>{SITUATIONS[key].libelle}</span><small>{SITUATIONS[key].aide}</small></button>)}
@@ -112,7 +114,7 @@ export function ConcurrenceParAxe({ stations, ancre, enseignes, nomEnseigne, onD
     <div className={styles.pagination}><span>{n(visibles.length)} axe{visibles.length > 1 ? 's' : ''} · page {p + 1} / {pages}</span><Button variant="outline" size="sm" disabled={p === 0} onClick={() => setPage(p - 1)} aria-label="Page précédente"><ChevronLeft /></Button><Button variant="outline" size="sm" disabled={p + 1 >= pages} onClick={() => setPage(p + 1)} aria-label="Page suivante"><ChevronRight /></Button></div>
     {peutExporter && <RapportAxesDialog ouvert={rapport} onOuvert={setRapport} visibles={visibles} stations={stations} ancre={ancre} enseignes={colonnes} nomEnseigne={nomEnseigne} auteur={session?.name}
       perimetre={[famille === 'all' ? 'toutes classes d’axe' : FAMILLES_AXE[famille].toLowerCase(), situation === 'all' ? null : `situation « ${SITUATIONS[situation].libelle.toLowerCase()} »`, q ? `recherche « ${recherche.trim()} »` : null, `${stations.length} stations filtrées`].filter(Boolean).join(' · ')}
-      horsAxe={{ approximatives: stations.filter(s => positionApprochee(s)).length, sansAxe }} />}
+      horsAxe={{ approximatives: filtrees.filter(positionApprochee).length, sansAxe }} />}
     <Sheet open={carte !== null} onOpenChange={o => { if (!o) setCarte(null) }}>
       <SheetContent side="right" className="bb-axe-tiroir">
         {carte && (() => { const l = lignes.find(x => x.code === carte); const pts = (l?.stations ?? []).map(x => x.station).filter(positionPrecise); return <>

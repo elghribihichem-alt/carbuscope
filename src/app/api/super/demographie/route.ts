@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic"
 //        masse — gouvernorats, délégations et cités). Les imports retournent un
 //        compte-rendu détaillé { updated, created, warnings, errors, skipped }.
 // Transversal : le socle GovernoratStat alimente déjà carte, implantation,
-// rapports, calculateurs et back-office — les PATCH ne touchent que les
+// rapports et back-office — les PATCH ne touchent que les
 // colonnes visées, validations FR champ par champ.
 
 /**

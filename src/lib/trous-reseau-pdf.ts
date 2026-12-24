@@ -42,7 +42,6 @@ export type Rgb = [number, number, number]
 export type Anneau = [number, number][]
 export type Forme = { cle: string; gouvernorat: string; nom: string; polygones: Anneau[][] }
 
-const MARQUE = '#0f7d8c'
 const COULEUR_SITUATION: Record<SituationDelegation, string> = { ABSENTE: '#a62044', DOMINEE: '#9a6408', EQUILIBREE: '#6b7480', SEULE: '#0f4e34' }
 const nombre = new Intl.NumberFormat('fr-FR')
 const date = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Africa/Tunis', dateStyle: 'long', timeStyle: 'short' })
@@ -291,7 +290,6 @@ export async function telechargerRapportTrous(o: OptionsRapportTrous) {
     filigrane: [`${ancreNom} · Diffusion restreinte`, `${o.auteur} · ${genereLe}`],
     title: `Trous du réseau · ${ancreNom}`,
     subtitle: o.perimetre,
-    brandColor: MARQUE,
     metaLines: [
       `Rapport ${mode === 'detaille' ? 'détaillé' : 'léger'} · enseignes comparées : ${o.enseignesComparees.join(', ') || 'aucune'}`,
       `Données chargées le ${date.format(new Date(o.chargeLe))} · référence ${o.version.slice(0, 12)}`,
@@ -363,7 +361,7 @@ export async function telechargerRapportTrous(o: OptionsRapportTrous) {
   sectionTitle(pdf, 'Méthode et limites')
   paragraph(pdf, `Une délégation est « absente » quand au moins une station d’une enseigne comparée y est recensée et aucune de ${ancreNom} ; « dominée » quand ${ancreNom} est présente mais que les concurrents comptent au moins ${SEUIL_DOMINATION} fois plus de stations ; « seule » quand aucun concurrent retenu n’y figure ; « équilibrée » dans les autres cas.`, { size: 8.5 })
   paragraph(pdf, 'Les nombres sont des nombres de stations, jamais des volumes de vente. Les stations dont l’état n’est pas établi sont comptées comme présentes et signalées. La distance à la station de l’enseigne la plus proche est mesurée à vol d’oiseau depuis le centre des stations concurrentes de la délégation, dans tout le réseau de l’enseigne.', { size: 8.5 })
-  paragraph(pdf, `Une délégation sans aucune station n’apparaît pas dans ce rapport : elle relève des Zones blanches d’Opportunity Radar.${analyse.sansDelegation ? ` ${analyse.sansDelegation} station(s) sans délégation renseignée ne sont pas classées.` : ''} Les délégations sont rapprochées du référentiel administratif par leur nom ; une variante d’écriture peut empêcher ce rapprochement.`, { size: 8.5 })
+  paragraph(pdf, `Une délégation sans aucune station n’apparaît pas dans ce rapport : elle relève des Zones blanches d’Opportunity Radar.${analyse.sansDelegation ? ` ${analyse.sansDelegation} station(s) sans délégation renseignée ne sont pas classées.` : ''}${analyse.horsCalcul ? ` ${analyse.horsCalcul} station(s) Staroil sont hors calcul : leur position est à relever.` : ''} Les délégations sont rapprochées du référentiel administratif par leur nom ; une variante d’écriture peut empêcher ce rapprochement.`, { size: 8.5 })
   paragraph(pdf, `Périmètre : ${o.perimetre}. Référence des données : ${o.version}.`, { size: 7.5, muted: true })
 
   return finish(pdf, `black-baril-trous-reseau-${ancreSlug}-${new Date().toISOString().slice(0, 10)}-${mode}.pdf`)

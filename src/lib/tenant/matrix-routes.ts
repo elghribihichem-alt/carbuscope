@@ -5,7 +5,6 @@ export function matrixRoutePolicy(path:string,method:string):RoutePolicy{
  if(path==='/api/intelligence/comparison-export')return {module:'reviews',action:'export'}
  if(path==='/api/intelligence/field-export')return {module:'watch',action:'export'}
  if(path==='/api/intelligence/export')return {module:'reviews',action:'export'}
- if(['/api/calculations/scenarios','/api/calculations/references','/api/calculations/sensitivity','/api/calculations/compare'].includes(path)&&method==='POST')return {module:'calculations',action:'read'}
  const parts=path.split('/').filter(Boolean),root=parts[1]??''
  if(path==='/api/intelligence/workspace'||path.startsWith('/api/intelligence/cases'))return {module:null,action:'read',anyOf:['reviews','watch']}
  if(/^\/api\/reviews\/[^/]+\/reply$/.test(path)&&method==='POST')return {module:'reviews',action:'read'}
@@ -23,7 +22,7 @@ export function matrixRoutePolicy(path:string,method:string):RoutePolicy{
  if(path==='/api/radar/fiche-point'&&method==='POST')return {module:'radar',action:'read'}
  if(path==='/api/shadow/v2/publications'&&method==='POST')return {module:'shadow',action:'manage'}
  if(root==='shadow'&&parts[2]!=='v2')return {module:'shadow',action,retired:true}
- if(method==='GET'&&['/api/geography/boundaries','/api/geography/locate','/api/geography/population','/api/geography/lieux','/api/demonstration'].includes(path))return {module:null,action,anyOf:['dashboard','stations','competition','shadow','radar','hubs','missions','media','demography','calculations','reviews','watch']}
+ if(method==='GET'&&['/api/geography/boundaries','/api/geography/locate','/api/geography/population','/api/geography/lieux','/api/demonstration'].includes(path))return {module:null,action,anyOf:['dashboard','stations','competition','shadow','radar','hubs','missions','media','demography','reviews','watch']}
  if(root==='auth'||path==='/api'||/^\/api\/media\/share\/[^/]+$/.test(path))return {module:null,action,public:true}
  if(/^\/api\/shadow\/v2\/observations\/[^/]+\/actions$/.test(path)&&method==='POST')return {module:'shadow',action:'read'}
  if(/^\/api\/missions\/v2\/agent\/visits\/[^/]+\/presence$/.test(path)&&method==='POST')return {module:'missions',action:'read'}
@@ -52,7 +51,7 @@ export function matrixRoutePolicy(path:string,method:string):RoutePolicy{
  if(path==='/api/tenant/road-references')return {module:method==='GET'?'stations':'settings',action:method==='GET'?'read':'manage'}
  if(path.startsWith('/api/tenant/matrix'))return {module:'matrix',action:method==='GET'?'read':'manage'}
  if(path.startsWith('/api/tenant/catalog/'))return {module:parts[3]==='STATION'?'stations':'media',action:'update'}
- const roots:Record<string,MatrixModule>={stations:'stations',brands:'stations',services:'stations',governorats:'stations',competition:'competition',traffic:'traffic',prices:'prices',reviews:'reviews',shadow:'shadow',radar:'radar',opportunity:'radar',franchise:'radar',hubs:'hubs',mobility:'hubs',missions:'missions','field-agents':'missions',media:'media',panels:'media',pub:'media',reports:'reports',relances:'reports',calculations:'calculations',demographie:'demography',alerts:'watch',movements:'watch','watchlist-alerts':'reviews',contributions:'integrations',roads:'stations',projects:'stations',portal:'dashboard',stats:'dashboard',notifications:'settings'}
+ const roots:Record<string,MatrixModule>={stations:'stations',brands:'stations',services:'stations',governorats:'stations',competition:'competition',traffic:'traffic',prices:'prices',reviews:'reviews',shadow:'shadow',radar:'radar',opportunity:'radar',franchise:'radar',hubs:'hubs',mobility:'hubs',missions:'missions','field-agents':'missions',media:'media',panels:'media',pub:'media',reports:'reports',relances:'reports',louages:'traffic',demographie:'demography',alerts:'watch',movements:'watch','watchlist-alerts':'reviews',contributions:'integrations',roads:'stations',projects:'stations',portal:'dashboard',stats:'dashboard',notifications:'settings'}
  let permissionModule=roots[root]??null
  if(root==='stats'&&parts[2]==='reputation')permissionModule='reviews'
  if(root==='portal'&&parts[2]==='ai')permissionModule='dashboard'

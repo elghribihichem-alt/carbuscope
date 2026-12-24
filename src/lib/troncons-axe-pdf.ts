@@ -19,7 +19,6 @@ export function imprimerTronconsAxe(o: { ligne: LigneAxe; ancre: string; nomEnse
     orientation: 'landscape',
     title: `${l.code} · gouvernorat par gouvernorat`,
     subtitle: `${FAMILLES_AXE[l.famille]} · du nord au sud · ${o.nomEnseigne(o.ancre)} face à ses concurrents`,
-    brandColor: '#0f7d8c',
     metaLines: [`${n(l.total)} stations sur l’axe · ${o.nomEnseigne(o.ancre)} : ${l.rang ? `${l.rang === 1 ? '1re' : `${l.rang}e`} sur ${l.enseignes}` : 'absente'}${l.premier ? ` · premier concurrent : ${o.nomEnseigne(l.premier.slug)} (${n(l.premier.n)})` : ''}`, `Imprimé par ${o.auteur ?? 'BLACK BARIL'} (${ini}) le ${horodatage}`],
     filigrane: ['BLACK BARIL', `${ini} · ${horodatage}`],
     piedDePage: `${ini} · ${horodatage} · Tracés © contributeurs OpenStreetMap (ODbL) · Nombres de stations, pas de ventes`,

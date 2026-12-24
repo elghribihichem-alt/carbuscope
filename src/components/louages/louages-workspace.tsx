@@ -37,8 +37,8 @@ type Edit = { id: string; fleet: string; outward: string; inward: string; distan
 
 export function LouagesWorkspace() {
   const session = useAppStore(state => state.session)
-  const canEdit = session?.role === 'SUPER_ADMIN' || allows(session?.matrix, 'calculations', 'update')
-  const canExport = session?.role === 'SUPER_ADMIN' || allows(session?.matrix, 'calculations', 'export')
+  const canEdit = session?.role === 'SUPER_ADMIN' || allows(session?.matrix, 'traffic', 'update')
+  const canExport = session?.role === 'SUPER_ADMIN' || allows(session?.matrix, 'traffic', 'export')
   const [lines, setLines] = useState(demoLouageLines)
   const [tab, setActiveTab] = useState('map')
   const [playbackOpen, setPlaybackOpen] = useState(false)

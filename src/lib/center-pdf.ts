@@ -1,6 +1,6 @@
 import { checkPage, createReportPdf, finishReportPages, paragraph, sectionTitle, table, type ReportPdf } from './report-pdf'
 import { REPORT_STATES, REPORT_TEMPLATES, type CenterReport } from './report-center'
-import { REPORT_MAP_H, REPORT_MAP_W, REPORT_PALETTE, type ReportVisuals } from './report-visuals'
+import { REPORT_MAP_H, REPORT_MAP_W, REPORT_COULEURS as C, REPORT_LEGENDE, couleurPart, type ReportVisuals } from './report-visuals'
 
 const number = new Intl.NumberFormat('fr-FR')
 const date = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Africa/Tunis', dateStyle: 'short', timeStyle: 'short' })
@@ -20,27 +20,27 @@ function drawMaps(pdf: ReportPdf, visuals: ReportVisuals) {
     const size = Math.min(cellWidth / REPORT_MAP_W, cellHeight / REPORT_MAP_H)
     const left = x + (cellWidth - REPORT_MAP_W * size) / 2
     const top = y + 3 + (cellHeight - REPORT_MAP_H * size) / 2
-    doc.setFontSize(9).setFont('helvetica', 'bold').setTextColor('#28342c').text(map.title, x, y)
-    doc.setFillColor('#f2f6f2').rect(x, y + 3, cellWidth, cellHeight, 'F')
+    doc.setFontSize(9).setFont('helvetica', 'bold').setTextColor(C.texte).text(map.title, x, y)
+    doc.setFillColor(C.fond).rect(x, y + 3, cellWidth, cellHeight, 'F')
     for (const area of map.areas) {
       const path = area.rings.flatMap(ring => [
         ...ring.map(([px, py], i) => ({ op: i ? 'l' : 'm', c: [left + px * size, top + py * size] })),
         { op: 'h', c: [] },
       ])
-      if (path.length) doc.setLineWidth(0.18).setDrawColor('#527664').setFillColor('#dfeae1').path(path).fillStrokeEvenOdd()
+      if (path.length) doc.setLineWidth(0.18).setDrawColor(C.filet).setFillColor(C.territoire).path(path).fillStrokeEvenOdd()
     }
     for (const point of map.points) {
-      doc.setFillColor(point.own ? REPORT_PALETTE[0] : REPORT_PALETTE[1]).circle(left + point.x * size, top + point.y * size, 0.45, 'F')
+      doc.setFillColor(point.own ? C.reseau : C.autres).circle(left + point.x * size, top + point.y * size, 0.45, 'F')
     }
     if (map.areas.length <= 8) {
-      doc.setFont('helvetica', 'bold').setFontSize(7).setTextColor('#263c32')
+      doc.setFont('helvetica', 'bold').setFontSize(7).setTextColor(C.texte)
       for (const [position, area] of map.areas.entries()) {
         if (!area.labelAt) continue
         const label = map.areas.length === 1 ? area.label : String(position + 1)
         doc.text(label, left + area.labelAt[0] * size, top + area.labelAt[1] * size, { align: 'center' })
       }
     }
-    doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor('#53675d')
+    doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(C.doux)
     doc.text(`${formatCount(map.omitted)} station(s) hors de l’extrait cartographique`, x, y + cellHeight + 7)
   })
 
@@ -51,7 +51,7 @@ function drawMaps(pdf: ReportPdf, visuals: ReportVisuals) {
     }
   }
   const boundary = visuals.boundary
-  paragraph(pdf, `Vert : mon enseigne. Terre cuite : autres enseignes. Limites administratives · ${boundary?.source ?? 'Source non renseignée'}${boundary?.receivedOn ? ' · ' + boundary.receivedOn : ''}.`, { size: 8, muted: true })
+  paragraph(pdf, `${REPORT_LEGENDE} Limites administratives · ${boundary?.source ?? 'Source non renseignée'}${boundary?.receivedOn ? ' · ' + boundary.receivedOn : ''}.`, { size: 8, muted: true })
 }
 
 function drawCharts(pdf: ReportPdf, visuals: ReportVisuals) {
@@ -68,26 +68,26 @@ function drawCharts(pdf: ReportPdf, visuals: ReportVisuals) {
   const chartWidth = cellWidth - 48
 
   if (bars.rows.length) {
-    doc.setFont('helvetica', 'bold').setFontSize(9).setTextColor('#28342c').text(bars.title, margin, y)
+    doc.setFont('helvetica', 'bold').setFontSize(9).setTextColor(C.texte).text(bars.title, margin, y)
     const maximum = Math.max(1, ...bars.rows.map(row => row.own + row.rivals))
     bars.rows.forEach((row, index) => {
       const line = y + 8 + index * 5.5
       const ownWidth = chartWidth * row.own / maximum
       const rivalsWidth = chartWidth * row.rivals / maximum
-      doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor('#354334').text(row.label, margin, line)
-      doc.setFillColor('#edf1ed').rect(chartLeft, line - 2.6, chartWidth, 3.2, 'F')
-      if (ownWidth) doc.setFillColor(REPORT_PALETTE[0]).rect(chartLeft, line - 2.6, ownWidth, 3.2, 'F')
-      if (rivalsWidth) doc.setFillColor(REPORT_PALETTE[1]).rect(chartLeft + ownWidth, line - 2.6, rivalsWidth, 3.2, 'F')
+      doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(C.texte).text(row.label, margin, line)
+      doc.setFillColor(C.piste).rect(chartLeft, line - 2.6, chartWidth, 3.2, 'F')
+      if (ownWidth) doc.setFillColor(C.reseau).rect(chartLeft, line - 2.6, ownWidth, 3.2, 'F')
+      if (rivalsWidth) doc.setFillColor(C.autres).rect(chartLeft + ownWidth, line - 2.6, rivalsWidth, 3.2, 'F')
       doc.text(formatCount(row.own + row.rivals), margin + cellWidth, line, { align: 'right' })
     })
     const labelY = y + 9 + bars.rows.length * 5.5
-    doc.setTextColor('#53675d').setFontSize(7.5)
+    doc.setTextColor(C.doux).setFontSize(7.5)
     doc.text(`${bars.rows.length} sur ${bars.totalTerritories} lignes du tableau territorial`, margin, labelY)
-    doc.text('Vert : mon enseigne. Terre cuite : autres enseignes.', margin, labelY + 5)
+    doc.text(REPORT_LEGENDE, margin, labelY + 5)
   }
 
   if (donut.total) {
-    doc.setFont('helvetica', 'bold').setFontSize(9).setTextColor('#28342c').text(donut.title, donutLeft, y)
+    doc.setFont('helvetica', 'bold').setFontSize(9).setTextColor(C.texte).text(donut.title, donutLeft, y)
     const center = { x: donutLeft + 20, y: y + 27 }
     let angle = -Math.PI / 2
     donut.rows.forEach((row, index) => {
@@ -97,15 +97,15 @@ function drawCharts(pdf: ReportPdf, visuals: ReportVisuals) {
         const a = angle + (end - angle) * step / segments
         return { op: 'l', c: [center.x + 16 * Math.cos(a), center.y + 16 * Math.sin(a)] }
       })
-      doc.setFillColor(REPORT_PALETTE[index]).path([{ op: 'm', c: [center.x, center.y] }, ...outline, { op: 'h', c: [] }]).fill()
+      doc.setFillColor(couleurPart(row, index)).path([{ op: 'm', c: [center.x, center.y] }, ...outline, { op: 'h', c: [] }]).fill()
       angle = end
       const line = y + 12 + index * 6
-      doc.setFillColor(REPORT_PALETTE[index]).circle(donutLeft + 43, line - 1, 1, 'F')
-      doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor('#354334').text(row.label, donutLeft + 47, line)
+      doc.setFillColor(couleurPart(row, index)).circle(donutLeft + 43, line - 1, 1, 'F')
+      doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(C.texte).text(row.label, donutLeft + 47, line)
       doc.text(formatCount(row.count), donutLeft + cellWidth, line, { align: 'right' })
     })
     doc.setFillColor('#ffffff').circle(center.x, center.y, 9.5, 'F')
-    doc.setTextColor('#28342c').setFontSize(9).setFont('helvetica', 'bold').text(formatCount(donut.total), center.x, center.y + 1, { align: 'center' })
+    doc.setTextColor(C.texte).setFontSize(9).setFont('helvetica', 'bold').text(formatCount(donut.total), center.x, center.y + 1, { align: 'center' })
   }
   pdf.cursor.y = y + chartHeight
 }
@@ -131,7 +131,7 @@ export function centerPdf(report: CenterReport): Uint8Array {
   for (const section of snapshot.sections) {
     checkPage(pdf, 34)
     sectionTitle(pdf, section.title)
-    if (section.rows.length) table(pdf, { head: section.columns, body: section.rows, fontSize: 8.5, rowPageBreak: 'avoid' })
+    if (section.rows.length) table(pdf, { head: section.columns, body: section.rows.map(row => row.map(value => typeof value === 'number' ? formatCount(value) : value)), fontSize: 8.5, rowPageBreak: 'avoid' })
     else paragraph(pdf, 'Aucune donnée documentée dans cette sélection.', { muted: true })
   }
   sectionTitle(pdf, 'Traçabilité')

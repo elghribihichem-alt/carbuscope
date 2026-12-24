@@ -19,7 +19,6 @@ export async function telechargerCarteAxe(o: { code: string; classe: string; sta
   const pdf = createReportPdf({
     title: `Carte de l’axe ${o.code}`,
     subtitle: `${o.classe} · ${o.stations.length} station${o.stations.length > 1 ? 's' : ''} du réseau sélectionné`,
-    brandColor: '#0f7d8c',
     metaLines: [`Enseigne de référence : ${o.ancreNom}`, ...(o.auteur ? [`Établie par : ${o.auteur}`] : []), `Le ${new Date().toLocaleDateString('fr-FR')}`],
     piedDePage: 'Tracé © contributeurs OpenStreetMap (ODbL) · Stations : référentiel BLACK BARIL',
   })

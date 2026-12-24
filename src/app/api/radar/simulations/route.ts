@@ -9,11 +9,8 @@ import {withTenantErrors} from '@/lib/tenant/route-errors'
 //   · POST   (session requise — 401 sinon) → crée un scénario { label,
 //            gouvernorat, formatId, params, result } avec validations FR ;
 //   · DELETE ?id= (session requise) → supprime UNIQUEMENT les lignes du type
-//            radar-simulation (404 sinon — protège les scénarios des autres
-//            calculateurs) + AuditEvent RADAR.
-// NB : la route historique POST /api/calculations existe mais n'offre ni
-// filtrage par type, ni DELETE, ni session : ce CRUD dédié et filtré évite
-// toute mutation sur son périmètre (deviation documentée T54-B3a).
+//            radar-simulation (404 sinon : la table garde aussi les anciennes
+//            études du module Calculateurs, retiré le 24/12/2026) + AuditEvent RADAR.
 
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"

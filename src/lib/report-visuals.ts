@@ -1,7 +1,12 @@
 import type { AdministrativeMetadata } from './administrative-contract'
-import type { ReportDefinition, ReportSection } from './report-center'
+import { AUTRES_ENSEIGNES, MARQUE } from './enseigne-couleurs'
 
-export const REPORT_PALETTE = ['#176b56', '#a55330', '#744870', '#a7732c', '#536b66', '#929184']
+/** Mêmes teintes à l'écran et dans le PDF (jetons de black-baril-jetons.css). */
+export const REPORT_COULEURS = { reseau: MARQUE, autres: AUTRES_ENSEIGNES, fond: '#f4f2ed', territoire: '#ffffff', filet: '#c2bcae', texte: '#14181f', doux: '#545d68', piste: '#efece5' }
+/** Repli des photographies enregistrées avant le 24/12/2026, dont les parts n'ont pas de couleur. */
+const PALETTE = [MARQUE, AUTRES_ENSEIGNES, '#2a62c0', '#8a5a08', '#545d68', '#a8b0b9']
+export const couleurPart = (part: ReportSlice, index: number) => part.couleur ?? PALETTE[index % PALETTE.length]
+export const REPORT_LEGENDE = 'Bleu-vert : mon enseigne. Terre cuite : autres enseignes.'
 export const REPORT_MAP_W = 160
 export const REPORT_MAP_H = 76
 
@@ -13,7 +18,7 @@ export type ReportMap = {
   omitted: number
 }
 export type ReportBar = { label: string; own: number; rivals: number }
-export type ReportSlice = { label: string; count: number }
+export type ReportSlice = { label: string; count: number; couleur?: string }
 export type ReportVisuals = {
   version: 1
   boundary: AdministrativeMetadata | null
@@ -22,18 +27,11 @@ export type ReportVisuals = {
   donut: { title: string; rows: ReportSlice[]; total: number }
 }
 
-export function reportCharts(template: ReportDefinition['template'], sections: ReportSection[]): Pick<ReportVisuals, 'bars' | 'donut'> {
-  const rows = (title: string) => sections.find(section => section.title === title)?.rows ?? []
-  const territory = rows('Répartition territoriale').map(([label, own, rivals]) => ({ label: String(label), own: Number(own), rivals: Number(rivals) }))
-    .filter(row => row.own + row.rivals > 0).sort((a, b) => b.own + b.rivals - a.own - a.rivals || a.label.localeCompare(b.label, 'fr'))
-  const byBrand = template === 'COMPETITION'
-  const slices = rows(byBrand ? 'Répartition par enseigne' : 'État du réseau')
-    .map(([label, a, b]) => ({ label: String(label), count: Number(a) + (byBrand ? 0 : Number(b)) }))
-    .filter(row => row.count > 0).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'fr'))
-  const donutRows = slices.length > 6 ? [...slices.slice(0, 5), { label: 'Autres catégories', count: slices.slice(5).reduce((total, row) => total + row.count, 0) }] : slices
+export function reportCharts(territoires: ReportBar[], repartition: { title: string; rows: ReportSlice[] }): Pick<ReportVisuals, 'bars' | 'donut'> {
+  const presents = territoires.filter(row => row.own + row.rivals > 0).sort((a, b) => b.own + b.rivals - a.own - a.rivals || a.label.localeCompare(b.label, 'fr'))
   return {
-    bars: { title: 'Stations recensées par gouvernorat', rows: territory.slice(0, 8), totalTerritories: territory.length },
-    donut: { title: byBrand ? 'Répartition des stations recensées par enseigne' : 'États des stations recensées', rows: donutRows, total: slices.reduce((total, row) => total + row.count, 0) },
+    bars: { title: 'Stations recensées par gouvernorat', rows: presents.slice(0, 8), totalTerritories: presents.length },
+    donut: { ...repartition, total: repartition.rows.reduce((total, row) => total + row.count, 0) },
   }
 }
 

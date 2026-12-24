@@ -39,11 +39,6 @@ export function selectCompetitionStations(input: StationDTO[], f: CompetitionFil
 }
 const services = ['boutique', 'lavage', 'gonflage', 'toilettes', 'vidange', 'atm', 'cafe', 'atelier', 'recharge']
 export function servicePresent(s: StationDTO, slug: string) { return s.services.includes(slug) || s.source?.serviceKnowledge?.[slug] === true }
-function serviceCount(rows: StationDTO[], slug: string) {
-  const known = rows.filter(s => stationServiceKnown(s, slug))
-  const present = known.filter(s => servicePresent(s, slug)).length
-  return { present, known: known.length, total: rows.length, pct: known.length ? 100 * present / known.length : null }
-}
 export function analyzeCompetition(input: StationDTO[], own: string, radius: number) {
   const stations = [...new Map(input.filter(s => s.brandSlug && Object.hasOwn(NETWORK_BRANDS, s.brandSlug)).map(s => [s.id, s])).values()]
   const mine = stations.filter(s => s.brandSlug === own), rivals = stations.filter(s => s.brandSlug !== own)
@@ -81,7 +76,6 @@ export function analyzeCompetition(input: StationDTO[], own: string, radius: num
     missingPositions: stations.filter(s => !positionPrecise(s)).length, distinctNearby: calculable.length ? touched.size : null,
     calculable: calculable.length, averageNearby: calculable.length ? calculable.reduce((sum, row) => sum + row.count!, 0) / calculable.length : null,
     proximity, brands, territories: [...territory.values()].sort((a, b) => b.mine + b.rivals - a.mine - a.rivals || a.name.localeCompare(b.name, 'fr')),
-    services: services.map(slug => { const mine = serviceCount(stations.filter(s => s.brandSlug === own), slug), competitors = serviceCount(rivals, slug); return { slug, mine, rivals: competitors, gap: mine.pct === null || competitors.pct === null ? null : mine.pct - competitors.pct } }),
   }
 }
 

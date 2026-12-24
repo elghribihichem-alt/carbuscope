@@ -16,7 +16,7 @@ import {allows,navigationModule} from '@/lib/tenant/matrix-policy'
 import type { Espace } from "@/store/app-store"
 
 // Each destination is loaded when opened; visiting stations must not load
-// campaigns, feasibility calculators, Shadow Market and every other workspace.
+// campaigns, Shadow Market and every other workspace.
 function ModuleLoading() {
   return <div className="p-6 text-sm text-muted-foreground" role="status">Chargement du module…</div>
 }
@@ -27,7 +27,6 @@ const TenantHistory = dynamic(() => import('@/components/settings/tenant-history
 const NomsDesLieux = dynamic(() => import('@/components/settings/noms-des-lieux').then(m => m.NomsDesLieux), { loading: ModuleLoading })
 const StationsTab = dynamic(() => import('@/components/stations/stations-tab').then(m => m.StationsTab), { loading: ModuleLoading })
 const CompetitionTab = dynamic(() => import('@/components/competition/competition-tab').then(m => m.CompetitionTab), { loading: ModuleLoading })
-const CalculatorsTab = dynamic(() => import('@/components/calculators/calculators-tab').then(m => m.CalculatorsTab), { loading: ModuleLoading })
 const ImplantationTab = dynamic(() => import('@/components/implantation/implantation-tab').then(m => m.ImplantationTab), { loading: ModuleLoading })
 const PricesTab = dynamic(() => import('@/components/prices/prices-tab').then(m => m.PricesTab), { loading: ModuleLoading })
 const IntelligenceWorkspace = dynamic(() => import('@/components/intelligence/workspace').then(m => m.IntelligenceWorkspace), { loading: ModuleLoading })
@@ -77,7 +76,6 @@ export function BrandSpaceView() {
         {(tab==='stations'||tab==='map') && <StationsTab key={brandSlug}/>}
         {tab === "competition" && <CompetitionTab />}
         {tab === "traffic" && <RoadTrafficWorkspace key={session?.tenantId + ":" + session?.id + ":" + session?.matrix?.revision} />}
-        {tab === "calculators" && <CalculatorsTab />}
         {tab === "implantation" && <ImplantationTab />}
         {tab === "prices" && <PricesTab />}
         

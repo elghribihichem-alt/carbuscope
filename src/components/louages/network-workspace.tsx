@@ -35,7 +35,7 @@ export function NetworkWorkspace({ demoLines, state, setState, ownBrand, fullScr
   const update = useCallback((patch: Partial<NetworkState>) => setState(previous => ({ ...previous, ...patch, running: false })), [setState])
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/api/calculations/louages/network', { signal: controller.signal, cache: 'no-store' }).then(async response => {
+    fetch('/api/louages/network', { signal: controller.signal, cache: 'no-store' }).then(async response => {
       if (!response.ok) throw Error(response.status === 403 ? 'Votre Matrice ne permet pas de consulter ce référentiel.' : 'Référentiel des stations-service indisponible.')
       const data = await response.json() as FuelReference
       if (!Array.isArray(data.stations) || typeof data.version !== 'string') throw Error('Réponse du référentiel invalide.')

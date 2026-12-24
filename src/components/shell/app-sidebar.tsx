@@ -10,7 +10,7 @@
 import * as React from "react"
 import { useEffect, useMemo, useState } from "react"
 import {
-  LayoutDashboard, Map, Fuel, Banknote, Radar, Crosshair, Target, Calculator, Users, FileText,
+  LayoutDashboard, Map, Fuel, Banknote, Radar, Crosshair, Target, Users, FileText,
   Settings, Lock, Star, Store, PlugZap, Footprints,
   ClipboardList, BarChart3, TriangleAlert, Trophy, CalendarDays, Globe, MapPin,
   Route, Plus, List, RefreshCw, CircleCheck, Camera, TrendingDown, Landmark, Scale, TrendingUp,
@@ -26,7 +26,6 @@ import { cn } from "@/lib/utils"
 import { useAppStore, TAB_ACCESS, SHADOW_MODULE_ROLES, PLATFORM_MODULE_ROLES, RADAR_MODULE_ROLES, HUBS_MODULE_ROLES, MEDIA_MODULE_ROLES, type Mode, type Tab } from "@/store/app-store"
 import { useI18n, type DictKey } from "@/lib/i18n"
 import { DEMO_ACCOUNTS_MAP } from "@/lib/demo-accounts"
-import { CALC_DEFS } from "@/components/calculators/calc-shared"
 import { CarbuscopeLogo } from "./carbuscope-logo"
 import {BlackBarilBrand} from "./workspace-controls"
 import {allows,navigationModule,type MatrixModule} from '@/lib/tenant/matrix-policy'
@@ -95,7 +94,6 @@ export const NAV_DEFAULTS: Record<string, string> = {
   // T54 — sous-navigation des 2 nouveaux modules du Portail enseigne.
   radar: "zones",
   hubs: "carte",
-  calculators: "trafic",
   mobile: "map",
   agents: "agent-login",
 }
@@ -179,7 +177,6 @@ function useMenu(mode: Mode): MenuModel {
         {id:"f-pilotage",label:"Pilotage",icon:LayoutDashboard,items:[
           obsTab("dashboard",LayoutDashboard,"rm.tabs.dashboard"),
           obsTab("reports",FileText,"rm.tabs.reports"),
-          obsTab("calculators",Calculator,"rm.tabs.calculators"),
           ...(hasDemographie && email ? [obsTab("demographie",Users,"rm.tabs.demographie")] : []),
         ]},
         {id:"f-reseau",label:"Réseau et expérience client",icon:Fuel,items:[

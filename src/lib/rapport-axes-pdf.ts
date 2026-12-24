@@ -85,7 +85,6 @@ export async function telechargerRapportAxes(o: OptionsRapportAxes) {
   const pdf = createReportPdf({
     title: 'Concurrence par axe routier',
     subtitle: `${lignes.length} axe${lignes.length > 1 ? 's' : ''} · ${NIVEAUX[o.niveau]}${neutre ? '' : ` · ${o.nomEnseigne(o.ancre)} ${FACE[mode]}`}`,
-    brandColor: '#0f7d8c',
     metaLines: [
       neutre ? 'Lecture neutre : toutes les enseignes à égalité' : `Enseigne de référence : ${o.nomEnseigne(o.ancre)}`,
       `Périmètre : ${o.perimetre}`, ...(o.auteur ? [`Établi par : ${o.auteur}`] : []), `Le ${new Date().toLocaleDateString('fr-FR')}`,
@@ -181,7 +180,7 @@ export async function telechargerRapportAxes(o: OptionsRapportAxes) {
   bulletList(pdf, [
     'Une station est « sur l’axe » à 60 m ou moins du tracé (ou à 200 m si son adresse cite l’axe). Les stations à 300 m ou moins sont « à proximité » et ne sont pas comptées dans les effectifs.',
     'Tracés : OpenStreetMap (ODbL), en attendant un référentiel routier officiel nettoyé. Les codes anciens (GP, P, MC, C) sont ramenés aux codes actuels (RN, RR).',
-    `${n(o.horsAxe.approximatives)} station(s) du périmètre ont une position approximative (point livré par défaut). Elles ne sont jamais rattachées par la géométrie ni dessinées sur les cartes ; certaines restent comptées sur un axe que cite leur adresse (« GP1 »…). Tant qu’elles ne sont pas relevées sur le terrain, des enseignes peuvent être sous-comptées ou mal placées sur certains tronçons.`,
+    `${n(o.horsAxe.approximatives)} station(s) du périmètre ont une position approximative (point livré par défaut ou sous un autre nom). Celles de Staroil sont hors calcul jusqu’à leur relevé. Les autres ne sont jamais rattachées par la géométrie ni dessinées sur les cartes ; certaines restent comptées sur un axe que cite leur adresse (« GP1 »…). Tant qu’elles ne sont pas relevées sur le terrain, des enseignes peuvent être sous-comptées ou mal placées sur certains tronçons.`,
     `${n(o.horsAxe.sansAxe)} station(s) du périmètre ne sont sur aucun axe numéroté (avenues urbaines, carrefours en attente de contrôle).`,
     'Le sens de circulation (stations face à face sur une route à deux chaussées) n’est pas encore pris en compte.',
     'Les chiffres sont des nombres de stations : ils ne disent rien des volumes vendus.',

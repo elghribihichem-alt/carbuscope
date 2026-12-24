@@ -36,7 +36,7 @@ export async function telechargerComparaison(o: { stations: StationDTO[]; reseau
   const noms = o.stations.map(s => `${casseNomStation(s.name)}\n${s.brandName} · ${s.code}`)
   const pdf = createReportPdf({
     title: `Comparaison de ${o.stations.length} stations`, subtitle: o.stations.map(s => casseNomStation(s.name)).join(' · '),
-    orientation: 'landscape', brandColor: '#0f7d8c', logoGauche: logoBB, logoDroite: { image: logoEspace, libelle: o.espace.nom },
+    orientation: 'landscape', logoGauche: logoBB, logoDroite: { image: logoEspace, libelle: o.espace.nom },
     piedDePage: `Généré par BLACK BARIL pour ${o.espace.nom} · ${o.auteur} · ${genereLe}`,
     filigrane: [`${o.espace.nom} · Diffusion restreinte`, `${o.auteur} · ${genereLe}`],
     metaLines: [`Généré par ${o.auteur} le ${genereLe}`, `Repère : moyenne du réseau ${o.espace.nom}`],

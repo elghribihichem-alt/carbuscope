@@ -197,7 +197,6 @@ export async function telechargerFichesStations(o: OptionsFiches) {
   const pdf = createReportPdf({
     title: unique ? `Fiche station · ${casseNomStation(o.stations[0].name)}` : `Fiches stations · ${o.stations.length} stations`,
     subtitle: unique ? `${o.stations[0].code} · ${o.stations[0].brandName}` : `${o.stations.length} stations · une page par station`,
-    brandColor: '#0f7d8c',
     logoGauche: logoBlackBaril,
     logoDroite: { image: logoEspace, libelle: o.espace.nom },
     piedDePage: `Généré par BLACK BARIL pour ${o.espace.nom} · ${o.auteur} · ${genereLe}`,

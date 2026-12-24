@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import dynamic from 'next/dynamic'
-import { Route, BarChart3, ChevronDown, CircleDashed, FileText, ChevronLeft, ChevronRight, Download, GitCompareArrows, Info, Map, Maximize, Minimize, RefreshCw, Search, Table2, Wrench, X } from 'lucide-react'
+import { Route, BarChart3, ChevronDown, CircleDashed, FileText, ChevronLeft, ChevronRight, Download, GitCompareArrows, Info, Map, Maximize, Minimize, RefreshCw, Search, Table2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/app-store'
 import { allows } from '@/lib/tenant/matrix-policy'
@@ -29,7 +29,7 @@ import styles from './competition.module.css'
 const NetworkMap = dynamic(() => import('@/components/stations/network-map-workspace').then(m => m.NetworkMapWorkspace), { ssr: false, loading: () => <p role="status" className={styles.notice}>Chargement de la carte…</p> })
 const MiniMap = dynamic(() => import('@/components/stations/station-mini-map'), { ssr: false, loading: () => <p>Chargement du plan…</p> })
 const EditStation = dynamic(() => import('@/components/stations/station-form-dialog').then(m => m.StationFormDialog), { ssr: false })
-const views = [{ id: 'overview', label: 'Synthèse', icon: BarChart3 }, { id: 'trous', label: 'Trous du réseau', icon: CircleDashed }, { id: 'axes', label: 'Par axe', icon: Route }, { id: 'nearby', label: 'Proximité', icon: Table2 }, { id: 'map', label: 'Carte', icon: Map }, { id: 'services', label: 'Services', icon: Wrench }, { id: 'method', label: 'Méthode & sources', icon: Info }]
+const views = [{ id: 'overview', label: 'Synthèse', icon: BarChart3 }, { id: 'trous', label: 'Trous du réseau', icon: CircleDashed }, { id: 'axes', label: 'Par axe', icon: Route }, { id: 'nearby', label: 'Proximité', icon: Table2 }, { id: 'map', label: 'Carte', icon: Map }]
 const n = (value: number | null, digits = 0) => value === null ? '—' : value.toLocaleString('fr-FR', { maximumFractionDigits: digits })
 const brandName = (slug: string) => NETWORK_BRANDS[slug as keyof typeof NETWORK_BRANDS] ?? slug
 const km = (value: number | null) => value === null ? 'Non calculable' : value < 1 ? `${n(value * 1000)} m` : `${n(value, 2)} km`
@@ -120,23 +120,23 @@ function CompetitionWorkspace() {
     else toast.info(`Le comparateur accueille ${MAX_COMPARE_STATIONS} stations au maximum.`)
   }
   function locate(code: string) { setDetailId(null); setCompareOpen(false); setFocusCode(code); setTab('map') }
-  async function download(format: 'json' | 'csv') {
+  async function download() {
     if (!reference || !can('competition', 'export') || loading || error) return
     setExporting(true)
     try {
-      const response = await fetch('/api/competition/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filters, format, expectedVersion: reference.version }) })
+      const response = await fetch('/api/competition/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filters, expectedVersion: reference.version }) })
       if (!response.ok) throw Error((await response.json()).error ?? 'Export indisponible.')
       const url = URL.createObjectURL(await response.blob()), link = document.createElement('a')
-      link.href = url; link.download = `black-baril-concurrence-${own}-${new Date().toISOString().slice(0, 10)}.${format}`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 2000)
+      link.href = url; link.download = `black-baril-concurrence-${own}-${new Date().toISOString().slice(0, 10)}.csv`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 2000)
     } catch (reason) { toast.error(reason instanceof Error ? reason.message : 'Export indisponible.') } finally { setExporting(false) }
   }
   const openDetail = (id: string) => { if (can('stations')) setDetailId(id); else toast.info('La consultation du dossier station doit être autorisée dans la Matrice.') }
 
   return <NetworkFullscreenContext.Provider value={fullscreen}><section className={`bb-register ${styles.root} ${fullscreen.fullScreen ? styles.full : ''}`} aria-label="Analyse de la concurrence">
     <header className={`bb-page-heading ${styles.heading}`}>
-      <div><div className="bb-register-title-line"><h1>Concurrence<span className="bb-title-dot" aria-hidden /></h1><p className="bb-eyebrow">INTELLIGENCE RÉSEAU · {own ? brandName(own) : 'Votre espace'}</p></div><p className="bb-breadcrumb">Comparer la présence, la proximité et les services sur votre référentiel documenté.</p></div>
+      <div><div className="bb-register-title-line"><h1>Concurrence<span className="bb-title-dot" aria-hidden /></h1><p className="bb-eyebrow">INTELLIGENCE RÉSEAU · {own ? brandName(own) : 'Votre espace'}</p></div><p className="bb-breadcrumb">Où vos concurrents sont présents, à quelle distance, et où ils manquent.</p></div>
       <div className="bb-heading-actions"><Button variant="outline" size="sm" disabled={loading} onClick={() => setRevision(v => v + 1)}><RefreshCw className={loading ? 'animate-spin' : ''} aria-hidden />Actualiser</Button>
-        <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="sm" disabled={!reference || !can('competition', 'export') || loading || exporting || Boolean(error)}><Download aria-hidden />Exporter<ChevronDown aria-hidden /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => void download('json')}>Dossier d’analyse · JSON</DropdownMenuItem><DropdownMenuItem onSelect={() => void download('csv')}>Proximité · CSV</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+        <Button variant="outline" size="sm" title="Une ligne par station de référence : concurrent le plus proche, distance, voisins" disabled={!reference || !can('competition', 'export') || loading || exporting || Boolean(error)} onClick={() => void download()}><Download aria-hidden />Exporter en CSV</Button>
         <Button variant="outline" size="sm" onClick={fullscreen.toggle}><Maximize aria-hidden />Plein écran</Button>
       </div>
     </header>
@@ -165,7 +165,7 @@ function CompetitionWorkspace() {
             <Metric label={`Stations ${brandName(anchor)}`} value={n(analysis.mine)} hint={p.rang ? `${p.rang === 1 ? '1re' : `${p.rang}e`} enseigne sur ${p.enseignes} · ${n(analysis.rivals)} concurrentes` : `${n(analysis.rivals)} concurrentes`} />
             <Metric label="Part de présence" value={p.part === null ? '—' : `${n(p.part, 1)} %`} hint={p.leader ? `${p.leader.nom} mène avec ${n(p.leader.nombre)} stations` : 'Première enseigne du périmètre'} />
             <Metric label="Concurrent le plus proche · médiane" value={med === null ? '—' : libelleDistance(med)} hint={`${n(proches)} station${proches > 1 ? 's' : ''} avec un concurrent à moins de 1 km`} />
-            <Metric label="Délégations absentes" value={n(trous.totaux.ABSENTE)} hint={`${n(trous.totaux.DOMINEE)} dominées · ${n(trous.totaux.SEULE)} où l’enseigne est seule`} />
+            <Metric label="Délégations absentes" value={trous.ancreARelever ? '—' : n(trous.totaux.ABSENTE)} hint={trous.ancreARelever ? 'Positions de l’enseigne à relever' : `${n(trous.totaux.DOMINEE)} dominées · ${n(trous.totaux.SEULE)} où l’enseigne est seule`} />
           </div> })()}
           <article className={`${styles.panel} ${styles.constats}`}><p className={styles.eyebrow}>CE QU’IL FAUT RETENIR</p><h2>Constats du périmètre</h2><p className={styles.help}>Calculés à partir des filtres en cours. Chaque constat renvoie à la vue qui le détaille.</p>
             <ul>{constats.map((c, i) => <li key={i} data-ton={c.ton}><span aria-hidden className={styles.constatMarque} /><div><strong>{c.titre}</strong><p>{c.texte}</p></div>{c.vue && <Button variant="ghost" size="sm" onClick={() => setTab(c.vue!)}>Détail<ChevronRight aria-hidden /></Button>}</li>)}</ul>
@@ -190,7 +190,6 @@ function CompetitionWorkspace() {
           <div className={styles.pagination}><span>{n(sorted.length)} stations de référence · page {safePage + 1} / {pageCount}</span><Button variant="outline" size="sm" disabled={safePage === 0} onClick={() => setPage(safePage - 1)} aria-label="Page précédente"><ChevronLeft /></Button><Button variant="outline" size="sm" disabled={safePage + 1 >= pageCount} onClick={() => setPage(safePage + 1)} aria-label="Page suivante"><ChevronRight /></Button></div>
         </div>}
         {tab === 'map' && <div className={styles.map}><NetworkMap stations={mapStations} ownBrandSlug={own} focusCode={focusCode} selected={selected} onToggleSelection={toggle} onSelectMany={stations => { setSelectedIds(ids => [...new Set([...ids, ...stations.map(s => s.id)])].slice(0, MAX_COMPARE_STATIONS)); toast.info(`Sélection limitée à ${MAX_COMPARE_STATIONS} stations pour le comparateur.`) }} onDetail={openDetail} analysisRadiusKm={filters.radius} onAnalysisRadiusChange={radius => update({ radius })} /></div>}
-        {tab === 'services' && <div className={styles.body}><div className={styles.tableTools}><div><h2>Équipement documenté des réseaux</h2><p className={styles.help}>{brandName(anchor)} face aux autres enseignes sélectionnées. Les taux excluent les réponses inconnues ; les effectifs restent visibles.</p></div></div><div className={styles.scroll}><table className={styles.table}><thead><tr><th>Service</th><th>{brandName(anchor)}</th><th>Autres retenues</th><th>Écart (points)</th></tr></thead><tbody>{analysis.services.map(service => <tr key={service.slug}><td>{SERVICE_LABELS[service.slug] ?? service.slug}</td><td><Coverage value={service.mine} color="var(--bb-accent,#087f8c)" /></td><td><Coverage value={service.rivals} color="#688596" /></td><td>{service.gap === null ? 'Non comparable' : `${service.gap > 0 ? '+' : ''}${n(service.gap, 1)}`}<small>{service.gap === null ? 'Données documentées insuffisantes' : 'Effectifs potentiellement différents'}</small></td></tr>)}</tbody></table></div><p className={styles.help}>Un écart décrit les fiches renseignées. Il ne suffit pas à conclure à une supériorité commerciale du réseau.</p></div>}
         {tab === 'trous' && <div className={styles.body}>
           <div className={styles.tableTools}><div><h2>Trous du réseau · {brandName(anchor)}</h2><p className={styles.help}>Chaque délégation où une station est recensée, classée selon la présence de {brandName(anchor)} face aux enseignes comparées. Les filtres ci-dessus s’appliquent. Une délégation sans aucune station relève des Zones blanches d’Opportunity Radar.</p></div>
             {can('competition', 'export') && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="sm" disabled={rapportEnCours || !trous.lignes.length}><FileText aria-hidden />{rapportEnCours ? 'Rapport en cours…' : 'Rapport PDF'}<ChevronDown aria-hidden /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
@@ -198,6 +197,8 @@ function CompetitionWorkspace() {
               <DropdownMenuItem onSelect={() => void rapportTrous('leger')}>Rapport léger · synthèse, carte nationale et tableaux</DropdownMenuItem>
             </DropdownMenuContent></DropdownMenu>}
           </div>
+          {trous.ancreARelever ? <p className={styles.notice}><Info aria-hidden />Les positions de {brandName(anchor)} sont à relever : ses trous du réseau ne peuvent pas encore être lus.</p>
+            : trous.horsCalcul > 0 && <p className={styles.notice}><Info aria-hidden />{n(trous.horsCalcul)} station(s) Staroil à relever sont hors calcul. Leurs points restent sur la carte.</p>}
           <div className={styles.situations} role="group" aria-label="Filtrer par situation">
             {(Object.keys(SITUATIONS) as SituationDelegation[]).map(key => <button key={key} type="button" data-situation={key} aria-pressed={situation === key} onClick={() => { setSituation(situation === key ? 'all' : key); setPageTrous(0) }}><strong>{n(trous.totaux[key])}</strong><span>{SITUATIONS[key].libelle}</span><small>{SITUATIONS[key].aide}</small></button>)}
           </div>
@@ -228,13 +229,9 @@ function CompetitionWorkspace() {
             </div></td></tr>}</Fragment>)}
           </tbody></table>{!visibles.length && <Empty />}</div>
           <div className={styles.pagination}><span>{n(lignesTrous.length)} délégations{situation !== 'all' ? ` · ${SITUATIONS[situation].libelle.toLowerCase()}` : ''} · page {p + 1} / {pages}</span><Button variant="outline" size="sm" disabled={p === 0} onClick={() => setPageTrous(p - 1)} aria-label="Page précédente"><ChevronLeft /></Button><Button variant="outline" size="sm" disabled={p + 1 >= pages} onClick={() => setPageTrous(p + 1)} aria-label="Page suivante"><ChevronRight /></Button></div></> })()}
-          <p className={styles.help}>« Dominée » : concurrents au moins {SEUIL_DOMINATION} fois plus nombreux que {brandName(anchor)} dans la délégation. La distance part du centre des stations concurrentes de la délégation vers la station {brandName(anchor)} la plus proche, à vol d’oiseau, dans tout le réseau. Les comptes sont des nombres de stations, jamais des ventes ; les états non établis sont comptés comme présents.{trous.sansDelegation > 0 ? ` ${n(trous.sansDelegation)} station(s) sans délégation renseignée ne sont pas classées.` : ''}</p>
+          <p className={styles.help}>« Dominée » : concurrents au moins {SEUIL_DOMINATION} fois plus nombreux que {brandName(anchor)} dans la délégation. La distance part du centre des stations concurrentes de la délégation vers la station {brandName(anchor)} la plus proche, à vol d’oiseau, dans tout le réseau. Les comptes sont des nombres de stations, jamais des ventes ; les états non établis sont comptés comme présents.{trous.sansDelegation > 0 ? ` ${n(trous.sansDelegation)} station(s) sans délégation renseignée ne sont pas classées.` : ''}{trous.aConfirmer > 0 ? ` ${n(trous.aConfirmer)} délégation(s) mises de côté : une station ${brandName(anchor)} y est annoncée, position à relever.` : ''}</p>
         </div>}
         {tab === 'axes' && <ConcurrenceParAxe stations={filtered} ancre={anchor} enseignes={filters.rivals} nomEnseigne={brandName} onDossier={openDetail} onCarte={locate} peutExporter={can('competition', 'export')} />}
-        {tab === 'method' && <div className={`${styles.body} ${styles.method}`}>
-          <article className={styles.panel}><h2>Ce que mesure cette analyse</h2><p>Les effectifs proviennent du référentiel partagé, enrichi des personnalisations privées de votre tenant. La Matrice détermine les stations accessibles ; les filtres s’appliquent ensuite aux deux côtés de la comparaison.</p><p>Le réseau de référence peut être votre enseigne ou une enseigne concurrente. Les enseignes comparées sont choisies explicitement. Les projets et fermetures sont exclus par défaut ; les états inconnus restent visibles et signalés.</p><p>Les distances sont calculées à vol d’oiseau sur les positions exploitables dans l’enveloppe tunisienne. Ce contrôle ne remplace pas une vérification terrain et ne prouve pas qu’un point est bien sur une route.</p><p>Le rayon ne limite que les comptes de voisinage. Le concurrent le plus proche est cherché dans l’ensemble du résultat filtré. Une même station voisine peut concerner plusieurs sites ; le total « stations distinctes » la déduplique.</p></article>
-          <article className={styles.panel}><h2>Des résultats interprétables</h2><p>Les pourcentages de présence représentent des nombres de stations, jamais des parts de ventes. Aucun seuil de saturation, chiffre d’affaires perdu ou déficit théorique n’est calculé.</p><p>Pour les services, le dénominateur est le nombre de stations dont la présence ou l’absence du service est documentée. Un zéro explicite se distingue d’une donnée inconnue.</p><p>Le calcul routier local, lorsqu’il est disponible, mesure un trajet automobile orienté depuis la station de référence. Il ne mesure pas le trafic en temps réel et n’est pas une zone isochrone.</p><p>Les exports sont recalculés côté serveur avec vos droits actuels et la version exacte du référentiel. Une modification du référentiel impose une actualisation avant export.</p><p>Version : <code>{reference.version.slice(0, 16)}</code> · {reference.scopeLabel}.</p></article>
-        </div>}
         {selected.length > 0 && <div className={styles.selection} role="region" aria-label="Sélection du comparateur"><strong>{selected.length} / {MAX_COMPARE_STATIONS} stations sélectionnées</strong><span>La sélection est conservée entre les vues et les filtres.</span><Button size="sm" disabled={selected.length < 2} onClick={() => setCompareOpen(true)}><GitCompareArrows aria-hidden />Comparer</Button><Button size="sm" variant="ghost" onClick={() => { setSelectedIds([]); setCompareOpen(false) }}><X aria-hidden />Vider</Button></div>}
       </>}
     </ModuleTabs>
@@ -248,4 +245,3 @@ function StationLabel({ station, onClick }: { station: StationDTO; onClick: () =
 function Empty() { return <p className={styles.empty}>Aucune station ne correspond à ce périmètre. Ajustez les filtres ou les enseignes sélectionnées.</p> }
 function ServiceList({ slugs }: { slugs: string[] }) { return <div className={styles.chips}>{slugs.length ? slugs.map(slug => <span key={slug}>{SERVICE_LABELS[slug] ?? slug}</span>) : <small>Aucun écart documenté</small>}</div> }
 function Source({ station }: { station: StationDTO }) { return <p className={styles.help}>Source : {station.source?.provider ?? 'Non renseignée'} · livraison {station.source?.deliveryDate ?? 'non datée'}{station.source?.declaredSourceDate ? ` · observation ${station.source.declaredSourceDate}` : ''} · {station.source?.fieldVerified ? 'vérification terrain déclarée' : 'vérification terrain à compléter'}.</p> }
-function Coverage({ value, color }: { value: { present: number; known: number; total: number; pct: number | null }; color: string }) { return <div className={styles.coverage}><strong>{value.pct === null ? 'Non renseigné' : `${n(value.pct, 1)} %`}</strong><div className={styles.track}><i style={{ width: `${value.pct ?? 0}%`, background: color }} /></div><small>{value.present} équipées / {value.known} documentées · {value.total - value.known} inconnues</small></div> }

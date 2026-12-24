@@ -108,7 +108,6 @@ export async function telechargerFichesPoints(o: { objectif: ObjectifPoint; poin
   const pdf = createReportPdf({
     title: lot ? `Lot de ${o.points.length} emplacements candidats` : `Fiche du point · ${o.points[0].titre}`,
     subtitle: `Simulation d’implantation · lecture « ${L.nom} »`,
-    brandColor: '#0f7d8c',
     metaLines: [...(o.enseigne ? [`Enseigne : ${o.enseigne}`] : []), ...(o.fichier ? [`Fichier importé : ${o.fichier}`] : []), ...(o.auteur ? [`Établi par : ${o.auteur}`] : []), `Le ${horodatage}`],
     filigrane: ['BLACK BARIL', `${ini} · ${horodatage}`],
     piedDePage: `${ini} · ${horodatage} · Tracés © contributeurs OpenStreetMap (ODbL) · Population estimée (délégations 2024)`,

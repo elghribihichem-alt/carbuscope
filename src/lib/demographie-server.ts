@@ -14,7 +14,7 @@ export const DELEGATION_INT_FIELDS = ["population", ...VEHICLE_CATEGORIES.map(v 
 export const DELEGATION_PCT_FIELDS = ["urbanPct", "ruralPct"] as const
 
 /** Champs du volet Gouvernorats — requis = non effaçables (modèle historique
- *  alimentant carte, implantation, rapports, calculateurs, back-office). */
+ *  alimentant carte, implantation, rapports, back-office). */
 export const GOVERNORAT_REQUIRED_INT_FIELDS = ["population", "vehicles"] as const
 export const GOVERNORAT_REQUIRED_FLOAT_FIELDS = ["motorizationRate", "avgFleetAge"] as const
 export const GOVERNORAT_OPTIONAL_PCT_FIELDS = ["menPct", "womenPct", "urbanPct", "ruralPct"] as const

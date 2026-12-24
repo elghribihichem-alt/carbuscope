@@ -12,7 +12,7 @@ export async function downloadShadowRegisterPdf(brandSlug: string) {
   if (!response.ok) throw new Error(data.error ?? 'Export non autorisé.')
   const { workspace } = data
   const generatedAt = new Date(data.generatedAt)
-  const pdf = createReportPdf({ title: 'Shadow Market — État actuel du recensement', subtitle: workspace.tenantName, brandColor: '#123B53', metaLines: [`Généré le ${generatedAt.toLocaleString('fr-FR')}`, `${workspace.sites.length} points · ${workspace.observations.length} observations`] })
+  const pdf = createReportPdf({ title: 'Shadow Market — État actuel du recensement', subtitle: workspace.tenantName, metaLines: [`Généré le ${generatedAt.toLocaleString('fr-FR')}`, `${workspace.sites.length} points · ${workspace.observations.length} observations`] })
   paragraph(pdf, 'État du recensement à la date de génération. Chaque observation conserve son statut de contrôle et sa source.')
   sectionTitle(pdf, 'Points recensés')
   table(pdf, { head: ['Code', 'Point', 'Territoire', 'Coordonnées'], body: workspace.sites.map(site => [site.code, site.label, site.location.governorates.map(area => area.name).join(' / '), `${site.lat.toFixed(6)}, ${site.lng.toFixed(6)}`]), fontSize: 7 })

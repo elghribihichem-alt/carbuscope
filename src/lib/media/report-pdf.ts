@@ -1,4 +1,4 @@
-// CarbuScope — Module Média (T60) : RAPPORT PDF DE SIMULATION — généré
+// BLACK BARIL — Module Média (T60) : RAPPORT PDF DE SIMULATION — généré
 // CÔTÉ SERVEUR (jamais client) pour garantir la cohérence et permettre le
 // filigrane. Contenu conforme à l'étape 4 : en-tête (enseigne, dates, budget,
 // nb de faces), carte statique, tableau récapitulatif des faces, répartitions
@@ -7,9 +7,9 @@
 
 import { jsPDF } from "jspdf"
 import autoTable from "jspdf-autotable"
+import { MARQUE_RGB } from "../enseigne-couleurs"
 import type { SimulationDTO } from "./shared"
 
-const EMERALD: [number, number, number] = [5, 150, 105]
 const AMBER: [number, number, number] = [217, 119, 6]
 const ZINC: [number, number, number] = [82, 82, 91]
 const LIGHT: [number, number, number] = [244, 244, 245]
@@ -21,13 +21,7 @@ export interface PdfOptions {
   watermark?: boolean
   lang?: string
   brandName: string
-  brandColor?: string
   shareInfo?: string // mention du lien signé
-}
-
-function hexToRgb(hex: string): [number, number, number] {
-  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex)
-  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : EMERALD
 }
 
 export function buildSimulationPdf(sim: SimulationDTO, opts: PdfOptions): Buffer {
@@ -36,7 +30,7 @@ export function buildSimulationPdf(sim: SimulationDTO, opts: PdfOptions): Buffer
   const H = 297
   const M = 14
   const r = sim.results!
-  const color = hexToRgb(opts.brandColor ?? "#059669")
+  const color = MARQUE_RGB
   const d = (iso: string | null) =>
     iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) : "—"
 
@@ -44,7 +38,7 @@ export function buildSimulationPdf(sim: SimulationDTO, opts: PdfOptions): Buffer
   if (opts.watermark) {
     doc.setTextColor(160, 160, 168)
     doc.setFontSize(64)
-    doc.text("CARBUSCOPE", W / 2, H / 2, { align: "center", angle: 45 })
+    doc.text("BLACK BARIL", W / 2, H / 2, { align: "center", angle: 45 })
   }
 
   // ── En-tête : bandeau enseigne + identité du rapport
@@ -56,7 +50,7 @@ export function buildSimulationPdf(sim: SimulationDTO, opts: PdfOptions): Buffer
   doc.text(opts.brandName.toUpperCase(), M, 13)
   doc.setFont("helvetica", "normal")
   doc.setFontSize(9)
-  doc.text("Rapport de simulation d'affichage — CarbuScope Média", M, 20)
+  doc.text("Rapport de simulation d'affichage · BLACK BARIL", M, 20)
   doc.text(`${sim.name}${sim.client ? ` · Client : ${sim.client}` : ""}`, M, 25.5)
 
   doc.setTextColor(...ZINC)
@@ -153,7 +147,7 @@ export function buildSimulationPdf(sim: SimulationDTO, opts: PdfOptions): Buffer
     doc.setFont("helvetica", "normal")
     doc.setTextColor(...ZINC)
     doc.text(f.format.slice(0, 16), M, by + 3)
-    doc.setFillColor(...EMERALD)
+    doc.setFillColor(...MARQUE_RGB)
     doc.rect(M + 40, by, Math.max(2, (W - 2 * M - 80) * (f.odv / maxFmt)), 3.6, "F")
     doc.text(`${fmtInt(f.odv)} ODV · ${fmtDT(f.cout)}`, W - M - 40, by + 3)
   })
@@ -210,7 +204,7 @@ export function buildSimulationPdf(sim: SimulationDTO, opts: PdfOptions): Buffer
     doc.setPage(p)
     doc.setFontSize(7)
     doc.setTextColor(161, 161, 170)
-    doc.text(`CarbuScope Média — généré le ${new Date().toLocaleString("fr-FR")} — lecture seule`, M, H - 8)
+    doc.text(`BLACK BARIL · Affichage, généré le ${new Date().toLocaleString("fr-FR")} — lecture seule`, M, H - 8)
     doc.text(`${p}/${pages}`, W - M, H - 8, { align: "right" })
     if (opts.shareInfo) {
       doc.text(opts.shareInfo.slice(0, 120), M, H - 4)

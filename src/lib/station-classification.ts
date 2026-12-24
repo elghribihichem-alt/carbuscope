@@ -32,7 +32,7 @@ const NB_FAMILLES = Object.keys(FAMILLES_SERVICES).length
 const POIDS_MINIMUM = 50
 /** Points pour 0, 1, 2, 3, 4, puis 5 concurrents et plus. L'enseigne décide si un voisin fait perdre ou gagner de la valeur. */
 export const CONCURRENTS = ['Aucun', '1', '2', '3', '4', '5 et plus'] as const
-const POINTS_CONCURRENTS = [100, 80, 60, 40, 20, 0], POPULATION_PLEINE = 60_000
+const POINTS_CONCURRENTS = [100, 90, 80, 70, 60, 50], POPULATION_PLEINE = 60_000
 
 const note = z.number().int().min(0).max(100)
 const parCle = <K extends string, V extends z.ZodType>(cles: readonly K[], valeur: V) => z.object(Object.fromEntries(cles.map(c => [c, valeur])) as Record<K, V>).strict()

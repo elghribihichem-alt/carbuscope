@@ -455,7 +455,6 @@ export const ar: Partial<Dict> = {
   "rm.tabs.map": "الخريطة التفاعلية",
   "rm.tabs.stations": "محطاتي",
   "rm.tabs.competition": "المنافسة",
-  "rm.tabs.calculators": "الحاسبات",
   "rm.tabs.implantation": "التوسع",
   "rm.tabs.prices": "الأسعار والهوامش",
   "rm.tabs.veille": "المراقبة",

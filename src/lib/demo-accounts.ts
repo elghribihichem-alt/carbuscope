@@ -98,7 +98,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     role: "EXPANSION",
     mode: "portail",
     color: "#7c3aed",
-    bio: "Études d'implantation et calculateurs de rentabilité Ola Energy.",
+    bio: "Études d'implantation et simulations de rentabilité Ola Energy.",
   },
   {
     id: "leila",

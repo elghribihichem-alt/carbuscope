@@ -6,7 +6,7 @@ export const MATRIX_MODULES = [
   ['prices','Prix et marges'],['reviews','Avis et réputation'],['shadow','Shadow Market'],
   ['radar','Opportunity Radar · stations et franchise'],['hubs','Mobility Hubs · centres de services'],
   ['missions','Missions et agents'],['media','Média et campagnes'],
-  ['reports','Rapports'],['calculations','Calculateurs'],['demography','Démographie'],
+  ['reports','Rapports'],['demography','Démographie'],
   ['watch','Veille et alertes'],['integrations','Données et intégrations'],
   ['settings','Paramètres'],['matrix','Matrice des accès'],
 ] as const
@@ -52,7 +52,7 @@ export const PROFILE_TEMPLATES = [
   {key:'NETWORK',name:'Direction réseau',description:'Stations, hubs, missions et veille ; concurrence en lecture.',permissions:{...rolePermissions(['stations','traffic','hubs','missions','watch','reviews']),competition:['read']} as MatrixPermissions},
   {key:'COMMERCIAL',name:'Direction commerciale',description:'Réseau, concurrence, campagnes et développement.',permissions:rolePermissions(['stations','competition','traffic','media','radar','reviews'])},
   {key:'MARKETING',name:'Marketing et communication',description:'Campagnes et réputation.',permissions:rolePermissions(['media','reviews'])},
-  {key:'EXPANSION',name:'Direction expansion',description:'Implantation, franchise et simulations.',permissions:rolePermissions(['radar','traffic','calculations','demography'])},
+  {key:'EXPANSION',name:'Direction expansion',description:'Implantation, franchise et simulations.',permissions:rolePermissions(['radar','traffic','demography'])},
   {key:'WATCH',name:'Responsable veille terrain',description:'Équipes, missions et Shadow Market.',permissions:rolePermissions(['missions','shadow','watch'])},
   {key:'AGENT',name:'Agent terrain',description:'Consultation réseau et saisie des missions.',permissions:{dashboard:['read'],stations:['read'],missions:['read','create','update']} as MatrixPermissions},
   {key:'VIEWER',name:'Observateur',description:'Lecture seule. Aucun droit de mutation ni d’export.',permissions:Object.fromEntries(moduleIds.filter(id=>id!=='matrix').map(id=>[id,['read']])) as MatrixPermissions},
@@ -65,7 +65,7 @@ export function navigationModule(espace:string,tab:string,portalTab:string):Matr
   if(espace==='agents')return 'missions'
   if(espace==='backoffice')return 'integrations'
   const id=espace==='portail'?portalTab:tab
-  const map:Record<string,MatrixModule>={dashboard:'dashboard',stations:'stations',map:'stations',competition:'competition',traffic:'traffic',prices:'prices',reviews:'reviews',radar:'radar',implantation:'radar',hubs:'hubs',terrain:'missions',media:'media',reports:'reports',calculators:'calculations',demographie:'demography',veille:'watch',api:'integrations',settings:'settings',lieux:'settings',matrix:'matrix'}
-  // Les flux de louages relèvent du trafic (13 déc. 2026), plus des calculateurs.
+  const map:Record<string,MatrixModule>={dashboard:'dashboard',stations:'stations',map:'stations',competition:'competition',traffic:'traffic',prices:'prices',reviews:'reviews',radar:'radar',implantation:'radar',hubs:'hubs',terrain:'missions',media:'media',reports:'reports',demographie:'demography',veille:'watch',api:'integrations',settings:'settings',lieux:'settings',matrix:'matrix'}
+  // Les flux de louages relèvent du trafic (13 déc. 2026), écran et données.
   return id==='louages'?'traffic':id==='history'?'matrix':map[id]??'dashboard'
 }

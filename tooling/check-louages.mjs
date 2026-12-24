@@ -61,7 +61,7 @@ assert(Math.abs(shares.reduce((sum, share) => sum + share, 0) - 1) < 1e-12)
 assert(Math.abs(shares.reduce((sum, share) => sum + share * normal.trips, 0) - normal.trips) < 1e-9)
 // Les louages relèvent du trafic depuis le 13/12/2026.
 assert.equal(navigationModule('portail', 'stations', 'louages'), 'traffic')
-assert.equal(allows({ enabled: true, isOwner: false, disabledModules: ['calculations'], permissions: { calculations: ['read'] } }, 'calculations'), false)
+assert.equal(allows({ enabled: true, isOwner: false, disabledModules: ['traffic'], permissions: { traffic: ['read'] } }, 'traffic'), false)
 const reset = demoLouageLines()
 reset[0].fleet = 1
 assert.equal(demoLouageLines()[0].fleet, 86)

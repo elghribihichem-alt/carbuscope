@@ -1,3 +1,4 @@
+import { AUTRES_ENSEIGNES, MARQUE } from './enseigne-couleurs'
 import { checkPage, createReportPdf, finishReportPages, paragraph, sectionTitle, table } from './report-pdf'
 import { DIRECTIONS, LEVELS, MEASURE_TYPES, ROAD_CLASSES, ZONE_TYPES, postBand, trafficIndicators, trafficStroke, volumeWidth,
   type TrafficFilters, type TrafficPoint, type TrafficSelection, type TrafficWorkspace } from './road-traffic'
@@ -8,7 +9,7 @@ const position = (point: TrafficPoint | null) => point ? point[1].toFixed(5) + '
 export function roadTrafficPdf(workspace: TrafficWorkspace, selection: TrafficSelection, filters: TrafficFilters, nomGouv: (gouvernorat: string) => string = nom => nom) {
   const { segments, stations, zones, links } = selection
   const indicators = trafficIndicators(selection)
-  const pdf = createReportPdf({ orientation: 'landscape', title: 'Trafic routier', brandColor: '#1a6556',
+  const pdf = createReportPdf({ orientation: 'landscape', title: 'Trafic routier',
     subtitle: workspace.tenantName + ' · ' + (filters.governorate ? nomGouv(filters.governorate) : 'Gouvernorats autorisés'),
     metaLines: ['Extraction du ' + date.format(new Date()), [filters.roadClass && ROAD_CLASSES[filters.roadClass],
       filters.brand && ('Enseigne : ' + (stations.find(row => row.brandSlug === filters.brand)?.brandName ?? filters.brand)),
@@ -37,7 +38,7 @@ export function roadTrafficPdf(workspace: TrafficWorkspace, selection: TrafficSe
       margin + mapWidth / 2 + (lng - (west + east) / 2) * scale * aspect,
       y + 30 + ((south + north) / 2 - lat) * scale,
     ]
-    doc.setFillColor('#edf4ef').rect(margin, y, mapWidth, 60, 'F')
+    doc.setFillColor('#f4f2ed').rect(margin, y, mapWidth, 60, 'F')
     for (const zone of zones) {
       if (!zone.polygon) continue
       doc.setLineWidth(.25).setDrawColor('#865595').setFillColor('#e5d9e9')
@@ -52,21 +53,21 @@ export function roadTrafficPdf(workspace: TrafficWorkspace, selection: TrafficSe
       for (const line of postBand(segment)) doc.path(line.map((point, i) => ({ op: i ? 'l' : 'm', c: project(point) }))).stroke()
       doc.circle(...project(segment.measurement.point), 1.25, 'FD')
     }
-    for (const station of stations) if (station.point) doc.setFillColor(station.own ? '#027f66' : '#a75537').circle(...project(station.point), .6, 'F')
+    for (const station of stations) if (station.point) doc.setFillColor(station.own ? MARQUE : AUTRES_ENSEIGNES).circle(...project(station.point), .6, 'F')
     for (const zone of zones) doc.setFillColor('#865595').circle(...project(zone.point), 1, 'F')
     const measured = segments.filter(segment => segment.measurement !== null)
-    doc.setTextColor('#1a312a').setFont('helvetica', 'bold').setFontSize(10).text('Comptages de la sélection', summaryX, y + 5)
+    doc.setTextColor('#14181f').setFont('helvetica', 'bold').setFontSize(10).text('Comptages de la sélection', summaryX, y + 5)
     doc.setFont('helvetica', 'normal').setFontSize(8).text(`${segments.length} tronçon(s) · ${stations.length} station(s) · ${zones.length} zone(s)`, summaryX, y + 12)
     measured.slice(0, 4).forEach((segment, i) => {
       const count = segment.measurement!
       const line = y + 21 + i * 8
       doc.setFillColor(trafficStroke(count.vehicles)).circle(summaryX + 1, line - .8, .9, 'F')
-      doc.setTextColor('#1a312a').text(`${segment.code} · ${count.vehicles} véh./j · ${count.year}`, summaryX + 5, line)
+      doc.setTextColor('#14181f').text(`${segment.code} · ${count.vehicles} véh./j · ${count.year}`, summaryX + 5, line)
     })
     if (measured.length > 4) doc.text(`+${measured.length - 4} autre(s) dans le tableau`, summaryX, y + 56)
     if (!measured.length) doc.text('Comptages à documenter.', summaryX, y + 21)
     pdf.cursor.y = y + 65
-    paragraph(pdf, 'Gris : itinéraire de contexte. Couleur sur l’axe : poste de comptage. Vert : mon réseau. Terre cuite : autres enseignes. Violet : zones. Fond de l’extrait : éléments de la sélection.', { size: 8, muted: true })
+    paragraph(pdf, 'Gris : itinéraire de contexte. Couleur sur l’axe : poste de comptage. Bleu-vert : mon réseau. Terre cuite : autres enseignes. Violet : zones. Fond de l’extrait : éléments de la sélection.', { size: 8, muted: true })
   }
   const section = (title: string, head: string[], body: (number | string)[][]) => {
     checkPage(pdf, 32)
