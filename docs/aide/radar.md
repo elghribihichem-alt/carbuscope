@@ -23,7 +23,7 @@ Territoires et développement › Opportunity Radar, avec trois onglets : Zones 
 
 1. Cliquez sur la carte, ou saisissez « latitude, longitude ».
 2. La fiche donne les stations à 1, 3 et 5 km, les vôtres et celles des concurrents, la route la plus proche, les stations sur la même route avec leur côté, et la population estimée.
-3. « Importer un lot » évalue jusqu'à 100 terrains relevés (Excel ou CSV). Ils restent dans l'ordre du fichier. Cochez-en 2 ou 3 pour les comparer.
+3. « Importer un lot » mesure jusqu'à 100 terrains relevés (Excel ou CSV). Ils restent dans l'ordre du fichier. Cochez-en 2 ou 3 pour les comparer.
 4. « Créer une demande de terrain » ouvre la demande à cet endroit.
 
 Il n'y a **pas de note ni de verdict** : vous avez les mesures, vous jugez.

@@ -35,7 +35,7 @@ const SettingsTab = dynamic(() => import('@/components/settings/settings-tab').t
 const DemographieTerrain = dynamic(() => import('@/components/demographie/demographie-terrain').then(m => m.DemographieTerrain), { loading: ModuleLoading })
 const PortalView = dynamic(() => import('@/components/portal/portal-view').then(m => m.PortalView), { loading: ModuleLoading })
 const BackofficeView = dynamic(() => import('@/components/backoffice/backoffice-view').then(m => m.BackofficeView), { loading: ModuleLoading })
-const ShadowView = dynamic(() => import('@/components/shadow/shadow-view').then(m => m.ShadowView), { loading: ModuleLoading })
+const ShadowModule = dynamic(() => import('@/components/shadow/shadow-module').then(m => m.ShadowModule), { loading: ModuleLoading })
 const MobileAgentView = dynamic(() => import('@/components/mobile/mobile-agent-view').then(m => m.MobileAgentView), { loading: ModuleLoading })
 const GaresWorkspace = dynamic(() => import('@/components/louages/gares-workspace').then(m => m.GaresWorkspace), { loading: ModuleLoading })
 
@@ -88,7 +88,7 @@ export function BrandSpaceView() {
   if (espace === "portail") return <PortalView />
 
   // -- Shadow Market (marché parallèle) --
-  if (espace === "shadow") return <ShadowView />
+  if (espace === "shadow") return <ShadowModule />
 
   // -- Back-office plateforme --
   if (espace === "backoffice") return <BackofficeView />

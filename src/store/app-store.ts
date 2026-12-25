@@ -101,7 +101,7 @@ interface AppState {
   /** "anon" = écran de connexion ; "auth" = session serveur active. */
   authStatus: "anon" | "auth"
   // ---- T46 : navigation verticale (sidebar accordéon) ----
-  /** Sous-navigation des modules : clé = module (ex. "shadow-recensement"), valeur = section active. */
+  /** Sous-navigation des modules : clé = module (ex. "radar"), valeur = section active. */
   nav: Record<string, string>
   setNav: (key: string, value: string) => void
   /** Sidebar desktop repliée en rail d'icônes. */

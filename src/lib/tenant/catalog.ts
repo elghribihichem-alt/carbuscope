@@ -3,7 +3,7 @@ import {invalidateRequestCatalog} from './request-cache'
 import { db } from '@/lib/db'
 import type { SessionUser } from '@/lib/types'
 
-export type CatalogType = 'STATION' | 'MEDIA_FACE' | 'TRAFFIC_COUNT' | 'LAND_REQUEST' | 'TENANT_PROFILE'
+export type CatalogType = 'STATION' | 'MEDIA_FACE' | 'TRAFFIC_COUNT' | 'LAND_REQUEST' | 'HUB_REQUEST' | 'TENANT_PROFILE'
 export class CatalogConflictError extends Error{constructor(){super('La fiche a changé depuis son ouverture. Rechargez-la avant d’enregistrer.');this.name='CatalogConflictError'}}
 export type Values = Record<string, Prisma.InputJsonValue | null>
 export const objectValues = (value: unknown): Values => value && typeof value === 'object' && !Array.isArray(value) ? value as Values : {}

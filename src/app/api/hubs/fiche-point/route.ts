@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 const MAX_LOT = 100
 const entree = z.object({ lat: z.coerce.number().min(30).max(38), lng: z.coerce.number().min(7).max(12), objectif: z.enum(['hub', 'station']).default('hub') })
 
-/** Fiche d'un point (hub de services ou nouvelle station) : mesures depuis le point, score sur données réelles. */
+/** Fiche d'un point (hub de services ou nouvelle station) : les mesures depuis le point, sans note. */
 export const GET = withMatrix(withTenantErrors(async (request: Request) => {
   const actor = await getSessionUser()
   if (!actor) return NextResponse.json({ error: 'Connexion requise.' }, { status: 401 })

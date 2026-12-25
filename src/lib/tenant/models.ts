@@ -3,7 +3,7 @@ export const TENANT_PRIVATE_MODELS = [
   "MissionCampaignV2", "MissionMemberV2", "MissionVisitV2", "MissionEventV2",
   "TerrainBureau", "TerrainLienInscription", "TerrainControleur", "TerrainAcces", "TerrainAffectation",
   "TerritoireNomEnseigne",
-  "ShadowSiteV2", "ShadowObservationV2", "ShadowEventV2",
+  "PointTerrain", "ShadowSiteV2", "ShadowObservationV2", "ShadowEventV2",
   "Report",
   "ReportSchedule",
   "SavedCalculation",

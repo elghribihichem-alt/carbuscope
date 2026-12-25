@@ -7,7 +7,7 @@ import {ModuleHeader} from '@/components/shell/module-page'
 
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
-import { BarChart3, Bot, FileSignature, Fuel, Layers, LayoutDashboard, MapPinned, Megaphone, Receipt, ScrollText, Activity, UsersRound, Wrench, type LucideIcon } from "lucide-react"
+import { BarChart3, Bot, FileSignature, Fuel, Layers, LayoutDashboard, MapPinned, Megaphone, Receipt, ScrollText, Activity, UsersRound, type LucideIcon } from "lucide-react"
 import { useI18n, type DictKey } from "@/lib/i18n"
 import { useAppStore } from "@/store/app-store"
 import { SaOverview } from "./sa-overview"
@@ -17,7 +17,7 @@ import { SaCitizen } from "./sa-citizen"
 import { SaTraffic } from "./sa-traffic"
 import { SaReportMonitoring } from "./sa-report-monitoring"
 import { SaMissions } from "./sa-missions"
-import { SaShadowPublications } from "./sa-shadow-publications"
+import { SaRegistreTerrain } from "./sa-registre-terrain"
 import { SaStations } from "./sa-stations"
 import { SaContracts } from "./sa-contracts"
 import { SaPlans } from "./sa-plans"
@@ -27,12 +27,11 @@ import { SaDemographie } from "./sa-demographie"
 import { SaAiAgent } from "./sa-ai-agent"
 import { SaCarto } from "./sa-carto"
 import { SaAudit } from "./sa-audit"
-import { SaHubs } from "./sa-hubs"
 import { SaMedia } from "./sa-media"
 
 /**
  * En-tête de chaque écran de la console : même titre que dans le menu. Les écrans absents de cette table
- * (modules, citoyens, trafic, Shadow Market, missions, rapports programmés) portent leur propre en-tête.
+ * (modules, citoyens, trafic, Shadow Market, Mobility Hubs, missions, rapports programmés) portent leur propre en-tête.
  */
 const ENTETES: Record<string, { icon: LucideIcon; titre: DictKey; description: string }> = {
   overview: { icon: LayoutDashboard, titre: "sb.sa.overview", description: "Contrats, facturation, échéances et activité de la plateforme." },
@@ -44,7 +43,6 @@ const ENTETES: Record<string, { icon: LucideIcon; titre: DictKey; description: s
   audit: { icon: ScrollText, titre: "sb.sa.audit", description: "Toutes les actions sensibles, avec leur auteur et leur date." },
   stations: { icon: Fuel, titre: "sb.sa.stationNetwork", description: "Référentiel commun des stations et corrections proposées par les enseignes." },
   demo: { icon: BarChart3, titre: "sb.sa.demo", description: "Population, urbanisation et parc automobile, par gouvernorat, délégation et cité." },
-  hubs: { icon: Wrench, titre: "sb.sa.hubs", description: "Suivi des centres de services et des études d’implantation." },
   media: { icon: Megaphone, titre: "sb.sa.media", description: "Panneaux, propriétaires, permissions et audience." },
   ai: { icon: Bot, titre: "sb.sa.ai", description: "Tâches de l’agent et activation par enseigne." },
   carto: { icon: MapPinned, titre: "sb.sa.carto", description: "Zone de couverture des cartes de la plateforme." },
@@ -83,7 +81,7 @@ export function SuperAdminView() {
           <SaMissions />
         </TabsContent>
         <TabsContent value="shadow" className="mt-0 space-y-4">
-          <SaShadowPublications />
+          <SaRegistreTerrain registre="INFORMEL" />
         </TabsContent>
         <TabsContent value="traffic" className="mt-0 space-y-4">
           <SaTraffic />
@@ -109,10 +107,8 @@ export function SuperAdminView() {
         <TabsContent value="demo" className="mt-0 space-y-4">
           <SaDemographie />
         </TabsContent>
-        {/* T54-Cb — volet « Mobility Hub » : supervision réseau des TMP
-            (lecture seule SA en V1 — KPIs, entonnoir, table des hubs). */}
         <TabsContent value="hubs" className="mt-0 space-y-4">
-          <SaHubs />
+          <SaRegistreTerrain registre="GARAGE" />
         </TabsContent>
         {/* T60 — volet « Média (référentiel) » : panneaux & faces, propriétaires,
             matrice de permissions + aperçu, trafic & audience, audit, moteur. */}

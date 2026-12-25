@@ -1,5 +1,5 @@
 import type {MatrixAction,MatrixModule} from './matrix-policy'
-export type RoutePolicy={module:MatrixModule|null;action:MatrixAction;public?:boolean;platform?:boolean;anyOf?:MatrixModule[];retired?:boolean}
+export type RoutePolicy={module:MatrixModule|null;action:MatrixAction;public?:boolean;platform?:boolean;anyOf?:MatrixModule[]}
 // Match by path segment, never by a caller-supplied tenant, role or module.
 export function matrixRoutePolicy(path:string,method:string):RoutePolicy{
  if(path==='/api/intelligence/comparison-export')return {module:'reviews',action:'export'}
@@ -15,16 +15,10 @@ export function matrixRoutePolicy(path:string,method:string):RoutePolicy{
  // Watch transitions check their exact update/manage/delete capability again
  // inside the transaction; a reviewer need not receive generic edit rights.
  if(path==='/api/alerts/workspace'&&method==='PATCH')return {module:'watch',action:'read'}
- if(path==='/api/hubs/workspace'&&method==='PATCH')return {module:'hubs',action:'read'}
- if(path==='/api/hubs/providers'&&method==='PATCH')return {module:'hubs',action:'read'}
- if(path==='/api/hubs/studies'&&method==='PATCH')return {module:'hubs',action:'read'}
  if(path==='/api/hubs/fiche-point'&&method==='POST')return {module:'hubs',action:'read'}
  if(path==='/api/radar/fiche-point'&&method==='POST')return {module:'radar',action:'read'}
- if(path==='/api/shadow/v2/publications'&&method==='POST')return {module:'shadow',action:'manage'}
- if(root==='shadow'&&parts[2]!=='v2')return {module:'shadow',action,retired:true}
  if(method==='GET'&&['/api/geography/boundaries','/api/geography/locate','/api/geography/population','/api/geography/lieux','/api/demonstration'].includes(path))return {module:null,action,anyOf:['dashboard','stations','competition','shadow','radar','hubs','missions','media','demography','reviews','watch']}
  if(root==='auth'||path==='/api'||/^\/api\/media\/share\/[^/]+$/.test(path))return {module:null,action,public:true}
- if(/^\/api\/shadow\/v2\/observations\/[^/]+\/actions$/.test(path)&&method==='POST')return {module:'shadow',action:'read'}
  if(/^\/api\/missions\/v2\/agent\/visits\/[^/]+\/presence$/.test(path)&&method==='POST')return {module:'missions',action:'read'}
  if(/^\/api\/missions\/v2\/agent\/visits\/[^/]+\/start$/.test(path)&&method==='POST')return {module:'missions',action:'update'}
  if(/^\/api\/missions\/v2\/agent\/visits\/[^/]+\/report\/submit$/.test(path)&&method==='POST')return {module:'missions',action:'update'}
@@ -58,8 +52,8 @@ export function matrixRoutePolicy(path:string,method:string):RoutePolicy{
  if(root==='media'&&['permissions','engine','owners','panels'].includes(parts[2])&&method!=='GET')return {module:'media',action:'manage'}
  if(root==='media'&&parts[2]==='tariffs')return {module:'media',action:method==='GET'?'read':'update'}
  if(root==='media'&&parts[2]==='members')return {module:'media',action:method==='GET'?'read':'manage'}
- const exporting=parts.some(part=>['export','pdf','share'].includes(part))||root==='shadow'&&parts[2]==='reports'
- const computing=method==='POST'&&((root==='media'&&parts[2]==='compare')||(root==='pub'&&parts[2]==='optimize')||(root==='shadow'&&parts.includes('simulation')))
+ const exporting=parts.some(part=>['export','pdf','share'].includes(part))
+ const computing=method==='POST'&&((root==='media'&&parts[2]==='compare')||(root==='pub'&&parts[2]==='optimize'))
  const publicRead=method==='GET'&&['stations','brands','services','governorats','prices','roads','projects','reviews'].includes(root)
  if(root==='reviews'&&method==='POST'&&parts.length===2)return {module:null,action,public:true}
  if(root==='contributions'&&method==='POST')return {module:null,action,public:true}

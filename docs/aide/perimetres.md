@@ -36,7 +36,7 @@ Les gouvernorats et délégations sont ceux du référentiel territorial de BLAC
 ## Limites connues
 
 - Une station dont la délégation n'est pas encore établie (position à vérifier) n'apparaît que pour les utilisateurs qui ont son **gouvernorat entier**, pas pour ceux qui n'ont que certaines délégations.
-- Quelques écrans plus anciens (simulateurs de hubs, calculs) filtrent encore par gouvernorat : un utilisateur limité à quelques délégations y voit pour l'instant tout le gouvernorat de ces délégations. Ils seront mis à niveau écran par écran.
+- Quelques écrans plus anciens filtrent encore par gouvernorat : un utilisateur limité à quelques délégations y voit pour l'instant tout le gouvernorat de ces délégations. Ils seront mis à niveau écran par écran.
 - Si le périmètre d'un profil est réduit plus tard, celui de ses utilisateurs est réduit d'autant, automatiquement.
 
 ## Questions fréquentes

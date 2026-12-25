@@ -7,7 +7,7 @@ import { ModuleHeader } from '@/components/shell/module-page'
 import { ModuleTabs, type ModuleTab } from '@/components/shell/module-tabs'
 import { allows } from '@/lib/tenant/matrix-policy'
 import { useAppStore } from '@/store/app-store'
-import { DemandesWorkspace, type Depart } from './demandes-workspace'
+import { DemandesWorkspace, type Depart } from '@/components/dossiers/demandes-workspace'
 import { ZonesWorkspace } from './zones-workspace'
 
 /** Le parcours d'une nouvelle station : où il n'y en a pas, ce que vaut un terrain, puis la demande et sa décision. */
@@ -27,8 +27,8 @@ export function RadarModule() {
     <ModuleTabs value={onglet} onChange={aller} items={ONGLETS} label="Opportunity Radar">
       <div className="pt-4">
         {onglet === 'zones' && <ZonesWorkspace />}
-        {onglet === 'terrain' && <EvaluerPoint objectif="station" onCreerDemande={allows(matrix, 'radar', 'create') ? (p, nom) => { setDepart({ point: [p.lng, p.lat], lieu: nom }); aller('demandes') } : undefined} />}
-        {onglet === 'demandes' && <DemandesWorkspace depart={depart} onDepartLu={oublier} />}
+        {onglet === 'terrain' && <EvaluerPoint objectif="station" onCreer={allows(matrix, 'radar', 'create') ? (p, nom) => { setDepart({ point: [p.lng, p.lat], lieu: nom }); aller('demandes') } : undefined} />}
+        {onglet === 'demandes' && <DemandesWorkspace objet="station" depart={depart} onDepartLu={oublier} />}
       </div>
     </ModuleTabs>
   </div>

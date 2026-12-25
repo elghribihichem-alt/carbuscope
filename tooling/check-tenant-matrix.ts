@@ -54,7 +54,7 @@ try{
   const url='/api/'+path.relative('src/app/api',path.dirname(p)).replaceAll('\\','/').replaceAll(/\[[^\]]+\]/g,'sample')
   const body=fs.readFileSync(p,'utf8');for(const match of body.matchAll(/export\s+(?:async\s+function|function|const)\s+(GET|POST|PATCH|PUT|DELETE|HEAD|OPTIONS)\b/g)){
    const policy=matrixRoutePolicy(url.replace(/\/$/,''),match[1]);assert.ok(policy.module||policy.anyOf?.length||policy.public||policy.platform||url==='/api/tenant/access',`${url} ${match[1]} non classifiée`)
-   if(!url.startsWith('/api/auth/')&&!url.startsWith('/api/super/'))assert.ok(body.includes('matrix-route-guard')||body.includes('@/lib/shadow-v2/route')&&body.includes('shadowRoute('),`${url} sans garde`)
+   if(!url.startsWith('/api/auth/')&&!url.startsWith('/api/super/'))assert.ok(body.includes('matrix-route-guard'),`${url} sans garde`)
    routes++
   }
  }}}

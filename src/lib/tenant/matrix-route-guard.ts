@@ -17,7 +17,6 @@ export function withMatrix<T extends (...args:any[])=>Promise<any>>(handler:T):T
    // reads still obey a signed-in tenant's Matrice.
    if(policy.public&&policy.module===null)return handler(...args)
    if(!actor&&!policy.public)return NextResponse.json({error:'Connexion requise.'},{status:401})
-   if(policy.retired)return NextResponse.json({error:'Ce parcours de démonstration a été remplacé. Actualisez BLACK BARIL pour utiliser le recensement documenté.',replacement:'/api/shadow/v2/workspace'},{status:410})
    if(actor?.role==='SUPER_ADMIN')return handler(...args)
    if(!actor&&policy.public)return handler(...args)
    if(policy.anyOf){

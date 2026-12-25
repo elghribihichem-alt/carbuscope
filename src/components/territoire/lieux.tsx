@@ -51,7 +51,7 @@ export function useLieux() {
 }
 
 /**
- * Noms de l'enseigne pour des fiches qui gardent un gouvernorat en toutes lettres (hubs, louages) et une délégation par son
+ * Noms de l'enseigne pour des fiches qui gardent un gouvernorat en toutes lettres (louages) et une délégation par son
  * code officiel. Une délégation saisie avant le référentiel (texte libre) s'affiche telle quelle.
  */
 export function useNomLieu() {

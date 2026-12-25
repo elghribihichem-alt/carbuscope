@@ -4,7 +4,7 @@ Ce dossier contient l'**aide destinée aux utilisateurs** de BLACK BARIL. Il est
 
 ## Règles d'écriture
 
-- **Une page par module ou par outil**, nommée par son sujet : `simulateurs.md`, `concurrence-par-axe.md`…
+- **Une page par module ou par outil**, nommée par son sujet : `radar.md`, `concurrence-par-axe.md`…
 - **Elle s'adresse à l'utilisateur d'une enseigne**, pas au développeur. On ne nomme ni fichier, ni route, ni table.
 - **Chaque page suit le même plan :**
   1. À quoi sert l'écran ;
@@ -25,7 +25,7 @@ Ce dossier contient l'**aide destinée aux utilisateurs** de BLACK BARIL. Il est
 | [Tableau de bord](tableau-de-bord.md) | Pilotage › Tableau de bord | 2026-12-24 |
 | [Rapports](rapports.md) | Pilotage › Rapports | 2026-12-24 |
 | [Mes stations](mes-stations.md) | Réseau et expérience client › Mes stations | 2026-12-24 |
-| [Simulateur de hub](simulateurs.md) | Mobility Hubs › Implanter un hub | 2026-12-24 |
+| [Mobility Hubs](mobility-hubs.md) | Territoires et développement › Mobility Hubs · Console › Mobility Hubs | 2026-12-25 |
 | [Missions terrain](missions.md) | Missions terrain › Équipes terrain › Intervenants terrain · application `/terrain` · inscription publique | 2026-12-19 |
 | [Noms des lieux](noms-des-lieux.md) | Administration › Noms des lieux | 2026-12-22 |
 | [Opportunity Radar](radar.md) | Territoires et développement › Opportunity Radar | 2026-12-24 |
@@ -33,6 +33,7 @@ Ce dossier contient l'**aide destinée aux utilisateurs** de BLACK BARIL. Il est
 | [Concurrence](concurrence.md) | Réseau et expérience client › Concurrence | 2026-12-24 |
 | [Trafic routier](trafic-routier.md) | Réseau et expérience client › Trafic routier · Console › Trafic routier | 2026-12-24 |
 | [Gares de louages](gares-de-louages.md) | Territoires et développement › Gares de louages | 2026-12-24 |
+| [Shadow Market](shadow-market.md) | Territoires et développement › Shadow Market · Console › Shadow Market | 2026-12-24 |
 | [Classe des stations](classes.md) | Mes stations · Administration › Données et intégrations › Classement | 2026-12-24 |
 | [Stations écartées](stations-ecartees.md) | Console › Réseau de stations › Stations écartées | 2026-12-23 |
 | [Périmètres géographiques](perimetres.md) | Administration › Matrice › Profils et droits · Utilisateurs | 2026-12-19 |

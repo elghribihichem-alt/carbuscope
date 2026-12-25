@@ -5,8 +5,7 @@ import type { ReportDefinition } from '@/lib/report-center'
 import { REPORT_MAP_H, REPORT_MAP_W, type ReportMap, type ReportRing } from '@/lib/report-visuals'
 import { pointInPolygon } from '@/lib/geo'
 import { locatableStation } from '@/lib/geo'
-import { stationFieldKnown } from '@/lib/station-source'
-import { unqualifiedHubPosition } from '@/lib/hub-simulation'
+import { positionNonQualifiee, stationFieldKnown } from '@/lib/station-source'
 import type { StationDTO } from '@/lib/types'
 import { type District } from './districts'
 import { cleGouvernorat } from '@/lib/territoire/gouvernorats'
@@ -46,7 +45,7 @@ function toMap(title: string, features: Feature[], selected: (area: Feature) => 
     return { label:noms?.get(feature.properties.code)??feature.properties.name,rings,labelAt:label }
   })
   const points = stations.flatMap(station => {
-    if (!locatableStation(station) || !stationFieldKnown(station,'lat') || !stationFieldKnown(station,'lng') || unqualifiedHubPosition(station.source)) return []
+    if (!locatableStation(station) || !stationFieldKnown(station,'lat') || !stationFieldKnown(station,'lng') || positionNonQualifiee(station.source)) return []
     const {lat,lng} = station
     if (lat < south || lat > north || lng < west || lng > east) return []
     const inside=focus.some(feature=>polygonsOf(feature).some(([outer,...holes])=>

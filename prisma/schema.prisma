@@ -14,6 +14,7 @@ datasource db {
 }
 
 model Brand {
+  pointsTerrain PointTerrain[]
   shadowSitesV2 ShadowSiteV2[]
   shadowObservationsV2 ShadowObservationV2[]
   shadowEventsV2 ShadowEventV2[]
@@ -748,6 +749,37 @@ model MissionTask {
 // la Super Administration (vision nationale) et aux enseignes (leurs pertes).
 
 // Point de vente informel recensé sur le terrain.
+/// Registre de terrain : points de vente informels (Shadow Market), garages et ateliers (Mobility Hubs). tenantId null : socle commun, tenu par la console.
+model PointTerrain {
+  id              String          @id
+  code            String          @unique
+  tenantId        String?
+  tenant          Brand?          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  registre        String
+  type            String
+  repere          String
+  acces           String          @default("")
+  lat             Float
+  lng             Float
+  governorateCode String
+  delegationCode  String
+  services        Json            @default("[]")
+  reseau          String          @default("")
+  releves         Json
+  /// Point commun que l'enseigne complète chez elle.
+  communId        String?
+  commun          PointTerrain?  @relation("PointCommun", fields: [communId], references: [id], onDelete: SetNull)
+  copies          PointTerrain[] @relation("PointCommun")
+  proposition     String?
+  version         Int             @default(1)
+  creePar         String
+  creeLe          DateTime        @default(now())
+  modifieLe       DateTime        @updatedAt
+
+  @@unique([tenantId, communId])
+  @@index([registre, tenantId])
+}
+
 model ShadowSiteV2 {
   id String @id
   tenantId String?

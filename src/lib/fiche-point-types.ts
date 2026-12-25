@@ -1,30 +1,20 @@
 /** Fiche d'un point — types partagés client / serveur (sans dépendance serveur). */
 import type { Cote } from './cote-route'
+import type { Service, TypePoint } from './registre-terrain'
 
 export type ObjectifPoint = 'hub' | 'station'
-export type QualiteDonnee = 'REEL' | 'ESTIME' | 'DEMONSTRATION' | 'INDISPONIBLE'
 export const CERCLES_KM = [1, 3, 5] as const
 
-export type CritereFiche = {
-  cle: 'population' | 'acces' | 'reseau' | 'concurrence' | 'hubs' | 'parc'
-  libelle: string
-  /** Note 0-100, ou null quand la donnée n'est pas réelle : le critère est alors exclu du score. */
-  note: number | null
-  poids: number
-  qualite: QualiteDonnee
-  explication: string
-}
-
 /**
- * Note et verdict : lecture « hub » seulement. Pour une station, décision du 24/12/2026 : aucune note tant que la population par cité
- * manque (Kélibia ressortait « défavorable »). La fiche donne les mesures, l'enseigne juge.
+ * Aucune note ni verdict. Station : décision du 24/12/2026 (Kélibia ressortait « défavorable »). Hub : décision du 25/12/2026, la note
+ * reviendra quand les garages et la population par cité seront relevés ; ses anciens poids sont gardés dans l'étude du projet.
  */
-export type Evaluation = {
-  criteres: CritereFiche[]
-  score: number | null
-  /** Poids réellement appliqués (critères non réels exclus, autres rééchelonnés). */
-  poidsAppliques: number
-  verdict: 'FAVORABLE' | 'A_ETUDIER' | 'DEFAVORABLE' | 'INSUFFISANT'
+/** Garages et ateliers à 5 km : le socle commun et ceux de l'enseigne. Seuls ceux vus sur place sont comptés. */
+export type GaragesDuPoint = {
+  cercles: { km: number; vus: number; aVerifier: number }[]
+  /** Combien de garages vus à 3 km proposent chaque service. */
+  services: { service: Service; nombre: number }[]
+  proches: { lat: number; lng: number; repere: string; type: TypePoint; vu: boolean; distanceKm: number }[]
 }
 /** Stations sur la même route, à 10 km au plus à vol d'oiseau. */
 export type RouteDuPoint = {
@@ -46,14 +36,13 @@ export type FichePoint = {
   voisines: { lat: number; lng: number; nom: string; enseigne: string; couleur: string; propre: boolean; distanceKm: number }[]
   plusProcheEnseigne: { code: string; nom: string; distanceKm: number } | null
   plusProcheConcurrente: { code: string; nom: string; enseigne: string; distanceKm: number } | null
-  /** Hors agglomération : stations à 10 km le long de l'axe principal. */
-  /** Lecture « hub ». */
+  /** Hub, hors agglomération : stations à 10 km le long de l'axe principal. */
   corridor: { axe: string; enseigne: number; concurrentes: number } | null
-  hubs: { total: number; plusProche: { code: string; nom: string; distanceKm: number } | null }
+  /** Hub seulement ; null aussi quand l'enseigne n'a pas accès à Mobility Hubs. */
+  garages: GaragesDuPoint | null
+  hubs: { total: number; plusProche: { code: string; nom: string; distanceKm: number } | null } | null
   /** Lecture « station », quand un axe numéroté passe à 300 m ou moins. */
   route: RouteDuPoint | null
-  /** Lecture « hub » ; null pour une station. */
-  evaluation: Evaluation | null
   avertissements: string[]
   calculeLe: string
 }

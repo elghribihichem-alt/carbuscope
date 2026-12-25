@@ -479,7 +479,6 @@ export const fr = {
   // DictKey (source unique, traductibles à terme sans retoucher le composant).
   "sb.groups.enseigne": "Espace enseigne",
   "sb.groups.terrain": "Veille terrain",
-  "sb.groups.shadow": "Shadow Market",
   "sb.groups.backoffice": "Back-office plateforme",
   "sb.groups.superadmin": "Super Administration",
 
@@ -496,41 +495,6 @@ export const fr = {
   "sb.terrain.concurrents": "Fiches concurrents",
   "sb.terrain.app": "Application agents terrain",
 
-  // G6 — sections Shadow Market (accordéons).
-  "sb.shadow.overview": "Vue d'Ensemble",
-  "sb.shadow.overview.kpis": "Indicateurs Clés",
-  "sb.shadow.overview.alerts": "Alertes",
-  "sb.shadow.overview.top": "Top 10 Menaces",
-  "sb.shadow.overview.calendar": "Calendrier",
-  "sb.shadow.carto": "Cartographie",
-  "sb.shadow.carto.national": "Carte Nationale",
-  "sb.shadow.carto.district": "Par District",
-  "sb.shadow.carto.station": "Par Station",
-  "sb.shadow.carto.road": "Par Axe Routier",
-  "sb.shadow.carto.redzones": "Zones Rouges",
-  "sb.shadow.recensement": "Recensement",
-  "sb.shadow.rec.nouveau": "Nouveau Point",
-  "sb.shadow.rec.liste": "Liste des Points",
-  "sb.shadow.rec.maj": "Mises à Jour",
-  "sb.shadow.rec.audit": "Équipe d'Audit",
-  "sb.shadow.rec.validation": "Validation",
-  "sb.shadow.rec.galerie": "Galerie Photos",
-  "sb.shadow.impact": "Analyse d'Impact",
-  "sb.shadow.impact.station": "Perte par Station",
-  "sb.shadow.impact.region": "Perte par Région",
-  "sb.shadow.impact.cannibalisation": "Cannibalisation",
-  "sb.shadow.impact.tendance": "Tendance",
-  "sb.shadow.impact.simulation": "Simulation",
-  "sb.shadow.reports": "Rapports",
-  "sb.shadow.reports.monthly": "Rapport Mensuel",
-  "sb.shadow.reports.brand": "Rapport par Enseigne",
-  "sb.shadow.reports.custom": "Rapport Personnalisé",
-  "sb.shadow.reports.export": "Export / Partage",
-  "sb.shadow.settings": "Paramètres",
-  "sb.shadow.settings.access": "Accès & Droits",
-  "sb.shadow.settings.radii": "Rayons & Seuils",
-  "sb.shadow.settings.typologies": "Typologies",
-  "sb.shadow.settings.notifications": "Notifications",
 
   // G7 — outils du back-office plateforme.
   "sb.bo.moderation": "Modération",
@@ -562,12 +526,6 @@ export const fr = {
   // T54-A2 — Module 2 « Mobility Hub Operations » (Portail enseigne).
   "sb.hubs.title": "Mobility Hubs",
   "sb.media.title": "Média & Panneaux urbains",
-  "sb.hubs.desc": "Implanter des centres de services de l'enseigne, distincts des stations (pneumatiques, vidange, diagnostic) : carte des hubs, sites et ateliers, intervenants, simulation d'implantation et dossiers d'étude.",
-  "sb.hubs.carte": "Carte des TMP",
-  "sb.hubs.services": "Gestion des services",
-  "sb.hubs.clients": "Base clients TMP",
-  "sb.hubs.analytics": "Analytics & conversions",
-  "sb.hubs.parametres": "Paramètres TMP",
 
   // Aperçu mobile B2C — items de navigation.
   "sb.mobile.map": "Carte",
