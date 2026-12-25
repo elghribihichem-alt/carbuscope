@@ -28,7 +28,6 @@ export const TENANT_PRIVATE_MODELS = [
   "MediaShareLink",
   "MediaSavedFilter"
 , "ShadowPoint", "ShadowPointUpdate", "ShadowAlert", "ShadowMonthlyStat", "ZoneAlert"] as const
-export const TENANT_CATALOG_TYPES = ['STATION','MEDIA_FACE'] as const
 // Authoritative catalogue maintenance is separate from tenant workspaces.
 export const PLATFORM_REFERENCE_MODELS = ['AdministrativeDataset','AdministrativeArea','SaasPlan','StationService','Brand','Service','StationHistory','Alert','Movement','GovernoratStat','DemographicDelegation','DemographicCite','RoadAxis','InfraProject','FuelPrice','ShadowTypology','ShadowConfig','OpportunityConfig','PurchasingPower','LandIndicator','FranchiseKitItem','MediaUrbanReference','MediaOwner','MediaPanel','MediaBrandGroup','MediaEngineSetting','CartoBoundary','TerritoireNom','TerritoireVariante'] as const
 // Older configuration tables keep their original keys until their next schema migration.

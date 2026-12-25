@@ -80,22 +80,6 @@ try {
   assert.equal(exportHistory.status, 200); assert.equal(exportHistory.body.tenantId, a.user.tenantId)
   checks.push('Station privée invisible au concurrent ; journal et export limités au tenant')
 
-  const faces = async user => {
-    const response = await req('/api/media/faces', user)
-    assert.equal(response.status, 200)
-    return response.body.panels.flatMap(panel => panel.faces).filter(face => face.access === 'FULL')
-  }
-  const af = await faces(a), bf = await faces(b)
-  const face = af.find(face => bf.some(other => other.id === face.id))
-  assert.ok(face, 'Face commune consultable par les deux enseignes nécessaire.')
-  const bFace = bf.find(other => other.id === face.id)
-  const rawFace = await db.mediaFace.findUniqueOrThrow({ where: { id: face.id } })
-  const patched = await req('/api/media/faces/' + face.id, a, 'PATCH', { field: 'tmja', value: 54321 })
-  assert.equal(patched.status, 200); assert.equal(patched.body.face.tmja, 54321)
-  assert.equal((await faces(b)).find(other => other.id === face.id).tmja, bFace.tmja)
-  assert.equal((await db.mediaFace.findUniqueOrThrow({ where: { id: face.id } })).tmja, rawFace.tmja)
-  checks.push('Faces publicitaires : personnalisation isolée du socle et des concurrents')
-
   assert.equal((await req('/api/super/sauvegardes', a, 'POST', {})).status, 403)
   const backup = await req('/api/super/sauvegardes', platform, 'POST', {})
   assert.equal(backup.status, 201); assert.match(backup.body.sauvegarde.sha256, /^[a-f0-9]{64}$/)

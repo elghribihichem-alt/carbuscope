@@ -36,6 +36,5 @@ export function invalidateSocle(cle?: string) {
 }
 
 export const SOCLE_STATIONS = 'stations'
-export const SOCLE_FACES = 'faces-publicitaires'
 export const SOCLE_LIENS_ROUTIERS = 'liens-routiers'
 export const SOCLE_POPULATION = 'population-administrative'

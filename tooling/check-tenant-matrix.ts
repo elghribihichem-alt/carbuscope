@@ -59,7 +59,7 @@ try{
   }
  }}}
  walk('src/app/api')
- assert.equal(matrixRoutePolicy('/api/media/simulations/id/export','GET').action,'export')
+ assert.equal(matrixRoutePolicy('/api/affichage/panneaux','POST').action,'create')
  assert.equal(matrixRoutePolicy('/api/tenant/catalog/STATION/id','DELETE').action,'update')
  checks.push(`Classification et garde vérifiées sur ${routes} méthodes API`)
  fs.writeFileSync('local-recovery/matrix-integration-qa.json',JSON.stringify({ok:true,checks,routes},null,2));console.log(JSON.stringify({ok:true,checks}))

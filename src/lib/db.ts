@@ -30,7 +30,7 @@ export const db=privateDb.$extends({name:'black-baril-effective-catalogue',query
     }
     const legacyKey=LEGACY_TENANT_KEYS[model]
     const platformOnly=(PLATFORM_ONLY_MODELS as readonly string[]).includes(model)
-    const classified=model==='User'||model==='Station'||model==='MediaFace'||legacyKey||platformOnly||[...TENANT_PRIVATE_MODELS,...PLATFORM_REFERENCE_MODELS,...SHARED_INTAKE_MODELS,...TENANT_REPOSITORY_MODELS].includes(model as any)
+    const classified=model==='User'||model==='Station'||legacyKey||platformOnly||[...TENANT_PRIVATE_MODELS,...PLATFORM_REFERENCE_MODELS,...SHARED_INTAKE_MODELS,...TENANT_REPOSITORY_MODELS].includes(model as any)
     if(legacyKey||platformOnly||!classified){
       const {getSessionUser}=await import('./auth')
       const actor=await getSessionUser()
@@ -83,7 +83,7 @@ export const db=privateDb.$extends({name:'black-baril-effective-catalogue',query
       }
     }
     const brandCount=model==='Brand'&&Boolean((args as any)?.include?._count?.select?.stations || (args as any)?.select?._count?.select?.stations)
-    if(model!=='Station'&&model!=='MediaFace'&&!brandCount)return query(args)
+    if(model!=='Station'&&!brandCount)return query(args)
     const {getSessionUser}=await import('./auth')
     const actor=await getSessionUser()
     if(actor?.role==='SUPER_ADMIN')return query(args)
@@ -101,13 +101,7 @@ export const db=privateDb.$extends({name:'black-baril-effective-catalogue',query
     }
     if(!actor?.tenantId)return query(args)
     const {queryCatalogRows}=await import('./tenant/catalog-query')
-    if(model==='Station'){
-      const {loadTenantStations}=await import('./tenant/stations')
-      return queryCatalogRows(await loadTenantStations(actor),operation,args)
-    }
-    const {applyMediaValues}=await import('./tenant/media')
-    const {socle,SOCLE_FACES}=await import('./tenant/socle-cache')
-    const rows=await socle(SOCLE_FACES,()=>platformDb.mediaFace.findMany({include:{panel:{include:{owner:true}}}}))
-    return queryCatalogRows(await applyMediaValues(actor,rows),operation,args)
+    const {loadTenantStations}=await import('./tenant/stations')
+    return queryCatalogRows(await loadTenantStations(actor),operation,args)
   }},
 }})

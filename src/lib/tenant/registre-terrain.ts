@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto'
 import type { Prisma } from '@prisma/client'
 import { platformDb } from '@/lib/db'
 import { lireReleves, lireServices, REGISTRES, type Droits, type EspacePoints, type EspaceSocle, type FichePoint, type Operation, type PointTerrain, type Registre, type Releve, type SaisieReleve } from '@/lib/registre-terrain'
-import { dansTerritoire, gouvernoratDeDelegation } from '@/lib/territoire/perimetre'
+import { gouvernoratDeDelegation } from '@/lib/territoire/perimetre'
 import { lieuParPosition } from '@/lib/territoire/rattacher'
 import type { SessionUser } from '@/lib/types'
 import { CatalogConflictError } from './catalog'
 import { requireMatrix } from './matrix'
-import { allows, territoirePerimetre } from './matrix-policy'
+import { allows, dansPerimetre } from './matrix-policy'
 import { TenantScopeError } from './prisma-scope'
 import { stationsPourCarte, toutesLesStations } from './stations-carte'
 
@@ -26,10 +26,6 @@ const lire = (l: Ligne): PointTerrain | null => {
     origine: l.tenantId === null ? 'COMMUN' : l.communId ? 'COMPLETE' : 'PRIVE', proposition: l.proposition as PointTerrain['proposition'] } : null
 }
 const lireTout = (lignes: Ligne[]) => lignes.flatMap(l => lire(l) ?? [])
-const dansPerimetre = (actor: SessionUser, p: { gouvernorat: string; delegation: string }) => {
-  const territoire = actor.matrix ? territoirePerimetre(actor.matrix.stationScope) : null
-  return !territoire || dansTerritoire(territoire, p.gouvernorat, p.delegation)
-}
 async function enseigne(registre: Registre, actor: SessionUser | null, action: 'read' | 'create' | 'update' | 'delete'): Promise<Auteur & { actor: Acteur; tenantId: string }> {
   if (!actor?.tenantId || actor.role === 'SUPER_ADMIN') throw new TenantScopeError(`Ouvrez un espace enseigne pour utiliser ${REGISTRES[registre].module}.`)
   await requireMatrix(actor, ACCES[registre].module, action)
@@ -43,7 +39,7 @@ async function pointsVisibles(registre: Registre, tenantId: string): Promise<Poi
   return lireTout(lignes.filter(l => !repris.has(l.id)))
 }
 /** Les mêmes, dans le périmètre de la personne. */
-export const pointsAccessibles = async (registre: Registre, actor: SessionUser, tenantId: string) => (await pointsVisibles(registre, tenantId)).filter(p => dansPerimetre(actor, p))
+export const pointsAccessibles = async (registre: Registre, actor: SessionUser, tenantId: string) => (await pointsVisibles(registre, tenantId)).filter(p => dansPerimetre(actor.matrix, p.gouvernorat, p.delegation))
 export async function espacePoints(registre: Registre, user: SessionUser | null): Promise<EspacePoints> {
   const { actor, tenantId } = await enseigne(registre, user, 'read'), droit = (a: 'create' | 'update' | 'delete' | 'export') => allows(actor.matrix, ACCES[registre].module, a)
   return {
@@ -68,7 +64,7 @@ export async function espaceSocle(registre: Registre, actor: SessionUser, ecrire
 async function situer({ actor }: Auteur, point: FichePoint['point']) {
   const delegationCode = await lieuParPosition(point[1], point[0]), governorateCode = gouvernoratDeDelegation(delegationCode)
   if (!delegationCode || !governorateCode) throw new PointInputError(`Le point ${point[1]}, ${point[0]} est hors de la Tunisie.`)
-  if (!dansPerimetre(actor, { gouvernorat: governorateCode, delegation: delegationCode })) throw new TenantScopeError('Ce point est hors de votre périmètre.')
+  if (!dansPerimetre(actor.matrix, governorateCode, delegationCode)) throw new TenantScopeError('Ce point est hors de votre périmètre.')
   return { governorateCode, delegationCode, lat: point[1], lng: point[0] }
 }
 const signer = (auteur: Auteur, r: SaisieReleve): Releve => ({ ...r, id: randomUUID(), saisiPar: auteur.tenantId ? auteur.actor.name : 'BLACK BARIL', saisiLe: new Date().toISOString() })
@@ -99,7 +95,7 @@ async function ajouter(auteur: Auteur, points: (FichePoint & { releve: SaisieRel
 
 async function modifier(auteur: Auteur, id: string, version: number, op: Operation): Promise<string> {
   const ligne = await platformDb.pointTerrain.findFirst({ where: { id, registre: auteur.registre, OR: [{ tenantId: auteur.tenantId }, { tenantId: null }] } }), p = ligne && lire(ligne)
-  if (!ligne || !p || !dansPerimetre(auteur.actor, p)) throw new TenantScopeError('Point introuvable dans votre espace.')
+  if (!ligne || !p || !dansPerimetre(auteur.actor.matrix, p.gouvernorat, p.delegation)) throw new TenantScopeError('Point introuvable dans votre espace.')
   // Une enseigne ne modifie jamais le socle : son relevé crée sa propre version du point, qui remplace l'autre dans son espace.
   if (auteur.tenantId && ligne.tenantId === null) {
     if (op.action !== 'RELEVE') throw new TenantScopeError('Ce point appartient au socle commun. Ajoutez votre propre relevé pour le compléter.')
@@ -133,7 +129,7 @@ async function modifier(auteur: Auteur, id: string, version: number, op: Operati
 
 async function supprimer(auteur: Auteur, id: string, version: number) {
   const ligne = await platformDb.pointTerrain.findFirst({ where: { id, registre: auteur.registre, tenantId: auteur.tenantId } }), p = ligne && lire(ligne)
-  if (!ligne || (p && !dansPerimetre(auteur.actor, p))) throw new TenantScopeError('Point introuvable dans votre espace.')
+  if (!ligne || (p && !dansPerimetre(auteur.actor.matrix, p.gouvernorat, p.delegation))) throw new TenantScopeError('Point introuvable dans votre espace.')
   await platformDb.$transaction(async (tx: Tx) => {
     const retire = await tx.pointTerrain.deleteMany({ where: { id, version, tenantId: auteur.tenantId } })
     if (!retire.count) throw new CatalogConflictError()

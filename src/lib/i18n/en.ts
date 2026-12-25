@@ -14,8 +14,7 @@ export const en: Partial<Dict> = {
   "sb.sa.citizen": "Driver app",
   "sb.sa.moduleRegistry": "SaaS modules",
   "sb.sa.supervision": "Monitoring",
-  "sb.sa.media": "Media (referential)",
-  "sb.media.title": "Media & Urban Panels",
+  "sb.sa.media": "Urban advertising",
   // ---------- Common ----------
   "common.back": "Back",
   "common.min": "min",

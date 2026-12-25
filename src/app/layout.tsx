@@ -7,7 +7,6 @@ import "../styles/black-baril-cartography.css";
 import "../styles/black-baril-statistics.css";
 import "../styles/black-baril-entry.css";
 import "../styles/black-baril-comparison.css";
-import "../styles/black-baril-urban.css";
 import "../styles/black-baril-modules.css";
 import "../styles/black-baril-jetons.css";
 import "../styles/black-baril-socle.css";

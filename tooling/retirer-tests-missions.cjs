@@ -1,16 +1,17 @@
-// Retire les données d'essai de Missions terrain chez Agil (décisions de l'utilisateur, 25/12/2026, 02 h 41 et 03 h 21).
+// Retire les données d'essai de Missions terrain chez Agil (décisions de l'utilisateur, 25/12/2026, 02 h 41, 03 h 21 et 03 h 48).
 //   node tooling/retirer-tests-missions.cjs              essai : montre tout, n'écrit rien
 //   node tooling/retirer-tests-missions.cjs --appliquer  copie dans local-recovery, puis retire, en une seule transaction
 // Seulement les fiches listées ici, relues dans l'application le 25/12 : cinq intervenants « TEST » (leurs accès partent avec eux), le
-// bureau et le lien « TEST », et les modèles d'essai « Recette » (une fiche active, deux archivées) et « Pilote visuel ». Une fiche qui a
+// bureau et le lien « TEST », et les modèles d'essai « Recette » (une fiche active, deux archivées) et « Pilote visuel ». Puis les trois fiches du 19/12 : intervenants « test enqueteur » et
+// « intervenant sahel », lien « bureau études ». Une fiche déjà retirée est ignorée. Une fiche qui a
 // changé de nom, ou qui sert encore, arrête tout.
 // Il efface aussi la trace d'état laissée sur la station Agil KAIROUAN par le contrôle du 25/12 (fermeture notée puis annulée) : sans cela,
 // un changement établi plus tard par BLACK BARIL lui serait masqué. Le journal de la station n'est pas touché.
 const fs = require('node:fs'), { parseEnv } = require('node:util'), { PrismaClient } = require('@prisma/client')
 const env = { ...process.env }; for (const f of ['.env', '.env.local']) if (fs.existsSync(f)) Object.assign(env, parseEnv(fs.readFileSync(f, 'utf8')))
 const db = new PrismaClient({ datasourceUrl: env.DIRECT_DATABASE_URL || env.DATABASE_URL, log: [] }), appliquer = process.argv.includes('--appliquer')
-const INTERVENANTS = ['cmxt8uulh007ztoco1wykdiur', 'cmxt94fq300owtococ7rke3xz', 'cmxt94fq300ovtocoa5lih17k', 'cmxt94fq200outocowb12lwc6', 'cmxt95p6l00qatocojekomar6']
-const BUREAUX = ['cmxt96kce00t0toco1fy9chrf'], LIENS = ['cmxt94tgr00pktocoql9ro82b']
+const INTERVENANTS = ['cmxt8uulh007ztoco1wykdiur', 'cmxt94fq300owtococ7rke3xz', 'cmxt94fq300ovtocoa5lih17k', 'cmxt94fq200outocowb12lwc6', 'cmxt95p6l00qatocojekomar6', 'cmxuquprm00gmtoswykuogfka', 'cmxuqmw110048tosw8h0v6029']
+const BUREAUX = ['cmxt96kce00t0toco1fy9chrf'], LIENS = ['cmxt94tgr00pktocoql9ro82b', 'cmxuqtnpz00fwtoswpmqy7185']
 const MODELES = ['ea491763-e1ba-4e53-ae6d-3120146a4b3f', 'e50d6ea1-178f-4315-85e6-0e7eb8bfa60b', '3f7239ff-b0ba-4525-8584-6b771a649b3c', 'edbd00c7-e4e4-48bc-9fb5-c839748cb9c2']
 const CONTROLE = 'catalog-AGIL_56', ETAT = ['lastVerified', 'status', 'verifiedBy']
 ;(async () => {
@@ -18,14 +19,14 @@ const CONTROLE = 'catalog-AGIL_56', ETAT = ['lastVerified', 'status', 'verifiedB
     const { id: tenantId, name } = await tx.brand.findUniqueOrThrow({ where: { slug: 'agil' }, select: { id: true, name: true } })
     const parmi = ids => ({ where: { tenantId, id: { in: ids } } }), formulaires = { where: { tenantId, entityType: 'MISSION_TEMPLATE', entityId: { in: MODELES } } }
     const groupes = [
-      { titre: 'Intervenants', table: 'terrainControleur', cible: parmi(INTERVENANTS), attendu: INTERVENANTS.length, nom: c => c.nom, debut: /^TEST /, lire: { acces: true } },
-      { titre: 'Bureaux', table: 'terrainBureau', cible: parmi(BUREAUX), attendu: BUREAUX.length, nom: b => b.nom, debut: /^TEST / },
-      { titre: 'Liens d’inscription', table: 'terrainLienInscription', cible: parmi(LIENS), attendu: LIENS.length, nom: l => l.libelle, debut: /^TEST / },
-      { titre: 'Modèles de formulaire', table: 'tenantCatalogValue', cible: formulaires, attendu: MODELES.length, nom: f => f.values?.name ?? '', debut: /^(Recette|Pilote visuel) — / },
+      { titre: 'Intervenants', table: 'terrainControleur', cible: parmi(INTERVENANTS), nom: c => c.nom, debut: /^(TEST |test enqueteur$|intervenant sahel$)/, lire: { acces: true } },
+      { titre: 'Bureaux', table: 'terrainBureau', cible: parmi(BUREAUX), nom: b => b.nom, debut: /^TEST / },
+      { titre: 'Liens d’inscription', table: 'terrainLienInscription', cible: parmi(LIENS), nom: l => l.libelle, debut: /^(TEST |bureau études$)/ },
+      { titre: 'Modèles de formulaire', table: 'tenantCatalogValue', cible: formulaires, nom: f => f.values?.name ?? '', debut: /^(Recette|Pilote visuel) — / },
     ]
     for (const g of groupes) {
       g.lignes = await tx[g.table].findMany({ ...g.cible, ...(g.lire ? { include: g.lire } : {}) })
-      console.log(`${name} · ${g.titre} : ${g.lignes.length} sur ${g.attendu}`)
+      console.log(`${name} · ${g.titre} : ${g.lignes.length ? `${g.lignes.length} à retirer` : 'rien'}`)
       for (const l of g.lignes) { console.log(`   ${g.nom(l)}`); if (!g.debut.test(g.nom(l))) throw new Error(`« ${g.nom(l)} » n’est plus une fiche d’essai.`) }
     }
     if (await tx.terrainAffectation.count({ where: { tenantId, controleurId: { in: INTERVENANTS } } })) throw new Error('un intervenant d’essai est affecté à une mission.')

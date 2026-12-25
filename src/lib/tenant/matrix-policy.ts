@@ -1,6 +1,6 @@
 // Shared vocabulary only. No database or server secret in this module.
 import {codeGouvernorat,NOM_GOUVERNORAT_DEFAUT} from '@/lib/territoire/gouvernorats'
-import {gouvernoratDeDelegation,intersecter,type Territoire} from '@/lib/territoire/perimetre'
+import {dansTerritoire,gouvernoratDeDelegation,intersecter,type Territoire} from '@/lib/territoire/perimetre'
 export const MATRIX_MODULES = [
   ['dashboard','Pilotage'],['stations','Réseau de stations'],['competition','Concurrence'],['traffic','Trafic routier'],
   ['prices','Prix et marges'],['shadow','Shadow Market'],
@@ -26,6 +26,11 @@ export function codesPerimetre(scope:StationScope):string[]{
 /** Territoire d'un périmètre ; null quand il n'est pas limité géographiquement (toute la Tunisie, ou le réseau seul). */
 export function territoirePerimetre(scope:StationScope):Territoire|null{
   return scope.type==='GOVERNORATS'?{codes:codesPerimetre(scope),delegations:scope.delegations??[]}:null
+}
+/** Un lieu est-il dans le périmètre de la personne ? Toujours oui quand son profil n'est pas limité à des territoires. */
+export function dansPerimetre(access:MatrixAccess|null|undefined,gouvernorat:string,delegation:string|null):boolean{
+  const territoire=access?territoirePerimetre(access.stationScope):null
+  return !territoire||dansTerritoire(territoire,gouvernorat,delegation)
 }
 /** Périmètre effectif d'un utilisateur : son territoire propre, plafonné par celui de son profil. */
 export function perimetreEffectif(profil:StationScope,propre:Territoire|null):StationScope{

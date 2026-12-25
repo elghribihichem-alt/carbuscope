@@ -3,7 +3,7 @@ import {invalidateRequestCatalog} from './request-cache'
 import { db } from '@/lib/db'
 import type { SessionUser } from '@/lib/types'
 
-export type CatalogType = 'STATION' | 'MEDIA_FACE' | 'TRAFFIC_COUNT' | 'LAND_REQUEST' | 'HUB_REQUEST' | 'MARKET_MOVE' | 'TENANT_PROFILE'
+export type CatalogType = 'STATION' | 'TRAFFIC_COUNT' | 'LAND_REQUEST' | 'HUB_REQUEST' | 'MARKET_MOVE' | 'AD_PANEL' | 'AD_SIGHTING' | 'AD_CAMPAIGN' | 'AD_PRICES' | 'TENANT_PROFILE'
 export class CatalogConflictError extends Error{constructor(){super('La fiche a changé depuis son ouverture. Rechargez-la avant d’enregistrer.');this.name='CatalogConflictError'}}
 export type Values = Record<string, Prisma.InputJsonValue | null>
 export const objectValues = (value: unknown): Values => value && typeof value === 'object' && !Array.isArray(value) ? value as Values : {}
@@ -47,6 +47,18 @@ export async function writeCatalogValues(user: SessionUser, entityType: CatalogT
     } })
     return record
   }).catch(error=>{if(expectedVersion!==undefined&&error instanceof Prisma.PrismaClientKnownRequestError&&error.code==='P2002')throw new CatalogConflictError();throw error})
+}
+
+/** Fiche privée effacée pour de bon, avec ce qui en dépend ; l'historique garde la trace. */
+export async function supprimerCatalogValue(user: SessionUser & { tenantId: string }, entityType: CatalogType, entityId: string, version: number, before: Values = {}, dependances: CatalogType[] = []) {
+  await invalidateRequestCatalog()
+  const tenantId = user.tenantId
+  await db.$transaction(async tx => {
+    const retire = await tx.tenantCatalogValue.deleteMany({ where: { tenantId, entityType, entityId, version, kind: 'PRIVATE' } })
+    if (!retire.count) throw new CatalogConflictError()
+    if (dependances.length) await tx.tenantCatalogValue.deleteMany({ where: { tenantId, entityType: { in: dependances }, entityId } })
+    await tx.tenantDataAudit.create({ data: { tenantId, actorId: user.id, actorName: user.name, entityType, entityId, action: 'DELETE', before: before as Prisma.InputJsonObject, after: {} } })
+  })
 }
 
 export async function resetCatalogValues(user: SessionUser, entityType: CatalogType, entityId: string, fields?: string[]) {

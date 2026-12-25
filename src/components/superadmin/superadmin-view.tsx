@@ -27,7 +27,7 @@ import { SaDemographie } from "./sa-demographie"
 import { SaAiAgent } from "./sa-ai-agent"
 import { SaCarto } from "./sa-carto"
 import { SaAudit } from "./sa-audit"
-import { SaMedia } from "./sa-media"
+import { PanneauxSocle } from "@/components/affichage/panneaux-workspace"
 
 /**
  * En-tête de chaque écran de la console : même titre que dans le menu. Les écrans absents de cette table
@@ -43,7 +43,6 @@ const ENTETES: Record<string, { icon: LucideIcon; titre: DictKey; description: s
   audit: { icon: ScrollText, titre: "sb.sa.audit", description: "Toutes les actions sensibles, avec leur auteur et leur date." },
   stations: { icon: Fuel, titre: "sb.sa.stationNetwork", description: "Référentiel commun des stations et corrections proposées par les enseignes." },
   demo: { icon: BarChart3, titre: "sb.sa.demo", description: "Population, urbanisation et parc automobile, par gouvernorat, délégation et cité." },
-  media: { icon: Megaphone, titre: "sb.sa.media", description: "Panneaux, propriétaires, permissions et audience." },
   ai: { icon: Bot, titre: "sb.sa.ai", description: "Tâches de l’agent et activation par enseigne." },
   carto: { icon: MapPinned, titre: "sb.sa.carto", description: "Zone de couverture des cartes de la plateforme." },
 }
@@ -110,10 +109,8 @@ export function SuperAdminView() {
         <TabsContent value="hubs" className="mt-0 space-y-4">
           <SaRegistreTerrain registre="GARAGE" />
         </TabsContent>
-        {/* T60 — volet « Média (référentiel) » : panneaux & faces, propriétaires,
-            matrice de permissions + aperçu, trafic & audience, audit, moteur. */}
         <TabsContent value="media" className="mt-0 space-y-4">
-          <SaMedia />
+          <PanneauxSocle />
         </TabsContent>
         <TabsContent value="ai" className="mt-0 space-y-4">
           <SaAiAgent />

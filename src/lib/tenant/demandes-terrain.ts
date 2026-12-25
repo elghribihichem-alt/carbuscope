@@ -2,14 +2,14 @@ import { randomUUID } from 'node:crypto'
 import type { Prisma } from '@prisma/client'
 import { platformDb } from '@/lib/db'
 import { chiffresDe, etatDe, OBJETS, SCHEMAS, type Avis, type Decision, type Demande, type Dossier, type EspaceDemandes, type Operation } from '@/lib/demandes-terrain'
-import { dansTerritoire, gouvernoratDeDelegation } from '@/lib/territoire/perimetre'
+import { gouvernoratDeDelegation } from '@/lib/territoire/perimetre'
 import { lieuParPosition } from '@/lib/territoire/rattacher'
 import type { ObjectifPoint } from '@/lib/fiche-point-types'
 import type { SessionUser } from '@/lib/types'
 import { catalogValues, CatalogConflictError, objectValues, writeCatalogValues, type Values } from './catalog'
 import { fichePoint } from './fiche-point'
 import { requireMatrix } from './matrix'
-import { allows, territoirePerimetre } from './matrix-policy'
+import { allows, dansPerimetre } from './matrix-policy'
 import { TenantScopeError } from './prisma-scope'
 
 /** Droit du module et nom dans l'historique, pour chaque sorte de dossier. */
@@ -22,10 +22,6 @@ type Acteur = SessionUser & { tenantId: string }
 function acteurEnseigne(o: ObjectifPoint, actor: SessionUser | null): asserts actor is Acteur {
   if (!actor?.tenantId || actor.role === 'SUPER_ADMIN') throw new TenantScopeError(`Ouvrez un espace enseigne pour utiliser ${OBJETS[o].module}.`)
 }
-function dansPerimetre(actor: Acteur, gouvernorat: string, delegation: string) {
-  const territoire = actor.matrix ? territoirePerimetre(actor.matrix.stationScope) : null
-  return !territoire || dansTerritoire(territoire, gouvernorat, delegation)
-}
 const lire = (o: ObjectifPoint, row: { entityId: string; version: number; values: unknown }): Demande | null => {
   const lu = SCHEMAS[o].stockee.safeParse(row.values)
   return lu.success ? { ...lu.data, numero: row.entityId, version: row.version } : null
@@ -34,7 +30,7 @@ const lire = (o: ObjectifPoint, row: { entityId: string; version: number; values
 export async function espaceDemandes(objet: ObjectifPoint, actor: SessionUser | null): Promise<EspaceDemandes> {
   acteurEnseigne(objet, actor)
   await requireMatrix(actor, ACCES[objet].module)
-  const demandes = (await catalogValues(actor, ACCES[objet].trace)).flatMap(r => { const d = lire(objet, r); return d && dansPerimetre(actor, d.gouvernorat, d.delegation) ? [d] : [] })
+  const demandes = (await catalogValues(actor, ACCES[objet].trace)).flatMap(r => { const d = lire(objet, r); return d && dansPerimetre(actor.matrix, d.gouvernorat, d.delegation) ? [d] : [] })
   return {
     objet, enseigne: actor.brandName ?? 'Enseigne', auteur: actor.name, auteurId: actor.id, demandes: demandes.sort((a, b) => b.numero.localeCompare(a.numero, 'fr', { numeric: true })),
     droits: { creer: allows(actor.matrix, ACCES[objet].module, 'create'), modifier: allows(actor.matrix, ACCES[objet].module, 'update'), supprimer: allows(actor.matrix, ACCES[objet].module, 'delete'), exporter: allows(actor.matrix, ACCES[objet].module, 'export') },
@@ -45,7 +41,7 @@ export async function espaceDemandes(objet: ObjectifPoint, actor: SessionUser | 
 async function situer(actor: Acteur, d: Dossier) {
   const delegation = await lieuParPosition(d.point[1], d.point[0]), gouvernorat = gouvernoratDeDelegation(delegation)
   if (!delegation || !gouvernorat) throw new DemandeInputError('Ce point est hors de la Tunisie. Replacez le terrain sur la carte.')
-  if (!dansPerimetre(actor, gouvernorat, delegation)) throw new TenantScopeError('Ce terrain est hors de votre périmètre.')
+  if (!dansPerimetre(actor.matrix, gouvernorat, delegation)) throw new TenantScopeError('Ce terrain est hors de votre périmètre.')
   return { gouvernorat, delegation }
 }
 
@@ -69,7 +65,7 @@ export async function creerDemande(objet: ObjectifPoint, actor: SessionUser | nu
 
 async function demandeModifiable(objet: ObjectifPoint, actor: Acteur, numero: string) {
   const row = await platformDb.tenantCatalogValue.findUnique({ where: { tenantId_entityType_entityId: { tenantId: actor.tenantId, entityType: ACCES[objet].trace, entityId: numero } } }), demande = row && lire(objet, row)
-  if (!row || !demande || !dansPerimetre(actor, demande.gouvernorat, demande.delegation)) throw new TenantScopeError('Dossier introuvable dans votre périmètre.')
+  if (!row || !demande || !dansPerimetre(actor.matrix, demande.gouvernorat, demande.delegation)) throw new TenantScopeError('Dossier introuvable dans votre périmètre.')
   return { demande, values: objectValues(row.values) }
 }
 

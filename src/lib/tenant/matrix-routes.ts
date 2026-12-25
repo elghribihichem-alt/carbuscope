@@ -9,7 +9,7 @@ export function matrixRoutePolicy(path:string,method:string):RoutePolicy{
  if(path==='/api/hubs/fiche-point'&&method==='POST')return {module:'hubs',action:'read'}
  if(path==='/api/radar/fiche-point'&&method==='POST')return {module:'radar',action:'read'}
  if(method==='GET'&&['/api/geography/boundaries','/api/geography/locate','/api/geography/population','/api/geography/lieux','/api/demonstration'].includes(path))return {module:null,action,anyOf:['dashboard','stations','competition','shadow','radar','hubs','missions','media','demography','watch']}
- if(root==='auth'||path==='/api'||/^\/api\/media\/share\/[^/]+$/.test(path))return {module:null,action,public:true}
+ if(root==='auth'||path==='/api')return {module:null,action,public:true}
  if(/^\/api\/missions\/v2\/agent\/visits\/[^/]+\/presence$/.test(path)&&method==='POST')return {module:'missions',action:'read'}
  if(/^\/api\/missions\/v2\/agent\/visits\/[^/]+\/start$/.test(path)&&method==='POST')return {module:'missions',action:'update'}
  if(/^\/api\/missions\/v2\/agent\/visits\/[^/]+\/report\/submit$/.test(path)&&method==='POST')return {module:'missions',action:'update'}
@@ -35,16 +35,11 @@ export function matrixRoutePolicy(path:string,method:string):RoutePolicy{
  if(path==='/api/tenant/territoire'||path.startsWith('/api/tenant/territoire/'))return {module:'settings',action:method==='GET'||method==='HEAD'?'read':'manage'}
  if(path==='/api/tenant/road-references')return {module:method==='GET'?'stations':'settings',action:method==='GET'?'read':'manage'}
  if(path.startsWith('/api/tenant/matrix'))return {module:'matrix',action:method==='GET'?'read':'manage'}
- if(path.startsWith('/api/tenant/catalog/'))return {module:parts[3]==='STATION'?'stations':'media',action:'update'}
- const roots:Record<string,MatrixModule>={stations:'stations',brands:'stations',services:'stations',governorats:'stations',competition:'competition',traffic:'traffic',prices:'prices',shadow:'shadow',radar:'radar',hubs:'hubs',mobility:'hubs',missions:'missions','field-agents':'missions',media:'media',panels:'media',pub:'media',reports:'reports',relances:'reports',louages:'traffic',demographie:'demography',mouvements:'watch',contributions:'integrations',roads:'stations',projects:'stations',portal:'dashboard',stats:'dashboard',notifications:'settings'}
+ const roots:Record<string,MatrixModule>={stations:'stations',brands:'stations',services:'stations',governorats:'stations',competition:'competition',traffic:'traffic',prices:'prices',shadow:'shadow',radar:'radar',hubs:'hubs',mobility:'hubs',missions:'missions','field-agents':'missions',affichage:'media',reports:'reports',relances:'reports',louages:'traffic',demographie:'demography',mouvements:'watch',contributions:'integrations',roads:'stations',projects:'stations',portal:'dashboard',stats:'dashboard',notifications:'settings'}
  let permissionModule=roots[root]??null
  if(root==='portal'&&parts[2]==='ai')permissionModule='dashboard'
- if(root==='media'&&['permissions','engine','owners','panels'].includes(parts[2])&&method!=='GET')return {module:'media',action:'manage'}
- if(root==='media'&&parts[2]==='tariffs')return {module:'media',action:method==='GET'?'read':'update'}
- if(root==='media'&&parts[2]==='members')return {module:'media',action:method==='GET'?'read':'manage'}
  const exporting=parts.some(part=>['export','pdf','share'].includes(part))
- const computing=method==='POST'&&((root==='media'&&parts[2]==='compare')||(root==='pub'&&parts[2]==='optimize'))
  const publicRead=method==='GET'&&['stations','brands','services','governorats','prices','roads','projects'].includes(root)
  if(root==='contributions'&&method==='POST')return {module:null,action,public:true}
- return {module:permissionModule,action:exporting?'export':computing?'read':parts.at(-1)==='compute'?'update':action,public:publicRead&&!exporting}
+ return {module:permissionModule,action:exporting?'export':parts.at(-1)==='compute'?'update':action,public:publicRead&&!exporting}
 }

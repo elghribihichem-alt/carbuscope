@@ -1,0 +1,81 @@
+# Affichage urbain
+
+*Mise à jour : 25 décembre 2026*
+
+## À quoi sert l'écran
+
+Savoir où sont les panneaux, quelles stations ils servent, et où va l'argent d'une campagne avant de la signer.
+
+## Où le trouver
+
+Affichage urbain, dans le menu. Trois onglets : Parc et carte, Campagnes, Régies et prix.
+
+## Parc et carte
+
+- **Filtrer** par gouvernorat, régie, format, stations autour ou ce qui a été vu. La carte, la liste et les exports suivent les mêmes filtres.
+- **Ouvrir une ligne** de la liste : les faces du panneau et les cinq stations les plus proches.
+- **Noter ce que j'ai vu** : l'enseigne affichée, le sujet, la date. Le dernier constat donne sa couleur au panneau.
+- **Dire vers où regarde une face** : si vous l'avez vue sur place, notez-le sur sa fiche. C'est ce qui permet de donner un avis.
+- **Ajouter un panneau repéré** : pour un panneau qui n'est pas dans la liste. Collez sa position, même sous la forme 35°39'48.5"N 10°05'31.1"E copiée de Google Maps.
+
+## Campagnes
+
+- **Proposer une campagne** : donnez un budget, une durée en semaines de 7 jours, les stations, les régies et les formats. BLACK BARIL retient des faces, dit pourquoi, et compte celles qu'il a écartées.
+- **Nouvelle campagne** : partez d'une page vide et ajoutez les faces vous-même.
+- **Le simulateur** : la face en haut ; ce que voit le conducteur et la carte ; la route avec les stations dans l'ordre ; votre campagne dans un volet que l'on élargit, replie ou met en bas.
+- **Comparer les faces** : sous le simulateur, avec un prix modifiable pour chacune. « Toutes les faces » sert à en ajouter, toutes régies ensemble.
+- **Comparer des campagnes** : cochez-en deux ou trois dans la liste.
+- **Où va l'argent** : la part qui conduit à vos stations, celle où un concurrent passe avant vous, celle qui est loin, celle à confirmer.
+
+### Comment se fait la proposition
+
+1. Une face par station avant d'en donner deux à la même.
+2. La station à droite d'abord, puis à gauche, puis avec un détour, enfin quand un concurrent passe avant.
+3. Une face dont l'orientation est connue avant une face à confirmer, puis la plus proche par la route.
+4. Jamais deux faces que verraient les mêmes voitures vers la même station.
+
+### Les avis
+
+| Avis | Ce que cela veut dire |
+| --- | --- |
+| Station à droite | Le conducteur trouve votre station à sa droite, à 3 km au plus |
+| Station à gauche | Elle est de l'autre côté d'une route à double sens : il doit traverser |
+| Détour ou demi-tour | La route est bien plus longue que la distance directe |
+| Un concurrent passe avant | Il peut s'arrêter chez un autre avant d'arriver chez vous |
+| Annonce lointaine | Votre station est à plus de 3 km par la route |
+| Aucune station à nous | Rien à vous dans les 8 km qui suivent |
+| À confirmer | Personne n'a relevé de quel côté la face regarde : les deux sens sont montrés, sans avis |
+| Route non connue | Le panneau n'est pas au bord d'une grande route du réseau |
+
+## Régies et prix
+
+Les régies côte à côte. Ouvrez une ligne pour saisir vos prix par format, hors taxes, pour une face et 7 jours. Le prix de départ (600 DT) est une hypothèse, pas un tarif de régie : remplacez-le. Une campagne déjà créée garde ses prix.
+
+## Exports
+
+PDF et Excel, sans aucune coordonnée GPS : le lieu est donné par son adresse.
+
+- **PDF interne et Excel interne** d'une campagne : tout, avec votre avis sur chaque face et les prix de toutes les régies. À garder chez vous.
+- **À envoyer à chaque régie** : ses faces et ses prix seulement. Le PDF lui demande de confirmer la disponibilité, l'orientation et une photo récente.
+- **Panneaux** : la liste filtrée, avec les stations autour et ce que vous avez vu affiché. Elle aussi est à garder chez vous.
+
+## D'où viennent les données
+
+- **Référentiel commun** : les panneaux livrés par les régies, aujourd'hui 138 panneaux et 164 faces de Vista Outdoor. BLACK BARIL les complète.
+- **Ce qui reste chez vous** : panneaux repérés, constats, orientations notées, prix et campagnes. Aucune autre enseigne ne les voit, et BLACK BARIL non plus.
+- **Le trajet du conducteur** : calculé sur les grandes routes d'OpenStreetMap, sens uniques compris.
+- **Passages par jour** : déclarés par la régie, pas mesurés. Ceux d'un même axe ne s'additionnent pas.
+
+## Limites connues
+
+- Seules les autoroutes et les routes nationales, principales et secondaires sont connues. Un demi-tour plus court peut exister, une interdiction de tourner peut manquer : confirmez sur place.
+- Aucune des 164 faces livrées n'a encore d'orientation : elles restent « à confirmer » tant que personne ne l'a relevée.
+- Les prix ne comprennent ni l'impression, ni la pose, ni les taxes.
+- Pas encore de photos ni de preuves d'affichage : elles arrivent avec la facture et l'accès de la régie.
+- On note un lieu, jamais une personne : ni nom, ni téléphone, ni plaque.
+
+## Questions fréquentes
+
+**Comment ajouter une autre régie ?** Ajoutez ses panneaux dans Parc et carte en écrivant son nom. Elle apparaît alors dans la comparaison et dans les propositions.
+
+**Où sont la portée et la répétition ?** Elles étaient calculées avec des coefficients sans source. Elles sont retirées.

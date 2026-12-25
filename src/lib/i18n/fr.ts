@@ -507,7 +507,7 @@ export const fr = {
   "sb.sa.users": "Utilisateurs",
   "sb.sa.demo": "Démographie",
   "sb.sa.hubs": "Mobility Hubs",
-  "sb.sa.media": "Média (référentiel)",
+  "sb.sa.media": "Affichage urbain",
   "sb.sa.ai": "Agent IA",
   "sb.sa.carto": "Cartographie",
   "sb.sa.audit": "Journal d'audit",
@@ -518,7 +518,6 @@ export const fr = {
 
   // T54-A2 — Module 2 « Mobility Hub Operations » (Portail enseigne).
   "sb.hubs.title": "Mobility Hubs",
-  "sb.media.title": "Média & Panneaux urbains",
 
   // Aperçu mobile B2C — items de navigation.
   "sb.mobile.map": "Carte",

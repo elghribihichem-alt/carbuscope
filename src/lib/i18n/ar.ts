@@ -14,8 +14,7 @@ export const ar: Partial<Dict> = {
   "sb.sa.citizen": "تطبيق السائق",
   "sb.sa.moduleRegistry": "وحدات المنصة",
   "sb.sa.supervision": "المراقبة",
-  "sb.media.title": "الإعلام واللوحات الحضرية",
-  "sb.sa.media": "الإعلام (المرجع)",
+  "sb.sa.media": "الإعلانات الحضرية",
   // ---------- عام ----------
   "common.back": "رجوع",
   "common.min": "د",

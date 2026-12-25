@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { z } from 'zod'
+import { AffichageError } from './affichage'
 import { CatalogConflictError } from './catalog'
 import { MouvementError } from './mouvements'
 import { PointInputError } from './registre-terrain'
@@ -12,7 +13,7 @@ export async function repondre(action: () => Promise<unknown>, status = 200) {
   try { return NextResponse.json({ ok: true, resultat: await action() ?? null }, { status }) }
   catch (error) {
     if (error instanceof CatalogConflictError) return NextResponse.json({ error: error.message }, { status: 409 })
-    if (error instanceof PointInputError || error instanceof MouvementError) return NextResponse.json({ error: error.message }, { status: 422 })
+    if (error instanceof PointInputError || error instanceof MouvementError || error instanceof AffichageError) return NextResponse.json({ error: error.message }, { status: 422 })
     throw error
   }
 }

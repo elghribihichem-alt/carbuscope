@@ -7,13 +7,13 @@ import { canManageStation } from '@/lib/station-permissions'
 import { NETWORK_BRANDS } from '@/lib/station-statistics'
 import type { StationCarte } from '@/lib/stations-carte'
 import { NOM_GOUVERNORAT_DEFAUT } from '@/lib/territoire/gouvernorats'
-import { dansTerritoire, gouvernoratDeDelegation } from '@/lib/territoire/perimetre'
+import { gouvernoratDeDelegation } from '@/lib/territoire/perimetre'
 import { lieuParPosition } from '@/lib/territoire/rattacher'
 import { nomLieu } from '@/lib/territoire/referentiel'
 import type { SessionUser } from '@/lib/types'
 import { catalogValues, CatalogConflictError, objectValues, resetCatalogValues, writeCatalogValues, type Values } from './catalog'
 import { requireMatrix } from './matrix'
-import { allows, territoirePerimetre } from './matrix-policy'
+import { allows, dansPerimetre } from './matrix-policy'
 import { TenantScopeError } from './prisma-scope'
 import { invalidateSocle } from './socle-cache'
 import { enregistrerEvenement, EvenementError } from './station-events'
@@ -29,10 +29,6 @@ type Stocke = { genre: 'NOUVEAU' | 'STATION'; type: TypeMouvement; proposition: 
 
 function acteurEnseigne(actor: SessionUser | null): asserts actor is Acteur {
   if (!actor?.tenantId || actor.role === 'SUPER_ADMIN') throw new TenantScopeError('Ouvrez un espace enseigne pour voir les mouvements du marché.')
-}
-const dansPerimetre = (actor: Acteur, gouvernorat: string, delegation: string | null) => {
-  const territoire = actor.matrix ? territoirePerimetre(actor.matrix.stationScope) : null
-  return !territoire || dansTerritoire(territoire, gouvernorat, delegation)
 }
 const nomEnseigne = (slug: string | null) => slug && Object.hasOwn(NETWORK_BRANDS, slug) ? NETWORK_BRANDS[slug as keyof typeof NETWORK_BRANDS] : 'Enseigne inconnue'
 const lireSource = (s: unknown): Source => typeof s === 'string' && Object.hasOwn(SOURCES, s) ? s as Source : 'AUTRE'
@@ -61,7 +57,7 @@ export async function lireMouvements(actor: SessionUser | null): Promise<{ mouve
   })
   const notees = fiches.flatMap((f): Mouvement[] => {
     const v = lireNouveau(f.values)
-    return v && dansPerimetre(actor, v.gouvernorat, v.delegation) ? [{ id: f.entityId, version: f.version, type: v.type, station: null, nom: v.repere, enseigne: v.enseigne, enseigneNom: nomEnseigne(v.enseigne), enseigneAvant: null, avant: null,
+    return v && dansPerimetre(actor.matrix, v.gouvernorat, v.delegation) ? [{ id: f.entityId, version: f.version, type: v.type, station: null, nom: v.repere, enseigne: v.enseigne, enseigneNom: nomEnseigne(v.enseigne), enseigneAvant: null, avant: null,
       point: v.point, gouvernorat: v.gouvernorat, delegation: v.delegation, le: v.le, source: v.source, note: v.note, auteur: v.auteur, origine: 'PRIVE', proposition: v.proposition }] : []
   })
   return { mouvements: trier(sansDoublons([...duJournal, ...notees])), stations }
@@ -77,7 +73,7 @@ export async function espaceMouvements(actor: SessionUser | null): Promise<Espac
 async function situer(actor: Acteur, point: Nouveau['point']) {
   const delegation = await lieuParPosition(point[1], point[0]), gouvernorat = gouvernoratDeDelegation(delegation)
   if (!delegation || !gouvernorat) throw new MouvementError('Ce point est hors de la Tunisie.')
-  if (!dansPerimetre(actor, gouvernorat, delegation)) throw new TenantScopeError('Ce point est hors de votre périmètre.')
+  if (!dansPerimetre(actor.matrix, gouvernorat, delegation)) throw new TenantScopeError('Ce point est hors de votre périmètre.')
   return { gouvernorat, delegation }
 }
 export async function noterNouvelle(actor: SessionUser | null, data: Nouveau): Promise<string> {
@@ -89,7 +85,7 @@ export async function noterNouvelle(actor: SessionUser | null, data: Nouveau): P
 }
 async function ficheNotee(actor: Acteur, id: string) {
   const ligne = (await catalogValues(actor, MOUVEMENT)).find(f => f.entityId === id), v = ligne && lireNouveau(ligne.values)
-  if (!ligne || !v || !dansPerimetre(actor, v.gouvernorat, v.delegation)) throw new TenantScopeError('Mouvement introuvable dans votre espace.')
+  if (!ligne || !v || !dansPerimetre(actor.matrix, v.gouvernorat, v.delegation)) throw new TenantScopeError('Mouvement introuvable dans votre espace.')
   return { v, values: objectValues(ligne.values) }
 }
 export async function modifierNouvelle(actor: SessionUser | null, id: string, version: number, data: Nouveau): Promise<void> {
