@@ -22,11 +22,12 @@ Ce dossier contient l'**aide destinée aux utilisateurs** de BLACK BARIL. Il est
 
 | Page | Écrans couverts | Mise à jour |
 |---|---|---|
-| [Tableau de bord](tableau-de-bord.md) | Pilotage › Tableau de bord | 2026-12-24 |
-| [Rapports](rapports.md) | Pilotage › Rapports | 2026-12-24 |
+| [Tableau de bord](tableau-de-bord.md) | Pilotage › Tableau de bord | 2026-12-25 |
+| [Rapports](rapports.md) | Pilotage › Rapports | 2026-12-25 |
 | [Mes stations](mes-stations.md) | Réseau et expérience client › Mes stations | 2026-12-24 |
 | [Mobility Hubs](mobility-hubs.md) | Territoires et développement › Mobility Hubs · Console › Mobility Hubs | 2026-12-25 |
-| [Missions terrain](missions.md) | Missions terrain › Équipes terrain › Intervenants terrain · application `/terrain` · inscription publique | 2026-12-19 |
+| [Missions terrain](missions.md) | Missions terrain › Équipes terrain › Intervenants terrain · application `/terrain` · inscription publique · Mes visites terrain | 2026-12-25 |
+| [Mouvements du marché](mouvements-du-marche.md) | Terrain › Mouvements du marché · Console › Réseau de stations › Mouvements proposés | 2026-12-25 |
 | [Noms des lieux](noms-des-lieux.md) | Administration › Noms des lieux | 2026-12-22 |
 | [Opportunity Radar](radar.md) | Territoires et développement › Opportunity Radar | 2026-12-24 |
 | [Situation des stations](situations.md) | Console › Réseau de stations › Situations · Mes stations | 2026-12-24 |

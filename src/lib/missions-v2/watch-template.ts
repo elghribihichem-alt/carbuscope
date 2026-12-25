@@ -1,5 +1,6 @@
 import type {MissionTemplate} from './templates'
-import {WATCH_TEMPLATE_ID} from './watch-handoff'
+/** L'ancienne Veille est retirée (25/12/2026) : des missions déjà enregistrées citent encore ce formulaire. */
+const WATCH_TEMPLATE_ID='watch-verification-v1'
 export const watchTemplate:MissionTemplate={id:WATCH_TEMPLATE_ID,family:'watch-verification',version:1,name:'Vérification d’un signal de veille',description:'Vérifier les faits signalés, sans extrapolation commerciale. Les références du dossier figurent dans les consignes de mission.',ratingScale:10,commentMax:300,questions:[
  {id:'watch.access.v1',kind:'CHOICE',required:true,theme:'WATCH',label:'Accès au site observé',help:'Renseigner uniquement l’accès effectivement constaté.',choices:['ACCESSIBLE','INACCESSIBLE','NOT_FOUND'],choiceLabels:{ACCESSIBLE:'Site accessible',INACCESSIBLE:'Site inaccessible',NOT_FOUND:'Site non retrouvé'}},
  {id:'watch.finding.v1',kind:'CHOICE',required:true,theme:'WATCH',label:'Résultat de la vérification du signal',help:'Un doute reste un résultat non concluant. Le responsable examinera le rapport.',choices:['SUPPORTED','CONTRADICTED','INCONCLUSIVE'],choiceLabels:{SUPPORTED:'Constat compatible avec le signal',CONTRADICTED:'Constat différent du signal',INCONCLUSIVE:'Observation insuffisante pour conclure'}},

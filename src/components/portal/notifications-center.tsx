@@ -1,8 +1,8 @@
 "use client"
 
 // Centre de notifications in-app enseigne (C.2.6+) — cloche dans le bandeau du
-// portail : badge de non-lues, fil défilant des notifications laissées par le
-// moteur de veille (email parti) et par la plateforme, marquage lu unitaire et
+// portail : badge de non-lues, fil défilant des notifications laissées par la
+// plateforme, marquage lu unitaire et
 // global. Boucle de fermeture recommandée par la task 20.
 
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -14,7 +14,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import { toast } from "sonner"
 import {
-  Bell, BellRing, CheckCheck, TrendingDown, Radar, Inbox, MailCheck, Loader2, MapPin, Banknote, ArrowRight, Wifi, WifiOff, AlarmClock,
+  Bell, BellRing, CheckCheck, TrendingDown, Radar, Inbox, MailCheck, Loader2, MapPin, Banknote, Wifi, WifiOff, AlarmClock,
 } from "lucide-react"
 import type { NotificationDTO } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -72,7 +72,7 @@ export function NotificationsCenter({ brandSlug, onNavigate,realtime=true,compac
   }, [refresh])
 
   // Relais WebSocket (mini-service :3036) : les notifications arrivent EN DIRECT
-  // quand le moteur de veille déclenche ou qu'un décret est publié — le polling
+  // quand un décret est publié — le polling
   // 45 s reste en repli. Connexion via la passerelle (XTransformPort), path "/".
   useEffect(() => {
     let disposed = false
@@ -102,7 +102,7 @@ export function NotificationsCenter({ brandSlug, onNavigate,realtime=true,compac
   // Toast discret quand de nouvelles notifications arrivent pendant la session.
   useEffect(() => {
     if (prevUnread.current > 0 && unread > prevUnread.current) {
-      toast.info("Nouvelle notification de veille", {
+      toast.info("Nouvelle notification", {
         description: `${unread - prevUnread.current} élément(s) ajouté(s) au centre de notifications.`,
       })
     }
@@ -123,22 +123,12 @@ export function NotificationsCenter({ brandSlug, onNavigate,realtime=true,compac
     }
   }, [refresh])
 
-  // Deep-link (T23) : cliquer une notification de veille (chute de note, seuil)
-  // emmène directement l'enseigne sur l'onglet « Avis & réputation » du portail
-  // pour consulter les avis à l'origine de l'alerte — fermeture de boucle.
+  // Un décret de prix ouvre le tableau de bord ; les autres notifications se lisent sur place.
   const openNotification = useCallback((n: NotificationDTO) => {
     if (!n.read) void markRead(n.id)
-    if (onNavigate) {
-      const tab = n.kind === "WATCHLIST" ? "reviews" : n.kind === "DECREE" ? "dashboard" : null
-      if (tab) {
-        setOpen(false)
-        onNavigate(tab)
-        if (n.kind === "WATCHLIST") {
-          toast.info("Avis & réputation ouverts", {
-            description: "Consultez les avis à l'origine de cette alerte de veille.",
-          })
-        }
-      }
+    if (n.kind === "DECREE" && onNavigate) {
+      setOpen(false)
+      onNavigate("dashboard")
     }
   }, [onNavigate, markRead])
 
@@ -238,8 +228,7 @@ export function NotificationsCenter({ brandSlug, onNavigate,realtime=true,compac
             <div>
               <p className="text-sm font-medium">Aucune notification pour l&apos;instant</p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Le moteur de veille publiera ici chaque email parti : chutes de notes,
-                passages de seuil et rapports de passe.
+                Les annonces de BLACK BARIL et les décrets de prix s’affichent ici.
               </p>
             </div>
           </div>
@@ -251,7 +240,7 @@ export function NotificationsCenter({ brandSlug, onNavigate,realtime=true,compac
                   <button
                     type="button"
                     onClick={() => openNotification(n)}
-                    aria-label={`${n.read ? "Notification lue" : "Notification non lue"} — ${n.title}${n.kind === "WATCHLIST" ? " — ouvrir Avis & réputation" : ""}`}
+                    aria-label={`${n.read ? "Notification lue" : "Notification non lue"} — ${n.title}`}
                     className={cn(
                       "group flex w-full items-start gap-3 px-4 py-3 text-left transition-colors",
                       "hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/50",
@@ -304,14 +293,6 @@ export function NotificationsCenter({ brandSlug, onNavigate,realtime=true,compac
                             <Banknote className="h-3 w-3" aria-hidden /> Décret prix
                           </Badge>
                         )}
-                        {n.kind === "WATCHLIST" && onNavigate && (
-                          <Badge
-                            variant="outline"
-                            className="h-5 gap-0.5 border-emerald-300 bg-emerald-50 px-1.5 text-[10px] font-semibold text-emerald-700 transition-colors group-hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400"
-                          >
-                            Avis <ArrowRight className="h-2.5 w-2.5" aria-hidden />
-                          </Badge>
-                        )}
                         <span className="ml-auto text-[10px] tabular-nums text-muted-foreground/80">{timeAgo(n.createdAt)}</span>
                       </div>
                     </div>
@@ -341,7 +322,7 @@ export function NotificationsCenter({ brandSlug, onNavigate,realtime=true,compac
             )}
             <span className="ml-1 inline-flex items-center gap-1">
               <Radar className="h-3 w-3" aria-hidden />
-              Moteur de veille CarbuScope
+              BLACK BARIL
             </span>
           </p>
           <Button

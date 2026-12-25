@@ -18,7 +18,7 @@ Pilotage › Rapports, avec trois onglets : Bibliothèque, Composer un rapport e
 |---|---|
 | Mon réseau | L'essentiel, présence par gouvernorat, classes, situations, stations A et D, états, fiches à compléter |
 | Concurrence | Constats, présence des enseignes, trous du réseau, délégations absentes et dominées, rang par axe, stations les plus entourées, stations serrées |
-| Veille documentée | Faits de veille confirmés sur la période choisie |
+| Mouvements du marché | Ouvertures, fermetures, travaux et changements d'enseigne sur la période choisie |
 
 **Couleurs** : bleu-vert pour votre réseau, terre cuite pour les autres enseignes réunies. Quand les enseignes sont séparées, chacune garde sa couleur, la même que sur les écrans.
 
@@ -32,7 +32,7 @@ Du référentiel BLACK BARIL et de vos modifications, au jour du rapport. Les ca
 
 - Un tableau s'arrête à 20 lignes ; son titre dit alors combien il y en a en tout.
 - Ce sont des nombres de stations, jamais des ventes.
-- Un rapport ne montre pas d'évolution : il décrit un seul jour.
+- « Mon réseau » et « Concurrence » décrivent un seul jour, sans évolution.
 - Les rapports faits avant le 24 décembre 2026 gardent leur ancien contenu tant que vous ne les actualisez pas.
 
 ## Questions fréquentes

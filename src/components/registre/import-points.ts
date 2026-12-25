@@ -1,15 +1,13 @@
 import { lireLot } from '@/lib/lot-points'
-import { MAX_AJOUT, ORDRE_SERVICES, REGISTRES, SERVICES, typesDe, type LigneCollee, type Registre, type Service, type TypePoint } from '@/lib/registre-terrain'
+import { MAX_AJOUT, reconnaitreServices, REGISTRES, SERVICES, typesDe, type LigneCollee, type Registre, type Service, type TypePoint } from '@/lib/registre-terrain'
 
 const cle = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '')
 const typeDe = (registre: Registre, t: string): TypePoint | undefined => cle(t) ? typesDe(registre).find(([k, dit]) => cle(k) === cle(t) || cle(dit).startsWith(cle(t)))?.[0] : undefined
-/** « Pneus, vidange » : les mots reconnus sont cochés, les autres sont ignorés. */
-const servicesDits = (t: string): Service[] => { const mots = t.split(/[,;/+]/).map(cle).filter(m => m.length > 2); return ORDRE_SERVICES.filter(s => mots.some(m => cle(SERVICES[s]).startsWith(m) || cle(s).startsWith(m))) }
-export type LigneImportee = LigneCollee & { type?: TypePoint; services?: Service[]; reseau?: string; acces?: string; le?: string; source?: string }
+export type LigneImportee = LigneCollee & { type?: TypePoint; services?: Service[]; inconnus?: string[]; reseau?: string; acces?: string; le?: string; source?: string }
 
 export async function lireClasseur(registre: Registre, fichier: File): Promise<{ lignes: LigneImportee[]; rejets: string[] }> {
   const { candidats, rejets } = await lireLot(fichier)
-  return { rejets, lignes: candidats.map(c => ({ point: [c.lng, c.lat], repere: c.nom.slice(0, 120), type: typeDe(registre, c.type), ...(REGISTRES[registre].services ? { services: servicesDits(c.services), reseau: c.reseau.slice(0, 80) } : {}), acces: c.remarque.slice(0, 200), source: c.source.slice(0, 120), le: /^\d{4}-\d{2}-\d{2}$/.test(c.date) ? c.date : undefined })) }
+  return { rejets, lignes: candidats.map(c => ({ point: [c.lng, c.lat], repere: c.nom.slice(0, 120), type: typeDe(registre, c.type), ...(REGISTRES[registre].services ? { ...reconnaitreServices(c.services), reseau: c.reseau.slice(0, 80) } : {}), acces: c.remarque.slice(0, 200), source: c.source.slice(0, 120), le: /^\d{4}-\d{2}-\d{2}$/.test(c.date) ? c.date : undefined })) }
 }
 
 export async function telechargerModele(registre: Registre) {

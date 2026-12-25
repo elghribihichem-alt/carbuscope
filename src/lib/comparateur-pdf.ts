@@ -87,7 +87,7 @@ export async function telechargerComparaison(o: { stations: StationDTO[]; reseau
   paragraph(pdf, 'Oui : présent · Non : absence renseignée · ? : non renseigné (une absence de mention n’est pas une absence confirmée).', { size: 7.5, muted: true })
   sectionTitle(pdf, 'Sources et qualité')
   table(pdf, { head: ['Critère', ...noms], fontSize: 7.5, rowPageBreak: 'avoid', colStyles: { 0: { cellWidth: 46 } },
-    body: [...modele.summary.filter(r => ['category', 'road', 'hours', 'traffic', 'reviews'].includes(r.key)), ...modele.provenance].map(r => [r.label, ...r.values]) })
+    body: [...modele.summary.filter(r => ['category', 'road', 'hours', 'traffic'].includes(r.key)), ...modele.provenance].map(r => [r.label, ...r.values]) })
   paragraph(pdf, 'Comparaison factuelle : aucun score de performance n’est déduit. Distances à vol d’oiseau ; les stations dont l’état n’est pas établi sont comptées comme présentes.', { size: 7.5, muted: true })
 
   return finish(pdf, `black-baril-comparaison-${o.stations.length}-stations-${new Date().toISOString().slice(0, 10)}.pdf`)

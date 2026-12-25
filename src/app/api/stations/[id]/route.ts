@@ -1,4 +1,3 @@
-import {allows} from '@/lib/tenant/matrix-policy'
 import {CatalogConflictError} from '@/lib/tenant/catalog'
 import {nearbyStations} from '@/lib/station-spatial'
 import {positionApprochee} from '@/lib/proximite-stations'
@@ -37,7 +36,6 @@ async function handleGET(_req: NextRequest, {params}:{params:Promise<{id:string}
   const rows=await loadTenantStations(actor)
   const station=rows.find(row=>row.id===id)
   if(!station)return NextResponse.json({error:'Station introuvable'},{status:404})
-  const reviews=await db.review.findMany({where:{stationId:id},orderBy:{createdAt:'desc'},take:50})
   const baseHistory=actor?.role==='SUPER_ADMIN'?await db.stationHistory.findMany({where:{stationId:id,field:{not:'SOURCE_IMPORT'}},orderBy:{createdAt:'desc'},take:100}):[]
   const ownHistory=actor?.tenantId&&actor.role!=='SUPER_ADMIN'?await db.tenantDataAudit.findMany({where:{tenantId:actor.tenantId,entityType:{in:['STATION',CLASSE_IMPOSEE,'STATION_ASSESSMENT']},entityId:id},orderBy:{createdAt:'desc'},take:100}):[]
   const history=[...baseHistory,...ownHistory.flatMap(entry=>entry.entityType===CLASSE_IMPOSEE?[{id:entry.id,field:'classe',oldValue:texteClasse(entry.before),newValue:texteClasse(entry.after),author:entry.actorName,source:'Décision de votre enseigne',createdAt:entry.createdAt}]:Object.keys(objectValues(entry.after)).filter(field=>entry.entityType!=='STATION_ASSESSMENT'||field==='assessment').map(field=>({id:entry.id+'-'+field,field:field==='assessment'?'Évaluation du classement':field,oldValue:valeurLisible(field,objectValues(entry.before)[field]),newValue:valeurLisible(field,objectValues(entry.after)[field]),author:entry.actorName,source:entry.entityType==='STATION_ASSESSMENT'?'Évaluation privée':'Personnalisation privée',createdAt:entry.createdAt})))].map(entry=>({...entry,createdAt:entry.createdAt.toISOString()}))
@@ -46,7 +44,7 @@ async function handleGET(_req: NextRequest, {params}:{params:Promise<{id:string}
   const nearby=distances.map(row=>({...serializeStation(byId.get(row.id)!),distanceKm:Math.round(row.distanceMeters)/1000}))
   const district=districtFor((await loadDistricts(actor)).districts,station.governorateCode??station.gouvernorat)
   const customization=actor?.tenantId?await db.tenantCatalogValue.findUnique({where:{tenantId_entityType_entityId:{tenantId:actor.tenantId,entityType:'STATION',entityId:id}}}):null
-  return NextResponse.json({district,reviewsVisibility:actor?.role==='SUPER_ADMIN'||actor?.tenantId===station.brandId&&allows(actor?.matrix,'reviews')?'FULL':'AGGREGATED',station:serializeStation(station),reviews:reviews.map(row=>({...row,createdAt:row.createdAt.toISOString(),repliedAt:row.repliedAt?.toISOString()??null})),history,nearby,customizedFields:Object.keys(objectValues(customization?.values)),privateRecord:customization?.kind==='PRIVATE'},{headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}})
+  return NextResponse.json({district,station:serializeStation(station),history,nearby,customizedFields:Object.keys(objectValues(customization?.values)),privateRecord:customization?.kind==='PRIVATE'},{headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}})
 }
 
 async function handlePATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

@@ -21,7 +21,7 @@ interface SanteResponse {
     dernierAuditAt: string | null
     derniereConnexionAt: string | null
   }
-  charge: { missionsEnCours: number; signalementsEnAttente: number; alertesCritiques: number }
+  charge: { missionsEnCours: number; signalementsEnAttente: number }
 }
 
 // ---------------------------------------------------------------- helpers
@@ -144,7 +144,6 @@ export function SaOverviewSante({ detailed = false, onOpen }: { detailed?: boole
   const joursAudit = joursDepuis(fraicheur.dernierAuditAt)
   const auditEtat: Etat = joursAudit === null ? "watch" : joursAudit <= 7 ? "ok" : joursAudit <= 30 ? "watch" : "ko"
   const modEtat: Etat = charge.signalementsEnAttente === 0 ? "ok" : charge.signalementsEnAttente < 10 ? "watch" : "ko"
-  const alertesEtat: Etat = charge.alertesCritiques === 0 ? "ok" : charge.alertesCritiques < 6 ? "watch" : "ko"
 
   const global: Etat = [latenceEtat, apiEtat].includes("ko")
     ? "ko"
@@ -244,12 +243,6 @@ export function SaOverviewSante({ detailed = false, onOpen }: { detailed?: boole
               valeur={fmtInt(charge.signalementsEnAttente)}
               etat={modEtat}
               title="Contributions communautaires en attente de validation"
-            />
-            <Ligne
-              label="Alertes critiques non lues"
-              valeur={fmtInt(charge.alertesCritiques)}
-              etat={alertesEtat}
-              title="Alertes veille concurrentielle de sévérité critique"
             />
           </ul>
         </section>

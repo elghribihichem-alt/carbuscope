@@ -14,14 +14,13 @@ import {detailClasse,libelleClasse} from '@/lib/station-classification'
 import {canManageStation} from '@/lib/station-permissions'
 
 // CarbuScope — fiche station complète (A.4 / A.3.3) : identité, photo, services,
-// avis récents, historique des modifications et concurrents à proximité.
+// historique des modifications et concurrents à proximité.
 
 import { useEffect, useRef, useState } from "react"
 import {
-  ArrowRight, Clock, Fuel, GitCompareArrows, History, Loader2, MapPin, MessageSquare,
-  MessageSquareReply, Pencil, ShieldCheck, Star,
+  ArrowRight, Clock, Fuel, GitCompareArrows, History, Loader2, MapPin, Pencil, ShieldCheck,
 } from "lucide-react"
-import type { ReviewDTO, StationDTO, StationDetail } from "@/lib/types"
+import type { StationDTO, StationDetail } from "@/lib/types"
 import { useAppStore } from "@/store/app-store"
 import { num } from "@/lib/chart"
 import { cn } from "@/lib/utils"
@@ -36,62 +35,12 @@ import { FIELD_LABELS, formatDateFr } from "./station-utils"
 
 const StationMiniMap=dynamic(()=>import('./station-mini-map'),{ssr:false,loading:()=> <div className="bb-mini-map-loading" role="status">Chargement de la carte…</div>})
 
-function Stars({ rating }: { rating: number }) {
-  return (
-    <span className="inline-flex items-center gap-0.5" aria-label={`Note ${rating.toFixed(1).replace(".", ",")} sur 5`}>
-      {Array.from({ length: 5 }).map((_, i) => (
-        <Star
-          key={i}
-          className={cn("h-3.5 w-3.5", i < Math.round(rating) ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40")}
-          aria-hidden
-        />
-      ))}
-    </span>
-  )
-}
-
 function SectionTitle({ icon: Icon, children }: { icon: React.ComponentType<{ className?: string }>; children: React.ReactNode }) {
   return (
     <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
       <Icon className="h-3.5 w-3.5" aria-hidden />
       {children}
     </p>
-  )
-}
-
-function ReviewRow({ review }: { review: ReviewDTO }) {
-  // T53-T3 : la réponse officielle de l'enseigne (replyText, C.2.6+) est servie par
-  // /api/stations/[id] — on la restitue ici (même pattern émeraude que « Avis & réputation »).
-  return (
-    <div className="rounded-lg border bg-muted/20 p-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <p className="text-xs font-semibold">{review.author}</p>
-        <div className="flex items-center gap-1.5">
-          {review.replyText && (
-            <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-[10px] text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400">
-              <MessageSquareReply className="h-3 w-3" aria-hidden /> Répondu
-            </Badge>
-          )}
-          <Stars rating={review.rating} />
-        </div>
-      </div>
-      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{review.comment}</p>
-      <p className="mt-1 text-[10px] text-muted-foreground/70">{formatDateFr(review.createdAt)}</p>
-      {review.replyText && (
-        <div className="mt-2 rounded-lg border-l-2 border-emerald-500 bg-emerald-50/60 px-2.5 py-2 dark:bg-emerald-950/40">
-          <p className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-            <MessageSquareReply className="h-3 w-3 shrink-0" aria-hidden />
-            <span className="truncate">Réponse officielle{review.repliedBy ? ` · ${review.repliedBy}` : ""}</span>
-            {review.repliedAt && (
-              <span className="font-normal text-emerald-700/70 dark:text-emerald-400/70" title={formatDateFr(review.repliedAt)}>
-                · {formatDateFr(review.repliedAt)}
-              </span>
-            )}
-          </p>
-          <p className="mt-1 text-xs leading-relaxed">{review.replyText}</p>
-        </div>
-      )}
-    </div>
   )
 }
 
@@ -187,7 +136,7 @@ export function StationDetailDialog({
                 <StationSourceInfo station={s}/>
                 <p className="bb-detail-address"><MapPin aria-hidden/>{s.address||'Adresse non renseignée'}</p>
                 <StationSituation station={s}/>
-                <div className="bb-detail-facts"><div className="bb-detail-indicators"><StatusBadge status={s.status}/><span>{stationTrafficLabel(s)}</span><span><Star aria-hidden/>{s.reviewsCount?`${s.rating.toFixed(1).replace('.',',')} · ${s.reviewsCount} avis`:'Aucun avis collecté'}</span>{s.open24&&<span>24h/24</span>}{s.open7j&&<span>7j/7</span>}</div><div className="bb-detail-verification"><span><ShieldCheck aria-hidden/>Vérification {formatDateFr(s.lastVerified)}</span><span>Source : {s.verifiedBy||'Non renseignée'}</span></div></div>
+                <div className="bb-detail-facts"><div className="bb-detail-indicators"><StatusBadge status={s.status}/><span>{stationTrafficLabel(s)}</span>{s.open24&&<span>24h/24</span>}{s.open7j&&<span>7j/7</span>}</div><div className="bb-detail-verification"><span><ShieldCheck aria-hidden/>Vérification {formatDateFr(s.lastVerified)}</span><span>Source : {s.verifiedBy||'Non renseignée'}</span></div></div>
                 <div className="bb-detail-services"><strong>Services ({s.services.length})</strong><ServiceChips services={s.services} max={99} showLabels className="max-w-none"/></div>
                 <div className="bb-detail-photo-access">{s.photoUrl?<Button variant="outline" size="sm" className="gap-2" onClick={()=>setPhotoFor(s.id)}><Images className="h-4 w-4" aria-hidden/>Photos (1)</Button>:<span>Photo non renseignée</span>}</div>
               </div>
@@ -196,24 +145,7 @@ export function StationDetailDialog({
                 <section className="rounded-xl border p-3"><SectionTitle icon={MapPin}>Les six stations les plus proches</SectionTitle><div className="bb-detail-nearby-list">{detail?.nearby.slice(0,6).map(n=><div key={n.id} className="bb-detail-nearby-row"><button type="button" onClick={()=>onLocate(n.code)} title={`Voir ${n.name} sur la carte`}><BrandLogo slug={n.brandSlug} name={n.brandName} decorative/><span><strong>{n.name}</strong><small>{n.brandName}{n.brandSlug===myBrand?' · mon réseau':''}</small></span><b>{n.distanceKm<1?`${Math.round(n.distanceKm*1000)} m`:`${n.distanceKm.toFixed(1).replace('.',',')} km`}</b></button>{onCompare&&<button type="button" className="bb-nearby-compare" onClick={()=>onCompare(n)} aria-label={isStationPinned?.(n)?`Retirer ${n.name} du comparateur`:`Comparer ${n.name}`} aria-pressed={isStationPinned?.(n)??false}><GitCompareArrows className="h-4 w-4" aria-hidden/></button>}</div>)}{!detail?.nearby.length&&<p className="text-xs text-muted-foreground">{positionApprochee(s)?'Position à relever : aucune distance n’est calculée depuis cette station.':'Aucune station recensée dans un rayon de 40 km.'}</p>}</div><StationAdministrativeArea lat={s.lat} lng={s.lng}/><p className="bb-detail-coordinates">Stations recensées hors fermetures et projets · rayon de 40 km · distance à vol d’oiseau</p></section>
               </div>
 
-              {/* Avis récents + historique */}
-              <div className="grid gap-3 lg:grid-cols-2">
-                <section className="rounded-xl border p-3">
-                  <SectionTitle icon={MessageSquare}>Avis clients ({s.reviewsCount})</SectionTitle>
-                  {detail?.reviewsVisibility==='AGGREGATED'?<p className="text-xs text-muted-foreground">Seuls la note globale et le nombre d’avis sont visibles. Le partage des avis détaillés de cette enseigne n’est pas activé.</p>:detail && detail.reviews.length > 0 ? (
-                    <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
-                      {detail.reviews.slice(0, 6).map((r) => <ReviewRow key={r.id} review={r} />)}
-                      {detail.reviews.length > 6 && (
-                        <p className="pt-1 text-[10px] text-muted-foreground">
-                          6 avis affichés sur {detail.reviews.length} — voir l&apos;onglet « Avis &amp; réputation » pour le flux complet.
-                        </p>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-xs italic text-muted-foreground">Aucun avis pour cette station.</p>
-                  )}
-                </section>
-
+              <div>
                 <section className="rounded-xl border p-3">
                   <SectionTitle icon={History}>Historique des modifications</SectionTitle>
                   {detail && detail.history.length > 0 ? (

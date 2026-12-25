@@ -16,8 +16,8 @@ import { stationLogoIcon } from './station-logo-icon'
 import "leaflet/dist/leaflet.css"
 import { useTheme } from "next-themes"
 import {
-  Gauge, Star, Clock, GitCompareArrows, Pin, MapPin, Navigation, ShieldCheck,
-  History, ChevronDown, ChevronRight, Loader2, MessageSquare,
+  Gauge, Clock, GitCompareArrows, Pin, MapPin, Navigation, ShieldCheck,
+  History, ChevronDown, ChevronRight, Loader2,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -50,7 +50,7 @@ export interface OsmMapProps {
   onCompare?: (s: StationDTO) => void
   /** Codes des stations actuellement épinglées dans le comparateur */
   compareCodes?: string[]
-  /** Fiche détaillée (avis, historique, concurrents proches) — chargée par le wrapper au fil de la sélection */
+  /** Fiche détaillée (historique, concurrents proches) — chargée par le wrapper au fil de la sélection */
   detail?: StationDetail | null
 }
 
@@ -277,22 +277,12 @@ export function stationDirectionsUrl(s: StationDTO) {
 const DATE_FR = (d: string | Date) =>
   new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" }).format(new Date(d))
 
-function Stars({ n, size = "h-3 w-3" }: { n: number; size?: string }) {
-  return (
-    <span className="inline-flex items-center gap-0.5" aria-label={`${n} sur 5`}>
-      {[1, 2, 3, 4, 5].map(i => (
-        <Star key={i} className={`${size} ${i <= Math.round(n) ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40"}`} />
-      ))}
-    </span>
-  )
-}
-
 /**
  * Fiche station riche rendue dans la popup Leaflet (parité avec l'ancienne fiche
  * « schéma », et au-delà) : photo, adresse/GPS/horaires, badges, services avec
  * libellés, certification terrain, concurrents proches avec distance, derniers
  * avis, historique repliable, actions Fiche complète / Comparer / Itinéraire.
- * Le détail (avis/historique/concurrents) arrive de façon asynchrone : squelette
+ * Le détail (historique/concurrents) arrive de façon asynchrone : squelette
  * pulsé en attendant.
  */
 function StationRichCard({ s, detail, isOwn, onViewDetail, onCompare, isPinned, onToggleSelection }: {
@@ -306,7 +296,6 @@ function StationRichCard({ s, detail, isOwn, onViewDetail, onCompare, isPinned, 
 }) {
   const [showHistory, setShowHistory] = useState(false)
   const nearby = detail?.nearby?.slice(0, 3) ?? []
-  const reviews = detail?.reviews?.slice(0, 2) ?? []
   const history = detail?.history ?? []
   const hasDetail = !!detail
   return (
@@ -350,12 +339,6 @@ function StationRichCard({ s, detail, isOwn, onViewDetail, onCompare, isPinned, 
                 <Gauge className="h-3 w-3" />{NUM.format(s.traffic)} véh/j
               </Badge>
             )}
-            {s.rating > 0 && (
-              <Badge variant="outline" className="gap-1 px-1.5 py-0 text-[10px]">
-                <Star className="h-3 w-3 fill-amber-400 text-amber-400" />{s.rating.toFixed(1)}
-                {s.reviewsCount > 0 && <span className="text-muted-foreground">({s.reviewsCount})</span>}
-              </Badge>
-            )}
             {isPinned && (
               <Badge variant="outline" className="gap-0.5 border-emerald-500/60 bg-emerald-500/10 px-1.5 py-0 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
                 <Pin className="h-2.5 w-2.5" aria-hidden />Comparateur
@@ -388,37 +371,6 @@ function StationRichCard({ s, detail, isOwn, onViewDetail, onCompare, isPinned, 
             </p>
             <p className="ml-5 text-muted-foreground">{s.verifiedBy} · {s.source?'Source documentaire · terrain non vérifié':'Vérification déclarée'}</p>
           </div>
-
-          {/* Derniers avis (enrichissement : la fiche complète n'est plus nécessaire pour un aperçu réputation) */}
-          {hasDetail ? (
-            reviews.length > 0 ? (
-              <div>
-                <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  <MessageSquare className="h-3.5 w-3.5" />Derniers avis
-                </p>
-                <div className="space-y-1.5">
-                  {reviews.map(r => (
-                    <div key={r.id} className="rounded-lg border bg-muted/30 px-2 py-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <Stars n={r.rating} />
-                        <span className="shrink-0 text-[10px] text-muted-foreground">{DATE_FR(r.createdAt)}</span>
-                      </div>
-                      <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug">{r.comment}</p>
-                      <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
-                        — {r.author}
-                        {r.replyText && <span className="ml-1 font-medium text-emerald-600 dark:text-emerald-400">· réponse enseigne ✓</span>}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null
-          ) : (
-            <div className="space-y-1.5" aria-hidden>
-              <div className="h-3 w-24 animate-pulse rounded bg-muted" />
-              <div className="h-12 animate-pulse rounded-lg bg-muted" />
-            </div>
-          )}
 
           {/* Concurrents proches (espionnage terrain, ancienne fiche) */}
           {hasDetail && nearby.length > 0 && (
@@ -461,7 +413,7 @@ function StationRichCard({ s, detail, isOwn, onViewDetail, onCompare, isPinned, 
           {/* Chargement du détail */}
           {!hasDetail && (
             <p className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin" />Chargement des détails (avis, historique, concurrents)…
+              <Loader2 className="h-3 w-3 animate-spin" />Chargement des détails (historique, concurrents)…
             </p>
           )}
         </div>

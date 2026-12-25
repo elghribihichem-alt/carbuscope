@@ -21,7 +21,7 @@ export function composerDossier({ demande: d, fiche, enseigne, auteur, delegatio
   })
   sectionTitle(pdf, 'Le dossier')
   table(pdf, { head: [hub ? 'Propriétaire ou contact' : 'Demandeur', 'Téléphone', hub ? 'Ouvert le' : 'Reçue le', 'Origine'], body: [[d.demandeur || 'non renseigné', d.telephone || 'non renseigné', jour(d.recueLe), ORIGINES[d.origine]]] })
-  table(pdf, { head: ['Lieu', 'Surface', 'Façade', 'Profondeur', prevu, 'Situation du terrain'], body: [[`${delegation}, ${gouvernorat}`, d.surfaceM2 === null ? 'non renseignée' : `${nombre(d.surfaceM2)} m²`, d.facadeM === null ? 'non renseignée' : `${nombre(d.facadeM, 1)} m`, d.profondeurM === null ? 'non renseignée' : `${nombre(d.profondeurM, 1)} m`, activites[d.activite], TITRES[d.titre]]] })
+  table(pdf, { head: ['Lieu', 'Surface', 'Façade', 'Profondeur', prevu, hub ? 'Situation du lieu' : 'Situation du terrain'], body: [[`${delegation}, ${gouvernorat}`, d.surfaceM2 === null ? 'non renseignée' : `${nombre(d.surfaceM2)} m²`, d.facadeM === null ? 'non renseignée' : `${nombre(d.facadeM, 1)} m`, d.profondeurM === null ? 'non renseignée' : `${nombre(d.profondeurM, 1)} m`, activites[d.activite], TITRES[d.titre]]] })
   if (hub) paragraph(pdf, `Services prévus : ${direServices(d.services) || 'à préciser'}.`, { size: 9 })
   if (d.note) paragraph(pdf, d.note, { size: 9 })
   dessinerFiche(pdf, { titre: 'L’emplacement et ce qu’il y a autour', fiche }, formes)

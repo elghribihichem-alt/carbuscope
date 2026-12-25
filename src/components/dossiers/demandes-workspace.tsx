@@ -40,7 +40,7 @@ function Demandes({ espace, recharger, depart, onDepartLu }: { espace: EspaceDem
   const { nom } = useLieux(), { api, mots } = OBJETS[espace.objet]
   const [etat, setEtat] = useState<Etat | ''>(''), [gouvernorat, setGouvernorat] = useState(''), [recherche, setRecherche] = useState(''), [fond, setFond] = useState<BasemapId>('blackbaril'), [cadrage, setCadrage] = useState(0)
   const [ouverte, setOuverte] = useState<string | null>(null), [message, setMessage] = useState('')
-  const [saisie, setSaisie] = useState<Saisie | null>(() => depart && espace.droits.creer ? saisieVide({ point: depart.point, lieu: depart.lieu ?? '' }) : null), [placement, setPlacement] = useState(false)
+  const [saisie, setSaisie] = useState<Saisie | null>(() => depart && espace.droits.creer ? saisieVide(espace.objet, { point: depart.point, lieu: depart.lieu ?? '' }) : null), [placement, setPlacement] = useState(false)
   // Le terrain transmis ne sert qu'une fois : revenir sur l'onglet ne rouvre pas la saisie.
   useEffect(() => { if (depart) onDepartLu() }, [depart, onDepartLu])
   const gouvernorats = useMemo(() => [...new Set(espace.demandes.map(d => d.gouvernorat))].map(code => ({ code, nom: nom(code) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')), [espace, nom])
@@ -66,7 +66,7 @@ function Demandes({ espace, recharger, depart, onDepartLu }: { espace: EspaceDem
     </div>
     <section className={styles.zone} aria-label={`Carte : ${mots.titre}`}>
       <div className={styles.barre}>
-        <div className={styles.couches}>{espace.droits.creer && <Button size="sm" disabled={!!saisie} onClick={() => saisir(saisieVide())}><Plus aria-hidden />{mots.nouveau}</Button>}</div>
+        <div className={styles.couches}>{espace.droits.creer && <Button size="sm" disabled={!!saisie} onClick={() => saisir(saisieVide(espace.objet))}><Plus aria-hidden />{mots.nouveau}</Button>}</div>
         <div className={styles.couches}><label>Fond de carte<select value={fond} onChange={e => setFond(e.target.value as BasemapId)}>{Object.entries(BASEMAPS).map(([id, b]) => <option key={id} value={id}>{b.label}</option>)}</select></label>
           <Button size="sm" variant="outline" onClick={() => setCadrage(cadrage + 1)}><Crosshair aria-hidden />Cadrer</Button></div>
       </div>

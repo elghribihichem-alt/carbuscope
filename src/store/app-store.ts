@@ -10,12 +10,11 @@ import { persist } from "zustand/middleware"
 import { DEMO_ACCOUNTS_MAP } from "@/lib/demo-accounts"
 import type { SessionUser } from "@/lib/types"
 import type { LouageMissionIntent } from '@/lib/missions-v2/louage-handoff'
-import type { WatchMissionIntent } from '@/lib/missions-v2/watch-handoff'
 
 export type Mode = "portail" | "mobile" | "superadmin"
 
 /** Module actif de l'espace enseigne fusionné (T50 — blueprint 8 groupes). */
-export type Espace = "observatoire" | "portail" | "shadow" | "backoffice" | "agents"
+export type Espace = "observatoire" | "portail" | "shadow" | "backoffice"
 
 export type Tab =
   | "dashboard"
@@ -24,7 +23,6 @@ export type Tab =
   | "competition"
   | "traffic"
   | "prices"
-  | "veille"
   | "reports"
   | "demographie"
   | "settings"
@@ -49,7 +47,6 @@ export const TAB_ACCESS: Record<Tab, Role[]> = {
   competition: ["ADMIN", "COMMERCIAL", "DG"],
   traffic: ["ADMIN", "NETWORK", "COMMERCIAL", "EXPANSION", "VIEWER", "DG"],
   prices: ["ADMIN", "NETWORK", "COMMERCIAL", "EXPANSION", "VIEWER", "DG"],
-  veille: ["ADMIN", "NETWORK", "COMMERCIAL", "EXPANSION", "VIEWER", "DG"],
   reports: ["ADMIN", "NETWORK", "COMMERCIAL", "EXPANSION", "VIEWER", "DG"],
   // Onglet conditionnel (T37) : visible si l'utilisateur connecté dispose d'un
   // accès démographie (volet Paramétrage de la Super Administration).
@@ -95,8 +92,6 @@ interface AppState {
   session: SessionUser | null
   /** Proposition temporaire, liée à la session ; jamais persistée. */
   louageMissionIntent: LouageMissionIntent | null
-  watchMissionIntent: WatchMissionIntent | null
-  setWatchMissionIntent: (intent: WatchMissionIntent | null) => void
   setLouageMissionIntent: (intent: LouageMissionIntent | null) => void
   /** "anon" = écran de connexion ; "auth" = session serveur active. */
   authStatus: "anon" | "auth"
@@ -138,9 +133,7 @@ export const useAppStore = create<AppState>()(
       // le cookie httpOnly signé fait foi)
       session: null,
       louageMissionIntent: null,
-      watchMissionIntent: null,
-      setWatchMissionIntent: (watchMissionIntent) => set({ watchMissionIntent, louageMissionIntent: null }),
-      setLouageMissionIntent: (louageMissionIntent) => set({ louageMissionIntent, watchMissionIntent: null }),
+      setLouageMissionIntent: (louageMissionIntent) => set({ louageMissionIntent }),
       authStatus: "anon",
       // T46 : navigation verticale — les valeurs manquantes retombent sur les
       // défauts de chaque vue (nav[key] ?? "…"), donc pas de persistance nécessaire.
@@ -152,7 +145,7 @@ export const useAppStore = create<AppState>()(
       setMobileNavOpen: (mobileNavOpen) => set({ mobileNavOpen }),
       setMode: (mode) => set({ mode }),
       setTab: (tab) => set({ tab }),
-      setBrandSlug: (brandSlug) => set(previous => ({ brandSlug, focusStationCode: null, selectedStationId: null, watchMissionIntent: previous.brandSlug === brandSlug ? previous.watchMissionIntent : null, louageMissionIntent: previous.brandSlug === brandSlug ? previous.louageMissionIntent : null })),
+      setBrandSlug: (brandSlug) => set(previous => ({ brandSlug, focusStationCode: null, selectedStationId: null, louageMissionIntent: previous.brandSlug === brandSlug ? previous.louageMissionIntent : null })),
       setRole: (role) => set({ role }),
       setFocusStation: (focusStationCode) => set({ focusStationCode }),
       setSelectedStation: (selectedStationId) => set({ selectedStationId }),
@@ -163,7 +156,6 @@ export const useAppStore = create<AppState>()(
         set({
           userId: accountId,
           louageMissionIntent: null,
-          watchMissionIntent: null,
           role: acc.role,
           brandSlug: acc.brandSlug,
           mode: acc.mode,
@@ -172,11 +164,11 @@ export const useAppStore = create<AppState>()(
           selectedStationId: null,
         })
       },
-      logout: () => set({ userId: null, louageMissionIntent: null, watchMissionIntent: null }),
+      logout: () => set({ userId: null, louageMissionIntent: null }),
       // ---- V7 : session réelle ----
-      setSession: (session) => set(previous => ({ session, watchMissionIntent: previous.session?.id === session?.id && previous.session?.tenantId === session?.tenantId && previous.session?.role === session?.role && previous.session?.matrix?.revision === session?.matrix?.revision ? previous.watchMissionIntent : null, louageMissionIntent: previous.session?.id === session?.id && previous.session?.tenantId === session?.tenantId && previous.session?.role === session?.role && previous.session?.matrix?.revision === session?.matrix?.revision ? previous.louageMissionIntent : null })),
+      setSession: (session) => set(previous => ({ session, louageMissionIntent: previous.session?.id === session?.id && previous.session?.tenantId === session?.tenantId && previous.session?.role === session?.role && previous.session?.matrix?.revision === session?.matrix?.revision ? previous.louageMissionIntent : null })),
       setAuthStatus: (authStatus) => set({ authStatus }),
-      stopImpersonating: () => set({ userId: null, louageMissionIntent: null, watchMissionIntent: null }),
+      stopImpersonating: () => set({ userId: null, louageMissionIntent: null }),
     }),
     {
       name: "carbuscope-store",

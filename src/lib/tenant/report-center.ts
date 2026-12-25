@@ -7,7 +7,7 @@ import {contenuConcurrence,contenuReseau} from '@/lib/report-contents'
 import {nomsEnseigne} from '@/lib/territoire/referentiel'
 import {cleGouvernorat} from '@/lib/territoire/gouvernorats'
 import {cleGouvStation,nomGouvStation} from '@/lib/territoire/station'
-import {WATCH_TYPES,cleGouvVeille,observationDay} from '@/lib/watch-workspace'
+import {direAvant,ORDRE,SOURCES,TYPES} from '@/lib/mouvements'
 import {allows} from './matrix-policy'
 import {requireMatrix,resolveMatrixAccess} from './matrix'
 import {TenantScopeError} from './prisma-scope'
@@ -15,7 +15,7 @@ import {loadTenantStations} from './stations'
 import {loadDistricts} from './districts'
 import {reportMaps} from './report-map'
 import {reportCharts} from '@/lib/report-visuals'
-import {watchWorkspace} from './watch-workspace'
+import {lireMouvements} from './mouvements'
 import {REPORT_CENTER_KIND,normaliserDefinition,reportTransition,signature,sourceModule,type ReportDefinition,type CenterReport,type ReportSnapshot,type ReportPlan} from '@/lib/report-center'
 export {REPORT_CENTER_KIND} from '@/lib/report-center'
 const REPORT=REPORT_CENTER_KIND,PLAN='REPORT_PLAN_V1'
@@ -45,13 +45,14 @@ export async function centerSnapshot(actor:SessionUser,demande:ReportDefinition)
  const reseau=raw.map(serializeStation),territoire=reseau.filter(s=>(!district||district.gouvernorats.some(g=>cleGouvernorat(g)===cleGouvStation(s)))&&(definition.governorate==='all'||cleGouvStation(s)===cleGouvernorat(definition.governorate)))
  const stations=territoire.filter(s=>definition.scope==='all'||(definition.scope==='own')===(s.brandSlug===actor.brandSlug))
  const at=new Date().toISOString(),marque=actor.brandSlug??'',source='Référentiel BLACK BARIL et modifications de votre enseigne. Recensement encore partiel.'
- const snapshot:ReportSnapshot={at,tenantName:actor.brandName??actor.brandSlug??'Enseigne',territory:[district?.name,definition.governorate!=='all'?noms.get(cleGouvernorat(definition.governorate))??definition.governorate:null,definition.scope==='own'?'Mon enseigne':definition.scope==='competitors'?'Autres enseignes':'Toutes les enseignes autorisées'].filter(Boolean).join(' · '),period:definition.template==='WATCH'?`${definition.from} au ${definition.to}`:`État du référentiel au ${observationDay(at)}`,source,notes:['Ce sont des nombres de stations, jamais des ventes. Une information absente ne prouve pas une absence sur le terrain.'],stationIds:stations.map(s=>s.id),sections:[]}
+ const snapshot:ReportSnapshot={at,tenantName:actor.brandName??actor.brandSlug??'Enseigne',territory:[district?.name,definition.governorate!=='all'?noms.get(cleGouvernorat(definition.governorate))??definition.governorate:null,definition.scope==='own'?'Mon enseigne':definition.scope==='competitors'?'Autres enseignes':'Toutes les enseignes autorisées'].filter(Boolean).join(' · '),period:definition.template==='WATCH'?`${definition.from} au ${definition.to}`:`État du référentiel au ${new Date(at).toLocaleDateString('sv-SE',{timeZone:'Africa/Tunis'})}`,source,notes:['Ce sont des nombres de stations, jamais des ventes. Une information absente ne prouve pas une absence sur le terrain.'],stationIds:stations.map(s=>s.id),sections:[]}
  let graphiques=reportCharts([],{title:'',rows:[]})
  if(definition.template==='WATCH'){
-  const state=await watchWorkspace(actor),ids=new Set(stations.map(s=>s.id))
-  const events=state.events.filter(e=>!e.archived&&e.verification==='CONFIRMED'&&observationDay(e.observedAt)>=definition.from&&observationDay(e.observedAt)<=definition.to&&(e.stationId?ids.has(e.stationId):(definition.scope==='all'||(definition.scope==='own'?e.brand===actor.brandSlug:e.brand!==actor.brandSlug))&&(!district||district.gouvernorats.some(g=>cleGouvernorat(g)===cleGouvVeille(e)))&&(definition.governorate==='all'||cleGouvVeille(e)===cleGouvernorat(definition.governorate)))).sort((a,b)=>b.observedAt.localeCompare(a.observedAt))
-  snapshot.notes.push('Les cartes situent le réseau recensé dans le périmètre. Les faits confirmés sont détaillés dans le tableau.','Seuls les faits de veille confirmés sont retenus. Les avis citoyens et les rapports de mission constituent des sources distinctes.','Aucune remontée ne signifie pas absence de changement. Aucun chiffre commercial n’est déduit.')
-  snapshot.sections=[{title:'Faits confirmés',columns:['Date','Fait','Type','Gouvernorat','Source','Constat'],rows:events.map(e=>[observationDay(e.observedAt),e.title,WATCH_TYPES[e.type],e.governorate,e.source,e.after])}]
+  // Mêmes mouvements que la page « Mouvements du marché » : une reprise se lit du côté de l'enseigne qui la fait.
+  const ids=new Set(territoire.map(s=>s.id)),lieu=(code:string|null)=>code?noms.get(code)??code:''
+  const mouvements=(await lireMouvements(actor)).mouvements.filter(m=>m.le>=definition.from&&m.le<=definition.to&&(definition.scope==='all'||(definition.scope==='own')===(m.enseigne===actor.brandSlug))&&(m.station?ids.has(m.station.id):(!district||district.gouvernorats.some(g=>cleGouvernorat(g)===m.gouvernorat))&&(definition.governorate==='all'||m.gouvernorat===cleGouvernorat(definition.governorate))))
+  snapshot.notes.push('La date est celle du constat, pas toujours celle du changement.','Une station pas encore recensée figure au tableau, mais dans aucun compte de stations.','L’absence de mouvement ne prouve pas que rien n’a changé.')
+  snapshot.sections=[{title:'Mouvements par nature',columns:['Mouvement','Nombre'],rows:ORDRE.map(t=>[TYPES[t].libelle,mouvements.filter(m=>m.type===t).length])},{title:'Mouvements constatés',columns:['Constaté le','Mouvement','Station','Enseigne','Avant','Lieu','Source'],rows:mouvements.map(m=>[m.le,TYPES[m.type].libelle,m.station?m.nom:`${m.nom} (pas encore recensée)`,m.enseigneNom,direAvant(m),[lieu(m.delegation),lieu(m.gouvernorat)].filter(Boolean).join(', '),SOURCES[m.source]])}]
  }else{
   const contenu=definition.template==='NETWORK'?contenuReseau(territoire,marque,snapshot.tenantName):contenuConcurrence(territoire,reseau,marque,snapshot.tenantName)
   snapshot.sections=contenu.sections;snapshot.notes.push(...contenu.notes,'Le rapport est une photographie du jour : aucun historique n’est reconstitué.')

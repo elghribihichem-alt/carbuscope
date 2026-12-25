@@ -5,7 +5,7 @@ import { haversineKm } from './geo'
 export type Point = [number, number]
 export type StationCarte = {
   id: string; code: string; name: string; brandSlug: string | null; brandName: string; brandColor: string; own: boolean
-  gouvernorat: string
+  gouvernorat: string; delegation: string | null
   /** Axes desservis (sur l'axe ou par un accès) ; « à proximité » ne compte pas. */
   axes: string[]
   point: Point | null

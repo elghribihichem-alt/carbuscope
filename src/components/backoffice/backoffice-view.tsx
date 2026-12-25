@@ -15,7 +15,6 @@ import { BoSovereign } from "./bo-sovereign"
 import { BoFreshness } from "./bo-freshness"
 import { BoAgents } from "./bo-agents"
 import { BoStats } from "./bo-stats"
-import { BoAlerts } from "./bo-alerts"
 import { BoDecrees } from "./bo-decrees"
 import { BoMissions } from "./bo-missions"
 
@@ -102,11 +101,11 @@ export function BackofficeView() {
             </Badge>
           </div></>}/>
 
-      {/* Sections (8) — T46 : la sous-navigation (et ses compteurs de modération
+      {/* Sections (7) — T46 : la sous-navigation (et ses compteurs de modération
           et de missions) est portée par la sidebar verticale, plus de barre
           d'onglets horizontale ici. */}
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
-        <TabsList className="bb-module-tablist" aria-label="Qualité des données">{[['moderation','Modération'],['sovereign','Référentiel'],['freshness','Fraîcheur'],['agents','Agents'],['alerts','Alertes'],['stats','Statistiques'],['decrees','Décrets'],['missions','Missions']].map(([id,label])=><TabsTrigger key={id} value={id}>{label}</TabsTrigger>)}</TabsList>
+        <TabsList className="bb-module-tablist" aria-label="Qualité des données">{[['moderation','Modération'],['sovereign','Référentiel'],['freshness','Fraîcheur'],['agents','Agents'],['stats','Statistiques'],['decrees','Décrets'],['missions','Missions']].map(([id,label])=><TabsTrigger key={id} value={id}>{label}</TabsTrigger>)}</TabsList>
         <TabsContent value="moderation" className="mt-0 space-y-4">
           <BoModeration
             pending={pending}
@@ -123,9 +122,6 @@ export function BackofficeView() {
         </TabsContent>
         <TabsContent value="agents" className="mt-0 space-y-4">
           <BoAgents />
-        </TabsContent>
-        <TabsContent value="alerts" className="mt-0 space-y-4">
-          <BoAlerts />
         </TabsContent>
         <TabsContent value="stats" className="mt-0 space-y-4">
           <BoStats />

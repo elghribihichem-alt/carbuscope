@@ -26,7 +26,6 @@ export const FIELD_LABELS: Record<string, string> = {
   roadLinks: "Axes routiers",
   photoUrl: "Photo",
   services: "Services",
-  rating: "Note",
   lat: "Latitude",
   lng: "Longitude",
 }
@@ -59,7 +58,7 @@ export function exportCell(value:unknown):string {
 export function stationExportRows(stations: StationDTO[]): (string|number)[][] {
   const header = [
     "Code", "Nom", "Gouvernorat", "Délégation", "Code gouvernorat", "Code délégation", "Adresse", "Latitude", "Longitude",
-    "Statut", "Trafic captif", "24h/24", "7j/7", "Note", "Avis", "Services",
+    "Statut", "Trafic captif", "24h/24", "7j/7", "Services",
     "Dernière vérification", "Vérifié par", "Enseigne", "Classe", "Score / 100", "Origine de la classe",
     "Réseau routier", "Situation", "Situation confirmée", "Repères",
     "Fichier source", "Ligne source", "Date de livraison", "Date de source déclarée",
@@ -68,7 +67,7 @@ export function stationExportRows(stations: StationDTO[]): (string|number)[][] {
     s.code, s.name, nomGouvStation(s), nomDelegStation(s), s.governorateCode ?? '', s.delegationCode ?? '', s.address,
     s.lat, s.lng, STATUS_LABELS[s.status] ?? s.status, stationFieldKnown(s,'traffic')?s.traffic:'Non renseigné',
     stationFieldKnown(s,'open24')?(s.open24?'Oui':'Non'):'Non renseigné', stationFieldKnown(s,'open7j')?(s.open7j?'Oui':'Non'):'Non renseigné',
-    s.reviewsCount?s.rating:'Non renseignée', s.reviewsCount, s.services.map((x) => x).join(" | "),
+    s.services.map((x) => x).join(" | "),
     formatDateFr(s.lastVerified), s.verifiedBy,s.brandName,libelleClasse(s),s.classification?.score??'',origineClasse(s),
     (s.roadLinks??[]).map(link=>`${link.code} · ${ROAD_RELATIONS[link.relation]}`).join(' | '),
     s.situation?SITUATIONS[s.situation].libelle:'À établir', s.situation?(situationConfirmee(s)?'Oui':'Non'):'', (s.reperes??[]).map(k=>REPERES[k]).join(' | '),

@@ -13,7 +13,8 @@ Pilotage › Tableau de bord. C'est la première page de votre espace.
 - **Présence par gouvernorat** : les gouvernorats vont du plus faible au plus fort. Le trait vertical marque votre moyenne. Cliquez sur une ligne pour limiter la page à ce gouvernorat ; cliquez de nouveau pour revenir à l'ensemble.
 - **Trous du réseau** : les délégations où des concurrents sont présents et vous non. Un clic ouvre Concurrence › Trous du réseau, déjà réglé sur le bon gouvernorat.
 - **Présence des enseignes** : la répartition des stations recensées entre les enseignes.
-- **Carte et veille** : où sont les stations, et quelles observations restent à vérifier.
+- **Carte** : où sont les stations.
+- **Mouvements du marché** : les cinq derniers, sur la période choisie. La flèche ouvre la page complète.
 
 ## D'où viennent les chiffres
 
@@ -28,7 +29,7 @@ Du référentiel BLACK BARIL et de vos propres modifications. La carte signale l
 
 - Ce sont des nombres de stations, jamais des parts de vente.
 - Une délégation sans aucune station n'apparaît pas dans les trous du réseau : voir Opportunity Radar › Zones sans station.
-- La période choisie ne concerne que la veille.
+- La période choisie ne concerne que les mouvements du marché.
 
 ## Questions fréquentes
 

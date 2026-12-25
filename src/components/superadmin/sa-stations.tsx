@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CircleOff, ClipboardCheck, Fuel, Search, Signpost } from "lucide-react"
+import { Activity, CircleOff, ClipboardCheck, Fuel, Search, Signpost } from "lucide-react"
 import { ModuleHeader } from "@/components/shell/module-page"
 import { ModuleTabs } from "@/components/shell/module-tabs"
 import { Badge } from "@/components/ui/badge"
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { DataViews, type DataViewColumn } from "@/components/ui/data-views"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { SaMouvements } from "./sa-mouvements"
 import { SaStationCorrections } from "./sa-station-corrections"
 import { SaStationsEcartees } from "./sa-stations-ecartees"
 import { SaStationsSituations } from "./sa-stations-situations"
@@ -131,9 +132,10 @@ export function SaStations() {
   return <ModuleTabs value={view} onChange={setView} label="Réseau de stations" items={[
     { id: "visibility", label: "Stations visibles", icon: Fuel },
     { id: "corrections", label: "Demandes de correction", icon: ClipboardCheck },
+    { id: "mouvements", label: "Mouvements proposés", icon: Activity },
     { id: "situations", label: "Situations", icon: Signpost },
     { id: "ecartees", label: "Stations écartées", icon: CircleOff },
   ]}>
-    {view === "visibility" ? <StationVisibility /> : view === "situations" ? <SaStationsSituations /> : view === "ecartees" ? <SaStationsEcartees /> : <SaStationCorrections />}
+    {view === "visibility" ? <StationVisibility /> : view === "situations" ? <SaStationsSituations /> : view === "mouvements" ? <SaMouvements /> : view === "ecartees" ? <SaStationsEcartees /> : <SaStationCorrections />}
   </ModuleTabs>
 }

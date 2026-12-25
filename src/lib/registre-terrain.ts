@@ -41,6 +41,23 @@ export const direEtat = (r: Registre, etat: Etat) => REGISTRES[r].etats[etat]
 export const SERVICES = { PNEUS: 'Pneus', EQUILIBRAGE: 'Équilibrage et géométrie', VIDANGE: 'Vidange', FREINS: 'Freins', BATTERIE: 'Batterie', DIAGNOSTIC: 'Diagnostic électronique', CLIMATISATION: 'Climatisation', MECANIQUE: 'Mécanique générale', CARROSSERIE: 'Carrosserie', LAVAGE: 'Lavage', DEPANNAGE: 'Dépannage' } as const
 export type Service = keyof typeof SERVICES
 export const ORDRE_SERVICES = Object.keys(SERVICES) as Service[]
+/** Les mots d'un relevé papier, à côté des noms affichés. */
+const AUTREMENT_DIT: Record<string, Service> = { pneumatique: 'PNEUS', geometrie: 'EQUILIBRAGE', parallelisme: 'EQUILIBRAGE', graissage: 'VIDANGE', huile: 'VIDANGE', freinage: 'FREINS', scanner: 'DIAGNOSTIC', moteur: 'MECANIQUE', tolerie: 'CARROSSERIE', peinture: 'CARROSSERIE', remorquage: 'DEPANNAGE' }
+const lettres = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '')
+/** « Pneus, vidange » : les services reconnus, et les mots qui ne le sont pas, à montrer plutôt qu'à perdre. */
+export function reconnaitreServices(t: string): { services: Service[]; inconnus: string[] } {
+  const trouves = new Set<Service>(), inconnus: string[] = []
+  for (const mot of t.split(/[,;/+]/).map(m => m.trim()).filter(Boolean)) {
+    const m = lettres(mot), s = m.length < 3 ? undefined : ORDRE_SERVICES.find(k => lettres(SERVICES[k]).startsWith(m) || lettres(k).startsWith(m)) ?? Object.entries(AUTREMENT_DIT).find(([dit]) => m.startsWith(dit))?.[1]
+    if (s) trouves.add(s); else inconnus.push(mot)
+  }
+  return { services: ORDRE_SERVICES.filter(s => trouves.has(s)), inconnus }
+}
+/** « Face au marché ; pneus, vidange » : la dernière partie n'est lue comme des services que si l'un d'eux y est reconnu. */
+export function separerServices(repere: string): { repere: string; services: Service[]; inconnus: string[] } {
+  const i = repere.lastIndexOf(';'), lu = i < 0 ? null : reconnaitreServices(repere.slice(i + 1))
+  return lu?.services.length ? { repere: repere.slice(0, i).trim(), ...lu } : { repere, services: [], inconnus: [] }
+}
 export const PRODUITS = { ESSENCE: 'Essence', GAZOLE: 'Gazole', GPL: 'GPL' } as const
 export const DOUBLON_KM = 0.05
 export const MAX_AJOUT = 100

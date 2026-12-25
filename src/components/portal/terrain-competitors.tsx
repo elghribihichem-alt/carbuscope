@@ -682,10 +682,6 @@ export function TerrainCompetitorsSheet({
                     </dd>
                   </div>
                 </dl>
-                <p className="mt-3 rounded-md border bg-muted/30 p-2 text-[11px] leading-snug text-muted-foreground">
-                  Comparez avec votre propre note réseau depuis l&apos;onglet « Avis &amp; réputation »
-                  pour situer votre qualité de service perçue.
-                </p>
               </>
             )}
           </CardContent>

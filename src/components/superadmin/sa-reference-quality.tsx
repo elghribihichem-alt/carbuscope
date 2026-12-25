@@ -14,7 +14,6 @@ type National = {
   governorateCoverage: { name: string; stations: number; delegations: number; documented: number }[]
   prices: { fuelType: string; effectiveAt: string; decreeNote: string | null }[]
   scheduledPrices: number
-  lastWatch: { ranAt: string; mode: string } | null
   demography: { unknownGovernorates: number; inconsistentCodes: number; orphanCites: number; citesWithoutPopulation: number; sources: string[] }
   unclassifiedStations: { name: string; count: number }[]
   boundaries: { source: string; receivedOn: string } | null
@@ -100,9 +99,6 @@ export function SaReferenceQuality() {
             {fuelLabels[price.fuelType] ?? price.fuelType} · {formatDate(price.effectiveAt)} · {price.decreeNote?.trim() || "Référence non renseignée"}
           </li>)}</ul> : <p className="text-sm text-muted-foreground">Aucun prix en vigueur enregistré.</p>}
           {data.scheduledPrices > 0 && <p className="mt-2 text-xs text-muted-foreground">Dates d’effet futures enregistrées · {data.scheduledPrices}</p>}
-        </div>
-        <div className="rounded-md border p-3"><h3 className="mb-2 text-sm font-semibold">Veille des avis</h3>
-          <p className="text-sm text-muted-foreground">Dernière exécution enregistrée · {formatDate(data.lastWatch?.ranAt ?? null)}{data.lastWatch && (data.lastWatch.mode === "MANUAL" ? " · manuelle" : " · planifiée")}</p>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">

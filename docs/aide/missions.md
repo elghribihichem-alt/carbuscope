@@ -1,6 +1,6 @@
 # Missions terrain : le Mission Builder
 
-*Mise à jour : 19 décembre 2026 · lot 1 (intervenants et accès terrain) · noms des lieux du référentiel territorial*
+*Mise à jour : 25 décembre 2026 · lot 1 (intervenants et accès terrain) · noms des lieux du référentiel territorial*
 
 ## À quoi il sert
 
@@ -69,6 +69,10 @@ Les conditions d'utilisation expliquent ce que l'application relève (la positio
 ## Bureaux d'étude
 
 Enregistrez vos cabinets partenaires (contact, zones couvertes, tarif par défaut) pour leur rattacher leurs enquêteurs. La prime par jour et le prix par questionnaire sont obligatoires, en dinars avec trois décimales au plus (25 ou 30,500 ; 0 est accepté s'il est saisi). Leur espace propre, pour répondre à vos demandes d'intervention, arrivera plus tard ; il ne montrera jamais votre formulaire ni vos données.
+
+## Mes visites terrain
+
+En attendant les visites dans l'application terrain (lot 3), un membre de votre enseigne affecté à une mission la retrouve dans **Terrain › Mes visites terrain** : consignes, démarrage sur place, contrôle et envoi au responsable.
 
 ## Missions archivées
 

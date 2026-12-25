@@ -397,10 +397,6 @@ export const fr = {
   "chrome.superadminHint": "Super Administration — gestion SaaS de la plateforme",
   "chrome.brand": "Enseigne connectée",
   "chrome.role": "Rôle",
-  "chrome.alerts": "Alertes actives",
-  "chrome.alertsRecent": "Dernières alertes",
-  "chrome.alertsEmpty": "Aucune alerte récente.",
-  "chrome.alertsAll": "Voir tout l'onglet Veille",
   "chrome.account": "Menu du compte connecté",
   "chrome.demo": "Démo",
   "chrome.demoSwitch": "Sélecteur démo — changer de profil",
@@ -454,7 +450,6 @@ export const fr = {
   "rm.tabs.stations": "Mes stations",
   "rm.tabs.competition": "Concurrence",
   "rm.tabs.prices": "Prix & marges",
-  "rm.tabs.veille": "Veille",
   "rm.tabs.traffic": "Trafic routier",
   "rm.tabs.reports": "Rapports",
   "rm.tabs.demographie": "Démographie",
@@ -485,7 +480,6 @@ export const fr = {
   // G3 — onglets internes du Portail enseigne.
   "sb.espace.dashboard": "Tableau de bord enseigne",
   "sb.espace.stations": "Mes stations",
-  "sb.espace.reviews": "Avis & réputation",
   "sb.espace.api": "Données et intégrations",
 
   // G4 — veille terrain + application agents.
@@ -493,7 +487,6 @@ export const fr = {
   "sb.terrain.mesMissions": "Mes missions",
   "sb.terrain.proprietaire": "Fiche propriétaire",
   "sb.terrain.concurrents": "Fiches concurrents",
-  "sb.terrain.app": "Application agents terrain",
 
 
   // G7 — outils du back-office plateforme.

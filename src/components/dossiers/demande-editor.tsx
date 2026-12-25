@@ -11,7 +11,7 @@ import { lirePosition, type Point } from '@/lib/stations-carte'
 import { aujourdhui, ecrireNombre, lireNombre } from './outils'
 
 export type Saisie = Omit<Dossier, 'point' | 'surfaceM2' | 'facadeM' | 'profondeurM'> & { numero?: string; version?: number; point: Point | null; surfaceM2: string; facadeM: string; profondeurM: string }
-export const saisieVide = (depart: Partial<Saisie> = {}): Saisie => ({ demandeur: '', telephone: '', lieu: '', point: null, surfaceM2: '', facadeM: '', profondeurM: '', activite: 'A_PRECISER', services: [], titre: 'A_PRECISER', origine: 'SIEGE', recueLe: aujourdhui(), note: '', ...depart })
+export const saisieVide = (objet: ObjectifPoint, depart: Partial<Saisie> = {}): Saisie => ({ demandeur: '', telephone: '', lieu: '', point: null, surfaceM2: '', facadeM: '', profondeurM: '', activite: 'A_PRECISER', services: [], titre: 'A_PRECISER', origine: objet === 'hub' ? 'TERRAIN' : 'SIEGE', recueLe: aujourdhui(), note: '', ...depart })
 export const saisieDepuis = (d: Demande): Saisie => ({
   numero: d.numero, version: d.version, demandeur: d.demandeur, telephone: d.telephone, lieu: d.lieu, point: d.point, surfaceM2: ecrireNombre(d.surfaceM2), facadeM: ecrireNombre(d.facadeM), profondeurM: ecrireNombre(d.profondeurM), activite: d.activite, services: d.services, titre: d.titre, origine: d.origine, recueLe: d.recueLe, note: d.note,
 })
@@ -54,7 +54,7 @@ export function DemandeEditor({ objet, saisie, enseigne, placement, onChange, on
     </div>
     <label>{prevu}<select value={saisie.activite} onChange={e => mettre({ activite: e.target.value as Dossier['activite'] })}>{Object.entries(activites).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
     {hub && <><p>Services prévus (facultatif)</p><div className={styles.couches}>{ORDRE_SERVICES.map(s => <label key={s}><input type="checkbox" checked={saisie.services.includes(s)} onChange={e => mettre({ services: e.target.checked ? [...saisie.services, s] : saisie.services.filter(x => x !== s) })} />{SERVICES[s]}</label>)}</div></>}
-    <label>Situation du terrain<select value={saisie.titre} onChange={e => mettre({ titre: e.target.value as Dossier['titre'] })}>{Object.entries(TITRES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+    <label>Situation du {hub ? 'lieu' : 'terrain'}<select value={saisie.titre} onChange={e => mettre({ titre: e.target.value as Dossier['titre'] })}>{Object.entries(TITRES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
     <label>Origine<select value={saisie.origine} onChange={e => mettre({ origine: e.target.value as Dossier['origine'] })}>{Object.entries(ORIGINES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
     <label>Notes (facultatif)<textarea maxLength={1000} value={saisie.note} onChange={e => mettre({ note: e.target.value })} /></label>
     {erreur && <p role="alert" className={styles.erreur}>{erreur}</p>}

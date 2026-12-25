@@ -86,9 +86,8 @@ export const NAV_DEFAULTS: Record<string, string> = {
   backoffice: "moderation",
   // T54 — sous-navigation des 2 nouveaux modules du Portail enseigne.
   radar: "zones",
-  hubs: "carte",
+  hubs: "garages",
   mobile: "map",
-  agents: "agent-login",
 }
 
 // ---------------------------------------------------------------------------
@@ -183,11 +182,10 @@ function useMenu(mode: Mode): MenuModel {
           ...((session?.matrix?can('shadow'):SHADOW_MODULE_ROLES.includes(role))?[leaf("shadow",Ghost,"Shadow Market",espace==="shadow",()=>{setNav("espace","shadow")})]:[]),
           ...((session?.matrix?can('hubs'):HUBS_MODULE_ROLES.includes(role))?[pTab("hubs",Wrench,t("sb.hubs.title"))]:[]),
         ]},
-        {id:"f-terrain",label:"Terrain et retours clients",icon:Footprints,items:[
+        {id:"f-terrain",label:"Terrain",icon:Footprints,items:[
           pTab("terrain",ClipboardList,t("sb.terrain.missions")),
-          leaf("agents",Smartphone,t("sb.terrain.app"),espace==="agents",()=>{setNav("espace","agents");closeMobile()}),
-          ...(session?.spaces.includes('mobile')?[leaf('public-mobile',UsersRound,'Application grand public',false,()=>{setMode('mobile');closeMobile()})]:[]),
-          leaf('intelligence',Bell,'Veille & réputation',espace==='observatoire'&&tab==='veille'||espace==='portail'&&['reviews','intelligence'].includes(cur('portail')),()=>{setNav('espace','portail');setNav('portail','intelligence');closeMobile()}),
+          pTab('visites',Footprints,'Mes visites terrain'),
+          pTab('mouvements',Activity,'Mouvements du marché'),
         ]},
         {id:"f-marketing",label:"Marketing et communication",icon:Megaphone,items:[
           ...((session?.matrix?can('media'):MEDIA_MODULE_ROLES.includes(role))?[pTab("media",Megaphone,"Affichage urbain")]:[]),
@@ -201,7 +199,7 @@ function useMenu(mode: Mode): MenuModel {
           pTab('history',History,'Historiques'),
         ]},
       ]
-      const permitted=groups.map(group=>({...group,items:group.items.filter(item=>item.id==='intelligence'?(can('reviews')||can('watch')):item.id==='public-mobile'?session?.spaces.includes('mobile'):item.id==='api'?(can('integrations')||can('prices')||can('stations')):can(navigationModule(item.id==='shadow'?'shadow':item.id==='agents'?'agents':item.id==='data-quality'?'backoffice':'portail',item.id,item.id))).map(item=>({...item,locked:false}))})).filter(group=>group.items.length>0)
+      const permitted=groups.map(group=>({...group,items:group.items.filter(item=>item.id==='api'?(can('integrations')||can('prices')||can('stations')):can(navigationModule(item.id==='shadow'?'shadow':item.id==='data-quality'?'backoffice':'portail',item.id,item.id))).map(item=>({...item,locked:false}))})).filter(group=>group.items.length>0)
       return {title:t("chrome.modePortail"),icon:Building,groups:permitted,flat:true}
     }
 
@@ -436,10 +434,8 @@ export function AppSidebar({ mode }: { mode: Mode }) {
   }, [collapsed, setSidebarCollapsed])
 
   // Les aperçus mobiles (maquette téléphone + colonnes marketing) gardent de
-  // la place : leur sidebar n'apparaît qu'à partir de xl. T50 : l'aperçu
-  // agents terrain vit dans l'espace enseigne (nav.espace === "agents").
-  const espaceAgents = useAppStore(s => (s.nav.espace ?? NAV_DEFAULTS.espace) === "agents")
-  const isPreviewMode = mode === "mobile" || (mode === "portail" && espaceAgents)
+  // la place : leur sidebar n'apparaît qu'à partir de xl.
+  const isPreviewMode = mode === "mobile"
   const desktopVisibility = isPreviewMode ? "xl:flex" : "md:flex"
 
   const ModeIcon = menu.icon

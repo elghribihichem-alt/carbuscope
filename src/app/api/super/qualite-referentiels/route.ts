@@ -36,7 +36,7 @@ export const GET = withPlatformSession(async (request: Request) => {
   }
 
   const now = new Date()
-  const [governorates, delegations, cites, stations, prices, scheduledPrices, contracts, lastWatch, boundaries] = await Promise.all([
+  const [governorates, delegations, cites, stations, prices, scheduledPrices, contracts, boundaries] = await Promise.all([
     platformDb.governoratStat.findMany({ select: { name: true, isoCode: true, governorateCode: true }, orderBy: { name: "asc" } }),
     platformDb.demographicDelegation.findMany({ select: { gouvernorat: true, delegation: true, isoCode: true, population: true, governorateCode: true, delegationCode: true } }),
     platformDb.demographicCite.findMany({ select: { gouvernorat: true, delegation: true, population: true, source: true, governorateCode: true, delegationCode: true } }),
@@ -45,7 +45,6 @@ export const GET = withPlatformSession(async (request: Request) => {
       distinct: ["fuelType"], select: { fuelType: true, effectiveAt: true, decreeNote: true } }),
     platformDb.fuelPrice.count({ where: { effectiveAt: { gt: now } } }),
     platformDb.saasContract.findMany({ select: { brandSlug: true } }),
-    platformDb.alertRun.findFirst({ where: { mode: { in: ["MANUAL", "SCHEDULED"] } }, orderBy: { ranAt: "desc" }, select: { ranAt: true, mode: true } }),
     platformDb.administrativeDataset.findFirst({ where: { active: true }, orderBy: { importedAt: "desc" }, select: { source: true, receivedOn: true } }),
   ])
   const tenants = await platformDb.brand.findMany({ where: { slug: { in: contracts.map(row => row.brandSlug) } },
@@ -62,7 +61,7 @@ export const GET = withPlatformSession(async (request: Request) => {
       delegations: belonging.length, documented: belonging.filter(delegation => delegation.population !== null).length }
   })
   return NextResponse.json({
-    tenants, governorateCoverage, prices, scheduledPrices, lastWatch, boundaries,
+    tenants, governorateCoverage, prices, scheduledPrices, boundaries,
     demography: {
       unknownGovernorates: delegations.filter(row => !governorateCodes.has(codeDe(row))).length,
       inconsistentCodes: delegations.filter(row => { const code = governorateCodes.get(codeDe(row)); return Boolean(code && code !== row.isoCode) }).length,

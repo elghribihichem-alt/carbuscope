@@ -151,7 +151,7 @@ export async function fichePoint(actor: SessionUser, lat: number, lng: number, o
     plusProcheConcurrente: pc ? { code: pc.s.code, nom: pc.s.name, enseigne: pc.s.brandName, distanceKm: Math.round(pc.d * 100) / 100 } : null,
     corridor,
     garages: releves && garagesDuPoint(lat, lng, releves),
-    hubs: hubsDist ? { total: hubsDist.length, plusProche: hubsDist[0] ? { code: hubsDist[0].h.code, nom: hubsDist[0].h.repere, distanceKm: Math.round(hubsDist[0].d * 10) / 10 } : null } : null,
+    hubs: hubsDist ? { total: hubsDist.length, plusProche: hubsDist[0] ? { code: hubsDist[0].h.code, nom: hubsDist[0].h.repere, distanceKm: Math.round(hubsDist[0].d * 10) / 10, lat: hubsDist[0].h.point[1], lng: hubsDist[0].h.point[0] } : null } : null,
     route: objectif === 'station' ? routeDuPoint(p, proches[0], await axes(), dist, ancre) : null,
     avertissements, calculeLe: new Date().toISOString(),
   }

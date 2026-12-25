@@ -40,7 +40,7 @@ export function StationCompareDialog({open,stations,onClose,onOpenDetail,onLocat
   }catch(e){toast.error(e instanceof Error?e.message:'Export impossible.')}finally{setExporting(false)}
  }
  function renderValue(row:ComparisonRow,i:number):ReactNode{
-  if(tab!=='services')return <span data-missing={/^(Non renseign|Aucun avis|À classer)/.test(row.values[i])}>{row.values[i]}</span>
+  if(tab!=='services')return <span data-missing={/^(Non renseign|À classer)/.test(row.values[i])}>{row.values[i]}</span>
   const state=(row as ServiceComparisonRow).states[i]
   return <span className="bb-compare-service-state" data-state={state}>{state==='yes'?<Check aria-hidden/>:state==='no'?<Minus aria-hidden/>:<span aria-hidden>?</span>}<span>{state==='yes'?'Oui':state==='no'?'Non':'Non renseigné'}</span></span>
  }

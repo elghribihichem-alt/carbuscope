@@ -40,7 +40,7 @@ export type FichePoint = {
   corridor: { axe: string; enseigne: number; concurrentes: number } | null
   /** Hub seulement ; null aussi quand l'enseigne n'a pas accès à Mobility Hubs. */
   garages: GaragesDuPoint | null
-  hubs: { total: number; plusProche: { code: string; nom: string; distanceKm: number } | null } | null
+  hubs: { total: number; plusProche: { code: string; nom: string; distanceKm: number; lat: number; lng: number } | null } | null
   /** Lecture « station », quand un axe numéroté passe à 300 m ou moins. */
   route: RouteDuPoint | null
   avertissements: string[]

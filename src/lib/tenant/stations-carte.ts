@@ -22,7 +22,7 @@ function versCarte(lignes: Awaited<ReturnType<typeof loadTenantStations>>, tenan
     const gouvernorat = codeGouvStation(s)
     if (!gouvernorat) return []
     return [{
-      id: s.id, code: s.code, name: s.name, brandSlug: s.brandSlug, brandName: s.brandName, brandColor: s.brandColor, own: tenantId !== null && s.brandId === tenantId, gouvernorat,
+      id: s.id, code: s.code, name: s.name, brandSlug: s.brandSlug, brandName: s.brandName, brandColor: s.brandColor, own: tenantId !== null && s.brandId === tenantId, gouvernorat, delegation: s.delegationCode ?? null,
       axes: (s.roadLinks ?? []).filter(l => l.relation !== 'NEARBY').map(l => l.code),
       point: positionExploitable(s) ? [s.lng, s.lat] as Point : null, aRelever: positionApprochee(s), ouverte: compteDansLeReseau(s.status, stationFieldKnown(s, 'status')),
     }]

@@ -18,7 +18,6 @@ export function comparisonRows(stations:StationDTO[]){
   row('road','Réseau routier',s=>s.roadLinks?.map(r=>r.code).join(' · ')||'Non renseigné'),
   row('hours','Horaires',stationHoursLabel),
   row('traffic','Trafic captif / jour',s=>stationFieldKnown(s,'traffic')?`${s.traffic.toLocaleString('fr-FR')} véh./j`:'Non renseigné'),
-  row('reviews','Avis collectés',s=>s.reviewsCount>0?`${s.rating.toLocaleString('fr-FR',{maximumFractionDigits:1})}/5 · ${s.reviewsCount} avis`:'Aucun avis collecté'),
   row('services','Services mentionnés',s=>s.services.length?`${s.services.length} renseigné${s.services.length>1?'s':''}`:stationFieldKnown(s,'services')?'Aucun déclaré':'Non renseignés'),
  ]
  const provenance=[

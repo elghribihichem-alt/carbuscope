@@ -52,8 +52,6 @@ function colonnes(prox:ReturnType<typeof calculerProximites>):Colonne[]{
   {titre:'7j/7',largeur:8,valeur:s=>stationFieldKnown(s,'open7j')?(s.open7j?'Oui':'Non'):null},
   {titre:'Nombre de services',largeur:10,valeur:s=>stationFieldKnown(s,'services')||s.services.length?s.services.length:null,format:'0'},
   {titre:'Services',largeur:40,valeur:s=>s.services.map(k=>SERVICE_LABELS[k]??k).join(', ')||null},
-  {titre:'Note moyenne',largeur:9,valeur:s=>s.reviewsCount?s.rating:null,format:'0.0'},
-  {titre:'Avis',largeur:7,valeur:s=>s.reviewsCount,format:'0'},
   {titre:'Classe',largeur:14,valeur:libelleClasse},
   {titre:'Score / 100',largeur:9,valeur:s=>s.classification?.score??null,format:'0.0'},
   {titre:'Origine de la classe',largeur:20,valeur:s=>origineClasse(s)||null},

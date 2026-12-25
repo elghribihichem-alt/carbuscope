@@ -14,7 +14,7 @@ Territoires et développement › Mobility Hubs, avec trois onglets : Garages et
 
 ### Garages et ateliers
 
-- **Ajouter des garages** : collez des positions, une par ligne, par exemple « 35.674684, 10.094902 ; route de Sousse, face au marché ». Vous pouvez aussi cliquer sur la carte ou lire un fichier Excel. Le modèle fourni a une colonne Services et une colonne Réseau. 100 garages au plus à la fois.
+- **Ajouter des garages** : collez des positions, une par ligne, par exemple « 35.674684, 10.094902 ; route de Sousse, face au marché ; pneus, vidange ». Les services sont facultatifs ; un mot non reconnu est signalé. Vous pouvez aussi cliquer sur la carte ou lire un fichier Excel. Le modèle fourni a une colonne Services et une colonne Réseau. 100 garages au plus à la fois.
 - **Trois états** : *Repéré à distance* (vu en ligne ou signalé), *Vu sur place*, *Fermé*. Quand quelqu'un passe, ouvrez le garage et choisissez « Ajouter un relevé ».
 - **Services** : cochez ce que le garage propose. Le filtre Service montre, par exemple, tous ceux qui font les pneus.
 - **Vos hubs** : si votre enseigne a déjà un centre de services, ajoutez-le ici avec le type « Hub de votre enseigne ». Il reste chez vous et ne se propose pas au socle commun.

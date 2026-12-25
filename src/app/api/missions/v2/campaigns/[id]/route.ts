@@ -1,4 +1,3 @@
-import {linkIntelligenceCases} from '@/lib/tenant/intelligence-cases'
 import {NextRequest,NextResponse} from 'next/server'
 import {db,platformDb} from '@/lib/db'
 import {getSessionUser} from '@/lib/auth'
@@ -58,7 +57,6 @@ export const PATCH=withMatrix(withTenantErrors(async(req:NextRequest,c:Context)=
    for(const v of input.visits){if(v.coordinatorId)roles.set(v.coordinatorId,'COORDINATOR')}
    for(const [userId,role]of roles){const key={tenantId:actor.tenantId,campaignId:id,userId},previous=await tx.missionMemberV2.findUnique({where:{tenantId_campaignId_userId:key}});if(!previous)await tx.missionMemberV2.create({data:{...key,role}});else if(previous.role==='EXECUTOR'||previous.role==='COORDINATOR')await tx.missionMemberV2.update({where:{id:previous.id},data:{role}})}
   }
-  if(input.intelligenceCaseIds)await linkIntelligenceCases(tx,actor,input.intelligenceCaseIds,id)
   if(input.templateVersionId!==undefined)await persistCampaignForm(tx,actor.tenantId,id,template)
   const saved=await tx.missionCampaignV2.findFirstOrThrow({where:{tenantId:actor.tenantId,id}})
   await tx.missionEventV2.create({data:{tenantId:actor.tenantId,campaignId:id,actorId:actor.id,action:'DRAFT_UPDATED',payload:{before:{template:existingForm,title:row.title,instructions:row.instructions,version:row.version,dateStart:row.dateStart?.toISOString()??null,dateEnd:row.dateEnd?.toISOString()??null,visits:before.map(v=>({stationId:v.stationId,assigneeId:v.assigneeId,coordinatorId:v.coordinatorId}))},after:{template,title:saved.title,instructions:saved.instructions,version:saved.version,dateStart:saved.dateStart?.toISOString()??null,dateEnd:saved.dateEnd?.toISOString()??null,...(input.visits?{visits:input.visits}:{})}}}})

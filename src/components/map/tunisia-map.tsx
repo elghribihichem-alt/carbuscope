@@ -10,7 +10,7 @@ import dynamic from "next/dynamic"
 import {
   Store, Wind, DoorOpen, CreditCard, Coffee, Droplets, Wrench, Cog, Zap,
   MapPin, Navigation, X, Ruler, Hexagon, Circle as CircleIcon, Trash2, Plus, Minus,
-  Maximize, Layers, FileDown, ChevronDown, ChevronRight, Star, Gauge, Clock, ShieldCheck, History, Globe, Loader2, GitCompareArrows,
+  Maximize, Layers, FileDown, ChevronDown, ChevronRight, Gauge, Clock, ShieldCheck, History, Globe, Loader2, GitCompareArrows,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -945,9 +945,6 @@ function StationPopup({
             </Badge>
             {station.traffic > 0 && (
               <Badge variant="outline" className="gap-1"><Gauge className="h-3 w-3" />{new Intl.NumberFormat("fr-FR").format(station.traffic)} véh/j</Badge>
-            )}
-            {station.rating > 0 && (
-              <Badge variant="outline" className="gap-1"><Star className="h-3 w-3 fill-amber-500 text-amber-500" />{station.rating.toFixed(1)} ({station.reviewsCount})</Badge>
             )}
           </div>
 

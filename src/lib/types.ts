@@ -58,20 +58,6 @@ export type StationDTO = {
   services: string[]
 }
 
-export type ReviewDTO = {
-  id: string
-  stationId: string
-  author: string
-  rating: number
-  comment: string
-  criteria: Record<string, number> | null
-  createdAt: string
-  // Réponse officielle de l'enseigne (C.2.6+)
-  replyText?: string | null
-  repliedAt?: string | null
-  repliedBy?: string | null
-}
-
 export type HistoryDTO = {
   id: string
   field: string
@@ -83,50 +69,10 @@ export type HistoryDTO = {
 }
 
 export type StationDetail = {
-  reviewsVisibility?: 'FULL' | 'AGGREGATED'
   district?: string | null
   station: StationDTO
-  reviews: ReviewDTO[]
   history: HistoryDTO[]
   nearby: (StationDTO & { distanceKm: number })[]
-}
-
-export type AlertType = "OPENING" | "RENOVATION" | "REBRAND" | "INFRA" | "REGULATORY"
-export type AlertSeverity = "CRITICAL" | "MEDIUM" | "INFO"
-
-export type AlertDTO = {
-  id: string
-  type: AlertType | string
-  severity: AlertSeverity | string
-  title: string
-  description: string
-  brand: string
-  gouvernorat: string
-  date: string
-  impact: string
-  stationCode: string | null
-  read: boolean
-}
-
-export type MovementDTO = {
-  id: string
-  date: string
-  type: "OPENING" | "RENOVATION" | "CLOSURE" | "REBRAND" | string
-  brand: string
-  station: string
-  gouvernorat: string
-  impact: string
-}
-
-export type OverviewStats = {
-  totalNational: number
-  myStations: number
-  marketSharePct: number
-  toRenovate: number
-  underTension: number
-  avgTraffic: number
-  alerts: { critical: number; medium: number; info: number; total: number }
-  alertsFeed: AlertDTO[]
 }
 
 export type MarketShareRow = {
@@ -231,14 +177,6 @@ export type ContributionDTO = {
   createdAt: string
 }
 
-export type PortalStats = {
-  published: number
-  completenessPct: number
-  lastSync: string | null
-  moderationAlerts: number
-  historyCount: number
-}
-
 // ---------- Libellés / helpers d'affichage ----------
 
 export const STATUS_LABELS: Record<string, string> = {
@@ -256,19 +194,6 @@ export const ALERT_TYPE_LABELS: Record<string, string> = {
   REBRAND: "Changement d'enseigne",
   INFRA: "Projet d'infrastructure",
   REGULATORY: "Évolution réglementaire",
-}
-
-export const ALERT_SEVERITY_LABELS: Record<string, string> = {
-  CRITICAL: "Critique",
-  MEDIUM: "Moyen",
-  INFO: "Info",
-}
-
-export const MOVEMENT_TYPE_LABELS: Record<string, string> = {
-  OPENING: "Ouverture",
-  RENOVATION: "Rénovation",
-  CLOSURE: "Fermeture",
-  REBRAND: "Re-branding",
 }
 
 export const SERVICE_LABELS: Record<string, string> = {
@@ -322,177 +247,6 @@ export const CONTRIBUTION_TYPE_LABELS: Record<string, string> = {
   PUMP_BROKEN: "Panne de pompe",
   QUEUE: "File d'attente",
   CLEANLINESS: "Propreté",
-}
-
-// ---- Réputation & avis (portail enseigne : comparaison concurrents + valeur enseigne) ----
-
-export const REVIEW_CRITERIA_LABELS: Record<string, string> = {
-  proprete: "Propreté",
-  accueil: "Accueil",
-  rapidite: "Rapidité",
-  services: "Offre de services",
-}
-
-export type ReputationBrandRow = {
-  slug: string
-  name: string
-  color: string
-  avgRating: number
-  reviewsCount: number
-  stationsCount: number
-  shareOfVoice: number // % des avis du marché
-  responseRate: number // % d'avis avec réponse officielle de l'enseigne
-  valueIndex: number // IVE 0-100
-}
-
-export type ReputationStats = {
-  fetchedAt: string
-  brand: { slug: string; name: string; color: string }
-  own: {
-    avgRating: number
-    reviewsCount: number
-    repliesCount: number
-    responseRate: number
-    avgReplyDelayHours: number | null
-    stationsWithReviews: number
-    stationsTotal: number
-    shareOfVoice: number
-    distribution: { rating: number; count: number }[]
-    criteria: { key: string; label: string; value: number }[]
-    trend: { months: string[]; values: number[]; counts: number[] }
-    topStations: { code: string; name: string; gouvernorat: string; rating: number; reviewsCount: number }[]
-    flopStations: { code: string; name: string; gouvernorat: string; rating: number; reviewsCount: number }[]
-    // Surveillance des notes : stations en perte de vitesse (chute récente ≥ 0,8 pt)
-    watchlist: {
-      id: string; code: string; name: string; gouvernorat: string
-      previousRating: number; currentRating: number; delta: number; recentCount: number
-      lastLowReview: { author: string; rating: number; comment: string; createdAt: string } | null
-    }[]
-    recentReviews: {
-      id: string
-      author: string
-      rating: number
-      comment: string
-      createdAt: string
-      replyText: string | null
-      repliedAt: string | null
-      repliedBy: string | null
-      stationName: string
-      stationCode: string
-      gouvernorat: string
-    }[]
-  }
-  market: {
-    anonymized?: boolean
-    label?: string
-    avgRating: number
-    reviewsCount: number
-    responseRate: number
-    distribution: { rating: number; count: number }[]
-    criteria: { key: string; label: string; value: number }[]
-    trend: { months: string[]; values: number[] }
-    brandComparison: ReputationBrandRow[]
-  }
-  valueIndex: {
-    score: number
-    rank: number
-    brandsCount: number
-    details: { key: string; label: string; points: number; max: number; hint: string }[]
-  }
-}
-
-// ---- Portail : veille automatisée des notes (alertes email programmées, C.2.6+) ----
-
-export type WatchlistAlertDTO = {
-  id: string
-  scope: string // "ALL" ou code station
-  stationLabel: string
-  thresholdPoints: number
-  frequency: string // IMMEDIATE | DAILY | WEEKLY
-  email: string
-  active: boolean
-  triggerCount: number
-  lastTriggeredAt: string | null
-  createdAt: string
-  // Évaluation live contre la watchlist courante
-  nowExceedCount: number
-  nowExamples: string[]
-}
-
-export type WatchlistAlertsResponse = {
-  watchlistCount: number
-  alerts: WatchlistAlertDTO[]
-}
-
-// ---- Veille : moteur périodique d'évaluation des alertes (C.2.6+, back-office) ----
-
-export type AlertRunExample = {
-  name: string
-  gouvernorat: string
-  previousRating: number
-  currentRating: number
-  delta: number
-}
-
-export type AlertRunDetail = {
-  alertId: string
-  brandSlug: string
-  brandName: string
-  brandColor: string
-  stationLabel: string
-  thresholdPoints: number
-  frequency: string // IMMEDIATE | DAILY | WEEKLY
-  email: string
-  status: "TRIGGERED" | "STABLE" | "SKIPPED"
-  exceedCount: number
-  examples: AlertRunExample[]
-  subject: string | null
-  preview: string | null
-}
-
-export type AlertRunDTO = {
-  id: string
-  ranAt: string
-  mode: string // MANUAL | SCHEDULED
-  brandsCovered: number
-  evaluatedAlerts: number
-  triggeredAlerts: number
-  skippedAlerts: number
-  stationsFlagged: number
-  emailsQueued: number
-  durationMs: number
-  details: AlertRunDetail[]
-}
-
-export type BrandAlertsRow = {
-  slug: string
-  name: string
-  color: string
-  alertsTotal: number
-  alertsActive: number
-  watchlistCount: number
-  worstDropName: string | null
-  worstDropDelta: number | null
-  immediate: number
-  daily: number
-  weekly: number
-  totalTriggers: number
-  lastTriggeredAt: string | null
-  activeEmails: number
-}
-
-export type WatchlistOverviewResponse = {
-  totals: {
-    alertsTotal: number
-    alertsActive: number
-    brandsCovered: number
-    totalTriggers: number
-    emailsQueuedLastRun: number
-    lastRunAt: string | null
-    nextScheduledAt: string | null
-  }
-  brands: BrandAlertsRow[]
-  runs: AlertRunDTO[]
 }
 
 // ---- Notifications in-app enseigne (C.2.6+, portail) ----

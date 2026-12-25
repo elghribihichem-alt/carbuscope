@@ -52,7 +52,7 @@ export function verifySessionToken(token: string): { uid: string; iat?: number; 
 export function spacesForUser(role: string, brandSlug: string | null): string[] {
   // Chacun son espace : la plateforme a sa console. Sans enseigne rattachée, l'espace enseigne n'a rien à lui montrer.
   if (role === "SUPER_ADMIN") return brandSlug ? ["observatoire", "portail", "mobile", "backoffice", "superadmin"] : ["mobile", "superadmin"]
-  if (brandSlug) return ["observatoire", "portail", "mobile"] // compte enseigne cliente
+  if (brandSlug) return ["observatoire", "portail"] // compte enseigne cliente ; l’application grand public est un projet BLACK BARIL à part
   return ["observatoire", "backoffice", "mobile"] // personnel plateforme (non éditeur)
 }
 

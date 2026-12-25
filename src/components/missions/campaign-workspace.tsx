@@ -20,7 +20,6 @@ import {allows} from '@/lib/tenant/matrix-policy'
 import {preparationInput,preparationIssues,type PreparationInput,type PreparationStation,type PreparationPerson} from '@/lib/missions-v2/preparation'
 import {useNetworkFullscreen} from '@/components/stations/network-fullscreen'
 import {louageMissionPreparation,usableLouageIntent} from '@/lib/missions-v2/louage-handoff'
-import {watchMissionPreparation,usableWatchIntent,type WatchMissionIntent} from '@/lib/missions-v2/watch-handoff'
 import '@/styles/black-baril-missions.css'
 const PreparationMap=dynamic(()=>import('./preparation-map').then(m=>m.PreparationMap),{ssr:false,loading:()=> <p>Chargement de la carte…</p>})
 type Campaign={id:string;title:string;instructions:string;version:number;status:string;dateStart:string|null;dateEnd:string|null;template?:MissionTemplate|null}
@@ -31,7 +30,6 @@ async function api<T>(url:string,init?:RequestInit):Promise<T>{const r=await fet
 const dateOnly=(s:string|null)=>s?.slice(0,10)??null
 export function CampaignWorkspace({onHistory}:{onHistory:()=>void}){
  const louageIntent=useAppStore(s=>s.louageMissionIntent),clearLouageIntent=useAppStore(s=>s.setLouageMissionIntent)
- const watchIntent=useAppStore(s=>s.watchMissionIntent),clearWatchIntent=useAppStore(s=>s.setWatchMissionIntent)
  const session=useAppStore(s=>s.session),canManage=session?.role!=='SUPER_ADMIN'&&allows(session?.matrix,'missions','manage'),canEdit=canManage&&allows(session?.matrix,'missions','update')
  const [panel,setPanel]=useState<MissionWorkspaceTab>('map'),[basket,setBasket]=useState<string[]>([]),[step,setStep]=useState(1),[reviewDirty,setReviewDirty]=useState(false),[canReadReports,setCanReadReports]=useState(false),[snapshotStations,setSnapshotStations]=useState<PreparationStation[]>([]),[visitStates,setVisitStates]=useState<Record<string,string>>({}),[resourcesReady,setResourcesReady]=useState(false),[resourcesRetry,setResourcesRetry]=useState(0),[listLoading,setListLoading]=useState(true),[voirArchives,setVoirArchives]=useState(false)
  const [allPeople,setAllPeople]=useState<PreparationPerson[]>([])
@@ -63,22 +61,6 @@ export function CampaignWorkspace({onHistory}:{onHistory:()=>void}){
    clearLouageIntent(null)
   }catch(cause){setError(cause instanceof Error?cause.message:'Proposition impossible à reprendre.')}
  }
- async function applyWatchProposal(){
-  if(!canEdit||!resourcesReady||!watchIntent||!discard())return
-  setBusy(true);setError('')
-  try{
-   const actor=useAppStore.getState().session
-   if(!usableWatchIntent(watchIntent,actor))throw Error('La session ou les droits ont changé. Reprenez la proposition depuis Veille.')
-   const params=new URLSearchParams();(watchIntent.source==='INTELLIGENCE_CASE'?watchIntent.caseIds??[]:watchIntent.eventIds).forEach(id=>params.append('id',id))
-   const {intent}=await api<{intent:WatchMissionIntent}>((watchIntent.source==='INTELLIGENCE_CASE'?'/api/intelligence/cases/mission-proposal?':'/api/alerts/workspace/mission-proposal?')+params)
-   if(intent.tenantId!==watchIntent.tenantId||intent.userId!==watchIntent.userId||intent.matrixRevision!==watchIntent.matrixRevision)throw Error('La proposition doit être reprise dans sa session d’origine.')
-   const preparation=watchMissionPreparation(intent,useAppStore.getState().session,stations.map(s=>s.id))
-   setPanel('campaigns');setStep(1);setCanReadReports(false);setSnapshotStations([]);setVisitStates({});setSaved(null);setForm(preparation);setRequestId(crypto.randomUUID());setDirty(true);setBasket([])
-   setNotice('Proposition de veille actualisée et reprise dans une préparation locale. Les références des dossiers sont dans les consignes. Vérifiez le formulaire, la période et les affectations, puis enregistrez le brouillon. Aucun lancement ni changement de qualification des dossiers n’a été effectué.')
-   clearWatchIntent(null)
-  }catch(cause){setError(cause instanceof Error?cause.message:'Proposition de veille indisponible.')}
-  finally{setBusy(false)}
- }
  async function open(id:string){if(!discard())return;setBusy(true);setError('');try{const first=await api<{campaign:Campaign;visits:LoadedVisit[];total:number;canReadReports:boolean}>(`/api/missions/v2/campaigns/${id}`),visits=[...first.visits];for(let p=2;visits.length<first.total;p++){const next=await api<{campaign:Campaign;visits:LoadedVisit[]}>(`/api/missions/v2/campaigns/${id}?page=${p}`);if(next.campaign.version!==first.campaign.version)throw Error('La mission a changé pendant le chargement. Rouvrez-la.');if(!next.visits.length)throw Error('Chargement des visites incomplet.');visits.push(...next.visits)}setStep(1);setCanReadReports(first.canReadReports);setSnapshotStations(visits.map(v=>v.stationSnapshot));setVisitStates(Object.fromEntries(visits.map(v=>[v.stationId,v.status])));setSaved(first.campaign);setForm({version:first.campaign.version,title:first.campaign.title,instructions:first.campaign.instructions,templateVersionId:first.campaign.template?.id??null,dateStart:dateOnly(first.campaign.dateStart),dateEnd:dateOnly(first.campaign.dateEnd),visits:visits.map(v=>({stationId:v.stationId,assigneeId:v.assigneeId,coordinatorId:v.coordinatorId}))});if(!canManage)setStations(visits.map(v=>v.stationSnapshot));setDirty(false);setNotice('Mission chargée depuis le serveur.')}catch(e){setError(e instanceof Error?e.message:'Ouverture impossible.')}finally{setBusy(false)}}
  function select(id:string){if(!canEdit)return;setBasket(ids=>ids.includes(id)?ids.filter(v=>v!==id):[...ids,id])}
  function removeVisit(id:string){if(!editable)return;edit({visits:form?.visits?.filter(v=>v.stationId!==id)})}
@@ -89,7 +71,6 @@ export function CampaignWorkspace({onHistory}:{onHistory:()=>void}){
  async function launch(){if(!saved||dirty||busy)return;if(!window.confirm('Lancer cette mission ? La préparation sera figée et les agents pourront démarrer pendant la période prévue. Les agents pourront enregistrer puis envoyer leurs contrôles au responsable.'))return;setBusy(true);setError('');try{const d=await api<{campaign:Campaign}>(`/api/missions/v2/campaigns/${saved.id}/launch`,{method:'POST',body:JSON.stringify({version:saved.version})});setSaved(d.campaign);setForm(f=>f?{...f,version:d.campaign.version}:f);await open(saved.id);setNotice('Mission lancée. La préparation est figée ; les agents peuvent démarrer leurs visites pendant la période prévue.');await loadList()}catch(e){setError(e instanceof Error?e.message:'Lancement impossible.')}finally{setBusy(false)}}
  return <div className="bb-module-page bb-module-embedded bb-missions"><ModuleHeader title="Missions terrain" category="Intelligence terrain" description="Sélectionner les stations, préparer les missions et examiner les constats." actions={<><Button variant="outline" onClick={()=>void toggle()}>{fullScreen?'Quitter le plein écran':'Plein écran'}</Button>{canManage&&<Button variant="outline" onClick={()=>{if(discard()&&(!basket.length||window.confirm('Abandonner aussi la sélection temporaire de stations ?')))onHistory()}}>Anciennes missions</Button>}{canEdit&&<Button disabled={busy} onClick={create}>Nouvelle mission</Button>}</>}/>
  <ModuleTabs label="Navigation Missions terrain" value={panel} onChange={changePanel} items={[{id:'map',label:'Carte terrain',icon:MapPinned},{id:'stations',label:'Stations',icon:Table2},{id:'campaigns',label:'Missions',icon:ClipboardList},{id:'forms',label:'Modèles de formulaires',icon:Files},{id:'teams',label:'Équipes terrain',icon:Users},{id:'reports',label:'Rapports',icon:ClipboardCheck}]}>
- {usableWatchIntent(watchIntent,session)&&<section className="bb-missions-notice" aria-label="Proposition issue de la veille"><strong>{watchIntent.title}</strong><p>{watchIntent.source==='INTELLIGENCE_CASE'?watchIntent.caseIds?.length:watchIntent.eventIds.length} dossier(s) de suivi · {watchIntent.stationIds.length} station(s) distinctes. Le formulaire de vérification est proposé ; la période et les affectations restent à compléter.</p><Button disabled={!canEdit||!resourcesReady||busy} onClick={()=>void applyWatchProposal()}>Reprendre la proposition de veille</Button><Button variant="outline" disabled={busy} onClick={()=>clearWatchIntent(null)}>Écarter la proposition</Button></section>}
  {usableLouageIntent(louageIntent,session)&&<section className="bb-missions-notice" aria-label="Proposition issue de Gares de louages"><strong>{louageIntent.title}</strong><p>{louageIntent.stationIds.length} station(s) proposée(s) depuis Gares de louages. Rien n’est enregistré ni lancé. Un formulaire quantitatif est proposé ; période et affectations restent à compléter.</p><Button disabled={!canEdit||!resourcesReady||busy} onClick={useLouageProposal}>Reprendre la proposition louages</Button><Button variant="outline" onClick={()=>clearLouageIntent(null)}>Écarter la proposition</Button></section>}
  {error&&<div role="alert" className="bb-missions-alert">{error}{canManage&&!resourcesReady&&<Button variant="outline" onClick={()=>setResourcesRetry(n=>n+1)}>Recharger le référentiel</Button>}{saved&&<Button variant="outline" onClick={()=>void open(saved.id)}>Recharger la mission</Button>}</div>}{notice&&<p role="status" className="bb-missions-notice">{notice}</p>}
  {panel==='campaigns'&&saved&&canManage&&<PlatformFollowUpCard key={saved.id} campaignId={saved.id}/>}

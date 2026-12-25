@@ -301,7 +301,7 @@ export interface SupervisionResponse {
   sauvegardes: SauvegardeDTO[]
   incidents: IncidentDTO[]
   maintenance: { mode: boolean; message: string }
-  charge: { missionsEnCours: number; signalementsEnAttente: number; alertesCritiques: number }
+  charge: { missionsEnCours: number; signalementsEnAttente: number }
 }
 
 // ---------------------------------------------------------------- analytics

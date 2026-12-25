@@ -20,13 +20,12 @@ export const db=privateDb.$extends({name:'black-baril-effective-catalogue',query
   $allModels:{async $allOperations({model,operation,args,query}){
     if(model==='Review'&&reads.has(operation)){
       const {getSessionUser}=await import('./auth')
-      const {allows}=await import('./tenant/matrix-policy')
       const actor=await getSessionUser()
       const current:any=args??{}
       const published={...current.where,moderationHidden:false}
       if(actor?.role==='SUPER_ADMIN')return query({...current,where:published} as any)
-      const visible=actor?.tenantId&&allows(actor.matrix,'reviews')?(await (await import('./tenant/reputation')).ownReviewStations(actor)).map(s=>s.id):[]
-      const scope={stationId:{in:visible}}
+      // Avis clients retirés de l'espace enseigne jusqu'à la publication de l'application grand public (25/12/2026).
+      const scope={stationId:{in:[] as string[]}}
       return query({...current,where:{...published,AND:[...(published.AND?Array.isArray(published.AND)?published.AND:[published.AND]:[]),scope]}} as any)
     }
     const legacyKey=LEGACY_TENANT_KEYS[model]

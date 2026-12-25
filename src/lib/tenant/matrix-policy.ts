@@ -3,11 +3,11 @@ import {codeGouvernorat,NOM_GOUVERNORAT_DEFAUT} from '@/lib/territoire/gouvernor
 import {gouvernoratDeDelegation,intersecter,type Territoire} from '@/lib/territoire/perimetre'
 export const MATRIX_MODULES = [
   ['dashboard','Pilotage'],['stations','Réseau de stations'],['competition','Concurrence'],['traffic','Trafic routier'],
-  ['prices','Prix et marges'],['reviews','Avis et réputation'],['shadow','Shadow Market'],
+  ['prices','Prix et marges'],['shadow','Shadow Market'],
   ['radar','Opportunity Radar · terrains et nouvelles stations'],['hubs','Mobility Hubs · centres de services'],
   ['missions','Missions et agents'],['media','Média et campagnes'],
   ['reports','Rapports'],['demography','Démographie'],
-  ['watch','Veille et alertes'],['integrations','Données et intégrations'],
+  ['watch','Mouvements du marché'],['integrations','Données et intégrations'],
   ['settings','Paramètres'],['matrix','Matrice des accès'],
 ] as const
 export type MatrixModule = typeof MATRIX_MODULES[number][0]
@@ -49,11 +49,11 @@ export function allows(access:MatrixAccess|null|undefined,module:MatrixModule,ac
 export const PROFILE_TEMPLATES = [
   {key:'ADMIN',name:'Administrateur garant',description:'Administration complète du tenant et de sa Matrice.',permissions:fullMatrix(),protected:true},
   {key:'DG',name:'Direction générale',description:'Vision transversale, consultation et export ; Matrice en lecture.',permissions:Object.fromEntries(moduleIds.map(id=>[id,['read','export']])) as MatrixPermissions},
-  {key:'NETWORK',name:'Direction réseau',description:'Stations, hubs, missions et veille ; concurrence en lecture.',permissions:{...rolePermissions(['stations','traffic','hubs','missions','watch','reviews']),competition:['read']} as MatrixPermissions},
-  {key:'COMMERCIAL',name:'Direction commerciale',description:'Réseau, concurrence, campagnes et développement.',permissions:rolePermissions(['stations','competition','traffic','media','radar','reviews'])},
-  {key:'MARKETING',name:'Marketing et communication',description:'Campagnes et réputation.',permissions:rolePermissions(['media','reviews'])},
+  {key:'NETWORK',name:'Direction réseau',description:'Stations, hubs, missions et mouvements du marché ; concurrence en lecture.',permissions:{...rolePermissions(['stations','traffic','hubs','missions','watch']),competition:['read']} as MatrixPermissions},
+  {key:'COMMERCIAL',name:'Direction commerciale',description:'Réseau, concurrence, campagnes et développement.',permissions:rolePermissions(['stations','competition','traffic','media','radar'])},
+  {key:'MARKETING',name:'Marketing et communication',description:'Campagnes et affichage.',permissions:rolePermissions(['media'])},
   {key:'EXPANSION',name:'Direction expansion',description:'Nouvelles stations, demandes de terrain et trafic.',permissions:rolePermissions(['radar','traffic','demography'])},
-  {key:'WATCH',name:'Responsable veille terrain',description:'Équipes, missions et Shadow Market.',permissions:rolePermissions(['missions','shadow','watch'])},
+  {key:'WATCH',name:'Responsable veille terrain',description:'Équipes, missions, Shadow Market et mouvements du marché.',permissions:rolePermissions(['missions','shadow','watch'])},
   {key:'AGENT',name:'Agent terrain',description:'Consultation réseau et saisie des missions.',permissions:{dashboard:['read'],stations:['read'],missions:['read','create','update']} as MatrixPermissions},
   {key:'VIEWER',name:'Observateur',description:'Lecture seule. Aucun droit de mutation ni d’export.',permissions:Object.fromEntries(moduleIds.filter(id=>id!=='matrix').map(id=>[id,['read']])) as MatrixPermissions},
 ]
@@ -62,10 +62,9 @@ function rolePermissions(write:MatrixModule[]):MatrixPermissions {
 }
 export function navigationModule(espace:string,tab:string,portalTab:string):MatrixModule {
   if(espace==='shadow')return 'shadow'
-  if(espace==='agents')return 'missions'
   if(espace==='backoffice')return 'integrations'
   const id=espace==='portail'?portalTab:tab
-  const map:Record<string,MatrixModule>={dashboard:'dashboard',stations:'stations',map:'stations',competition:'competition',traffic:'traffic',prices:'prices',reviews:'reviews',radar:'radar',hubs:'hubs',terrain:'missions',media:'media',reports:'reports',demographie:'demography',veille:'watch',api:'integrations',settings:'settings',lieux:'settings',matrix:'matrix'}
+  const map:Record<string,MatrixModule>={dashboard:'dashboard',stations:'stations',map:'stations',competition:'competition',traffic:'traffic',prices:'prices',radar:'radar',hubs:'hubs',terrain:'missions',visites:'missions',media:'media',reports:'reports',demographie:'demography',mouvements:'watch',api:'integrations',settings:'settings',lieux:'settings',matrix:'matrix'}
   // Les gares de louages relèvent du trafic (13 déc. 2026), écran et données.
   return id==='louages'?'traffic':id==='history'?'matrix':map[id]??'dashboard'
 }

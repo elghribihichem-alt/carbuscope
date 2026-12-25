@@ -5,7 +5,7 @@
 // `#mode=portail&espace=shadow&tab=map[&station=CODE]`, écrit via
 // history.replaceState.
 // T50 — 3 espaces produit : les modes historiques d'un ancien lien
-// (#mode=observatoire | shadow | backoffice | agents) sont convertis vers
+// (#mode=observatoire | shadow | backoffice) sont convertis vers
 // l'espace enseigne fusionné (#mode=portail&espace=…). Un hash inconnu ou non
 // autorisé est ignoré (l'application démarre normalement, hash normalisé).
 
@@ -14,18 +14,17 @@ import { useAppStore, migrateMode, TAB_ACCESS, type Mode, type Tab } from "@/sto
 import { allows } from "@/lib/tenant/matrix-policy"
 
 const VALID_MODES: string[] = ["portail", "mobile", "superadmin"]
-const VALID_ESPACES: string[] = ["observatoire", "portail", "shadow", "backoffice", "agents"]
+const VALID_ESPACES: string[] = ["observatoire", "portail", "shadow", "backoffice"]
 /** Modes historiques convertis vers un module de l'espace enseigne fusionné. */
 const LEGACY_ESPACES: Record<string, string> = {
   observatoire: "observatoire",
   portail: "portail",
   shadow: "shadow",
   backoffice: "backoffice",
-  agents: "agents",
 }
 const VALID_TABS: string[] = [
   "dashboard", "map", "stations", "competition", "traffic",
-  "prices", "veille", "reports", "demographie", "settings",
+  "prices", "reports", "demographie", "settings",
 ]
 
 interface DeepLinkState {
@@ -44,7 +43,9 @@ function parseHash(): DeepLinkState {
   const params = new URLSearchParams(raw.slice(1))
   const state: DeepLinkState = {}
   const portalTab=params.get('portail')
-  if(portalTab&&['dashboard','stations','reviews','intelligence','terrain','api','radar','hubs','media','matrix','history','louages','lieux'].includes(portalTab))state.portail=portalTab
+  if(portalTab&&['dashboard','stations','mouvements','visites','terrain','api','radar','hubs','media','matrix','history','louages','lieux'].includes(portalTab))state.portail=portalTab
+  // Anciennes pages Veille, Avis et réputation : remplacées par Mouvements du marché (25/12/2026).
+  const ancienne=['reviews','intelligence'].includes(portalTab??'')||params.get('tab')==='veille'
   const modeParam = params.get("mode") ?? undefined
   const espaceParam = params.get("espace") ?? undefined
   const tabParam = params.get("tab") ?? undefined
@@ -60,6 +61,8 @@ function parseHash(): DeepLinkState {
   }
   if (espaceParam && VALID_ESPACES.includes(espaceParam)) state.espace = espaceParam
   if (tabParam && VALID_TABS.includes(tabParam)) state.tab = tabParam as Tab
+  if (espaceParam === "agents" || modeParam === "agents") { state.espace = "portail"; state.portail = "visites" }
+  if (ancienne) { state.espace = "portail"; state.portail = "mouvements" }
   // Le hash porte le code public de la station → focus « voir sur la carte ».
   const station = params.get("station")
   if (station) state.station = station

@@ -4,8 +4,7 @@ import {ModuleHeader} from '@/components/shell/module-page'
 // T50 — Espace enseigne fusionné : UN seul espace « Portail enseigne » qui
 // embarque les modules historiques, sélectionnés par nav.espace :
 //   observatoire (11 onglets) · portail (tableau de bord enseigne) ·
-//   shadow (Shadow Market) · backoffice (plateforme) · agents (aperçu
-//   application agents terrain).
+//   shadow (Shadow Market) · backoffice (plateforme).
 // La sidebar (blueprint 8 groupes) pilote nav.espace ; l'en-tête ne propose
 // plus que 3 espaces produit.
 
@@ -28,7 +27,6 @@ const NomsDesLieux = dynamic(() => import('@/components/settings/noms-des-lieux'
 const StationsTab = dynamic(() => import('@/components/stations/stations-tab').then(m => m.StationsTab), { loading: ModuleLoading })
 const CompetitionTab = dynamic(() => import('@/components/competition/competition-tab').then(m => m.CompetitionTab), { loading: ModuleLoading })
 const PricesTab = dynamic(() => import('@/components/prices/prices-tab').then(m => m.PricesTab), { loading: ModuleLoading })
-const IntelligenceWorkspace = dynamic(() => import('@/components/intelligence/workspace').then(m => m.IntelligenceWorkspace), { loading: ModuleLoading })
 const RoadTrafficWorkspace = dynamic(() => import('@/components/traffic/traffic-workspace').then(m => m.RoadTrafficWorkspace), { loading: ModuleLoading })
 const ReportsTab = dynamic(() => import('@/components/reports/reports-tab').then(m => m.ReportsTab), { loading: ModuleLoading })
 const SettingsTab = dynamic(() => import('@/components/settings/settings-tab').then(m => m.SettingsTab), { loading: ModuleLoading })
@@ -36,10 +34,11 @@ const DemographieTerrain = dynamic(() => import('@/components/demographie/demogr
 const PortalView = dynamic(() => import('@/components/portal/portal-view').then(m => m.PortalView), { loading: ModuleLoading })
 const BackofficeView = dynamic(() => import('@/components/backoffice/backoffice-view').then(m => m.BackofficeView), { loading: ModuleLoading })
 const ShadowModule = dynamic(() => import('@/components/shadow/shadow-module').then(m => m.ShadowModule), { loading: ModuleLoading })
-const MobileAgentView = dynamic(() => import('@/components/mobile/mobile-agent-view').then(m => m.MobileAgentView), { loading: ModuleLoading })
+const AgentWorkspace = dynamic(() => import('@/components/missions/agent-workspace').then(m => m.AgentWorkspace), { loading: ModuleLoading })
+const MouvementsWorkspace = dynamic(() => import('@/components/mouvements/mouvements-workspace').then(m => m.MouvementsWorkspace), { loading: ModuleLoading })
 const GaresWorkspace = dynamic(() => import('@/components/louages/gares-workspace').then(m => m.GaresWorkspace), { loading: ModuleLoading })
 
-const VALID_ESPACES: Espace[] = ["observatoire", "portail", "shadow", "backoffice", "agents"]
+const VALID_ESPACES: Espace[] = ["observatoire", "portail", "shadow", "backoffice"]
 
 export function BrandSpaceView() {
   const session=useAppStore(s=>s.session)
@@ -53,14 +52,14 @@ export function BrandSpaceView() {
       ? (espaceBrut as Espace)
       : (NAV_DEFAULTS.espace as Espace)
 
-  const unified=(espace==='observatoire'&&tab==='veille')||(espace==='portail'&&['reviews','intelligence'].includes(portalTab??''))
-  if(unified){if(!allows(session?.matrix,'reviews')&&!allows(session?.matrix,'watch'))return <div className="bb-module-page"><ModuleHeader title="Accès restreint" category="Matrice" description="La Matrice de votre enseigne ne vous donne pas accès à ce module."/></div>;const initialTab=espace==='portail'&&portalTab==='reviews'?'reviews':'overview';return <IntelligenceWorkspace key={initialTab} initialTab={initialTab}/>}
   const activeModule=navigationModule(espace,tab,portalTab??'dashboard')
   const canOpenData=espace==='portail'&&portalTab==='api'&&['integrations','prices','stations'].some(key=>allows(session?.matrix,key as 'integrations'|'prices'|'stations'))
   if(session?.role!=='SUPER_ADMIN'&&!canOpenData&&!allows(session?.matrix,activeModule))return <div className="bb-module-page"><ModuleHeader title="Accès restreint" category="Matrice" description="La Matrice de votre enseigne ne vous donne pas accès à ce module. Choisissez une rubrique autorisée ou contactez votre administrateur."/></div>
   if(espace==='portail'&&portalTab==='lieux')return <NomsDesLieux/>
   if(activeModule==='matrix')return portalTab==='history'?<TenantHistory/>:<TenantMatrix/>
   if(espace==='portail'&&portalTab==='api')return <DataWorkspace/>
+  if(espace==='portail'&&portalTab==='visites')return <AgentWorkspace/>
+  if(espace==='portail'&&portalTab==='mouvements')return <MouvementsWorkspace key={session?.id+':'+session?.matrix?.revision}/>
   if(espace==='portail'&&portalTab==='louages')return <GaresWorkspace key={session?.tenantId ?? 'platform'}/>
 
   // Compatibilité des anciennes destinations sans écran dupliqué.
@@ -84,15 +83,12 @@ export function BrandSpaceView() {
     )
   }
 
-  // -- Portail enseigne (tableau de bord, stations, avis, API) --
+  // -- Portail enseigne (tableau de bord, stations, API) --
   if (espace === "portail") return <PortalView />
 
   // -- Shadow Market (marché parallèle) --
   if (espace === "shadow") return <ShadowModule />
 
   // -- Back-office plateforme --
-  if (espace === "backoffice") return <BackofficeView />
-
-  // -- Aperçu application agents terrain --
-  return <MobileAgentView />
+  return <BackofficeView />
 }

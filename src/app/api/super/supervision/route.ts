@@ -13,7 +13,6 @@ const TABLES: Record<string, () => Promise<number>> = {
   FacturesSaaS: () => db.saasInvoice.count(),
   Avis: () => db.review.count(),
   Contributions: () => db.contribution.count(),
-  Alertes: () => db.alert.count(),
   PrixCarburants: () => db.fuelPrice.count(),
   Missions: () => db.mission.count(),
   RapportsVisite: () => db.visitReport.count(),
@@ -29,7 +28,6 @@ const SONDES: string[] = [
   "/api/brands",
   "/api/stations?limit=1",
   "/api/prices",
-  "/api/alerts?limit=1",
   "/api/missions",
 ]
 
@@ -65,7 +63,7 @@ async function platformGET(req: Request) {
     endpoints.sort((a, b) => a.chemin.localeCompare(b.chemin))
 
     // 3) Fraîcheur des données métier + charge de modération (mesures réelles)
-    const [prix, contribution, avis, audit, connexion, missions, signalements, alertesCrit] = await Promise.all([
+    const [prix, contribution, avis, audit, connexion, missions, signalements] = await Promise.all([
       db.fuelPrice.aggregate({ _max: { effectiveAt: true } }),
       db.contribution.aggregate({ _max: { createdAt: true } }),
       db.review.aggregate({ _max: { createdAt: true } }),
@@ -73,7 +71,6 @@ async function platformGET(req: Request) {
       db.user.aggregate({ _max: { lastLoginAt: true } }),
       db.mission.count({ where: { status: { in: ["PLANIFIEE", "EN_COURS"] } } }),
       db.contribution.count({ where: { status: "PENDING" } }),
-      db.alert.count({ where: { severity: "CRITICAL", read: false } }),
     ])
 
     return NextResponse.json({
@@ -97,7 +94,6 @@ async function platformGET(req: Request) {
       charge: {
         missionsEnCours: missions,
         signalementsEnAttente: signalements,
-        alertesCritiques: alertesCrit,
       },
     }, { headers: { "Cache-Control": "private, no-store" } })
   } catch (e) {

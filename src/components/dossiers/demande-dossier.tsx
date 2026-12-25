@@ -67,7 +67,7 @@ export function DemandeDossier({ demande: d, espace, recharger, ouvrir, fermer, 
       <section className={styles.bloc}><h3>Le dossier</h3>
         <dl className={styles.faits}><Fait titre={hub ? 'Propriétaire ou contact' : 'Demandeur'}>{d.demandeur || 'Non renseigné'}</Fait><Fait titre="Téléphone">{d.telephone || 'Non renseigné'}</Fait><Fait titre="Surface">{d.surfaceM2 === null ? 'Non renseignée' : `${nombre(d.surfaceM2)} m²`}</Fait><Fait titre={hub ? 'Façade' : 'Façade sur la route'}>{d.facadeM === null ? 'Non renseignée' : `${nombre(d.facadeM, 1)} m`}</Fait>
           <Fait titre="Profondeur">{d.profondeurM === null ? 'Non renseignée' : `${nombre(d.profondeurM, 1)} m`}</Fait><Fait titre={prevu}>{activites[d.activite]}</Fait>{hub && <Fait titre="Services prévus">{direServices(d.services) || 'À préciser'}</Fait>}
-          <Fait titre="Situation du terrain">{TITRES[d.titre]}</Fait><Fait titre="Origine">{ORIGINES[d.origine]}</Fait></dl>
+          <Fait titre={hub ? 'Situation du lieu' : 'Situation du terrain'}>{TITRES[d.titre]}</Fait><Fait titre="Origine">{ORIGINES[d.origine]}</Fait></dl>
         {d.note && <p>{d.note}</p>}<p className={commun.aide}>Ouvert le {jourDit(d.creeLe)} par {d.creePar} · {lat.toFixed(6)}, {lng.toFixed(6)}</p></section>
       {!hub && <><DeuxCas fiche={fiche} enseigne={espace.enseigne} /><Reperes demande={d} fiche={fiche} /></>}
       <BlocAvis avis={d.avis} auteur={espace.auteur} auteurId={espace.auteurId} modifiable={droits.modifier} enregistrer={enregistrer} />
@@ -126,11 +126,11 @@ function BlocAvis({ avis, auteur, auteurId, modifiable, enregistrer }: { avis: A
   </section>
 }
 
-type Champ = [cle: string, titre: string, unite: string]
+type Champ = [cle: string, titre: string, unite?: string]
 const COMMUNS: Champ[] = [['autresRevenus', 'Autres revenus nets', 'DT/mois'], ['charges', 'Charges', 'DT/mois'], ['credit', 'Remboursement du crédit', 'DT/mois'], ['investissement', 'Argent investi par l’enseigne', 'DT']]
 const COMPTES: Record<ObjectifPoint, { champs: Champ[]; marge: string; manque: string }> = {
   station: { champs: [['litresJour', 'Litres vendus par jour', 'L/jour'], ['margeLitre', 'Marge par litre', 'DT'], ...COMMUNS], marge: 'Marge carburant par mois', manque: 'Le résultat apparaît avec les litres, la marge et les charges.' },
-  hub: { champs: [['vehiculesJour', 'Véhicules par jour', 'véhicules'], ['margeVehicule', 'Marge par véhicule', 'DT'], ['joursMois', 'Jours ouverts par mois', 'jours'], ...COMMUNS], marge: 'Marge des services par mois', manque: 'Le résultat apparaît avec les véhicules, la marge, les jours ouverts et les charges.' },
+  hub: { champs: [['vehiculesJour', 'Véhicules par jour'], ['margeVehicule', 'Marge par véhicule', 'DT'], ['joursMois', 'Jours ouverts par mois'], ...COMMUNS], marge: 'Marge des services par mois', manque: 'Le résultat apparaît avec les véhicules, la marge, les jours ouverts et les charges.' },
 }
 function BlocCompte({ objet, compte, modifiable, enregistrer }: { objet: ObjectifPoint; compte: Compte | null; modifiable: boolean; enregistrer: Envoyer }) {
   const { champs, marge, manque } = COMPTES[objet], lire = (c: Compte | null, k: string) => (c as Record<string, number | null> | null)?.[k] ?? null
@@ -139,7 +139,7 @@ function BlocCompte({ objet, compte, modifiable, enregistrer }: { objet: Objecti
   const omis = lu.success ? champs.filter(([k]) => (k === 'autresRevenus' || k === 'credit') && lire(lu.data, k) === null).map(([, t]) => t.toLowerCase()) : []
   return <section className={styles.bloc}><h3>Petit compte</h3><p className={commun.aide}>Vos chiffres, sous votre responsabilité. Rien n’est prérempli.</p>
     <form noValidate onSubmit={e => void envoi(e, lu, data => ({ action: 'COMPTE', data }), 'Compte enregistré.')}>
-      <div className={commun.paire}>{champs.map(([k, titre, unite]) => <label key={k}>{titre} ({unite})<input inputMode="decimal" disabled={!modifiable} value={v[k]} onChange={e => setV({ ...v, [k]: e.target.value })} /></label>)}</div>
+      <div className={commun.paire}>{champs.map(([k, titre, unite]) => <label key={k}>{titre}{unite && ` (${unite})`}<input inputMode="decimal" disabled={!modifiable} value={v[k]} onChange={e => setV({ ...v, [k]: e.target.value })} /></label>)}</div>
       {r ? <dl className={styles.faits}><Fait titre={marge}>{dinars(r.marge)}</Fait><Fait titre="Résultat par mois">{dinars(r.resultat)}</Fait><Fait titre="Argent retrouvé en">{r.moisRetour ? `${nombre(r.moisRetour)} mois` : r.resultat <= 0 ? 'Jamais, à ce résultat' : 'Investissement à remplir'}</Fait></dl>
         : <p className={commun.aide}>{manque}</p>}
       {r && omis.length > 0 && <p className={commun.aide}>Compté à zéro, car non rempli : {omis.join(', ')}.</p>}{alerte}

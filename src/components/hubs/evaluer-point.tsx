@@ -94,7 +94,7 @@ export function EvaluerPoint({ objectif, onCreer }: {
         <Button size="sm" variant="outline" onClick={() => entree.current?.click()} disabled={lotEnCours}>{lotEnCours ? <Loader2 className="animate-spin" aria-hidden /> : <Upload aria-hidden />}{lotEnCours ? 'Mesures du lot…' : 'Importer un lot'}</Button>
         <button type="button" className={styles.lienTexte} onClick={() => void telechargerModeleLot()}>Télécharger le modèle vierge</button>
         <hr className={styles.separateur} />
-        <p className={styles.aide}>Cercles de 1, 3 et 5 km. Les stations cerclées de noir sont celles de votre enseigne. {hub && 'Hexagone : garage relevé, vide s’il reste à vérifier. '}Axes : autoroute en violet, route nationale en orange, régionale en gris-bleu (tracés OSM, survolez pour le code).</p>
+        <p className={styles.aide}>Cercles de 1, 3 et 5 km. Les stations cerclées de noir sont celles de votre enseigne. {hub && 'Hexagone : garage relevé, vide s’il reste à vérifier ; en sarcelle, votre hub le plus proche. '}Axes : autoroute en violet, route nationale en orange, régionale en gris-bleu (tracés OSM, survolez pour le code).</p>
         <p className={styles.aide}>{hub ? 'Vos stations proches peuvent envoyer leurs clients au hub ; les garages proches sont ses concurrents. La fiche donne les mesures, pas de note : c’est vous qui jugez.' : 'Une station à vous, proche du terrain, partagerait la même clientèle. La fiche donne les mesures, pas de note : c’est vous qui jugez.'}</p>
       </aside>
       <div className={styles.carte}><PointMap point={point} fiche={fiche} onPick={(lat, lng) => void evaluer(lat, lng)} candidats={candidats} choisi={choisi} onChoisir={choisir} /></div>

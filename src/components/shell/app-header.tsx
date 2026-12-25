@@ -4,15 +4,14 @@ import * as React from "react"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Bell, Building2, Smartphone, Crown, Menu } from "lucide-react"
+import { Building2, Smartphone, Crown, Menu } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { ThemeToggle } from "@/components/app/theme-toggle"
 import { LangToggle } from "@/components/app/lang-toggle"
 import { UserMenu } from "@/components/auth/user-menu"
 import { useI18n } from "@/lib/i18n"
 import { useAppStore, type Mode } from "@/store/app-store"
-import type { BrandDTO, AlertDTO } from "@/lib/types"
+import type { BrandDTO } from "@/lib/types"
 import { CarbuscopeLogo } from "./carbuscope-logo"
 
 // T50 — 3 espaces produit uniquement. Les modules historiques (Observatoire,
@@ -25,10 +24,9 @@ const MODES: { value: Mode; labelKey: "chrome.modePortail" | "chrome.modeMobile"
 ]
 
 export function AppHeader({ identity = 'carbuscope', controlsOnly=false }: { identity?: 'carbuscope' | 'black-baril'; controlsOnly?:boolean }) {
-  const { mode, setMode, brandSlug, setBrandSlug, setTab, setNav, session, setMobileNavOpen } = useAppStore()
+  const { mode, setMode, brandSlug, setBrandSlug, session, setMobileNavOpen } = useAppStore()
   const { t } = useI18n()
   const [brands, setBrands] = useState<BrandDTO[]>([])
-  const [alerts, setAlerts] = useState<AlertDTO[]>([])
   const headerRef = useRef<HTMLElement>(null)
   // L'espace Super Administration est réservé au compte racine : le bouton
   // « Super Admin » du sélecteur de mode n'apparaît que pour ce profil.
@@ -55,16 +53,6 @@ export function AppHeader({ identity = 'carbuscope', controlsOnly=false }: { ide
     fetch("/api/brands").then(r => r.json()).then(d => setBrands(d.brands ?? [])).catch(() => {})
   }, [])
 
-  useEffect(() => {
-    let cancelled = false
-    fetch(`/api/alerts?brand=${brandSlug}&limit=6`)
-      .then(r => r.json())
-      .then(d => { if (!cancelled) setAlerts(d.alerts ?? []) })
-      .catch(() => {})
-    return () => { cancelled = true }
-  }, [brandSlug])
-
-  const critical = alerts.filter(a => a.severity === "CRITICAL").length
   const currentBrand = brands.find(b => b.slug === brandSlug)
 
   return (
@@ -103,7 +91,7 @@ export function AppHeader({ identity = 'carbuscope', controlsOnly=false }: { ide
         {/* Sélecteur de mode produit (Super Admin réservé au compte racine) */}
         <nav className="order-3 w-full sm:order-none sm:w-auto" aria-label={t('chrome.product')}>
           <div className="flex items-center gap-0.5 rounded-lg border border-[var(--c-line)] bg-[var(--c-tint)]/60 p-0.5">
-            {MODES.filter(m => !m.superOnly || isSuperAdmin).map(m => {
+            {MODES.filter(m => session?.spaces.includes(m.value)).map(m => {
               const label = t(m.labelKey)
               return (
               <button
@@ -148,40 +136,6 @@ export function AppHeader({ identity = 'carbuscope', controlsOnly=false }: { ide
               </SelectContent>
             </Select> : <span className="text-xs font-semibold" aria-label="Enseigne connectée">{session?.brandName ?? currentBrand?.name ?? brandSlug}</span>}
           </div>
-
-          {/* Cloche d'alertes */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="icon" className="relative h-8 w-8" aria-label={t('chrome.alerts')}>
-                <Bell className="h-4 w-4" />
-                {critical > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--c-terra)] px-1 text-[10px] font-bold text-white">
-                    {critical}
-                  </span>
-                )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 p-0">
-              <div className="border-b border-[var(--c-line-faint)] px-3 py-2 text-sm font-semibold text-[var(--c-ink-deep)]">{t('chrome.alertsRecent')}</div>
-              <div className="max-h-80 overflow-y-auto scroll-coffee">
-                {alerts.length === 0 && <p className="px-3 py-4 text-sm text-muted-foreground">{t('chrome.alertsEmpty')}</p>}
-                {alerts.slice(0, 5).map(a => (
-                  <button key={a.id} className="block w-full border-b border-[var(--c-line-faint)] px-3 py-2 text-left hover:bg-[var(--c-tint)]"
-                    onClick={() => { setMode("portail"); setNav("espace", "observatoire"); setTab("veille") }}>
-                    <p className="flex items-center gap-2 text-xs font-medium text-[var(--c-ink)]">
-                      <span className={`h-1.5 w-1.5 rounded-full ${a.severity === "CRITICAL" ? "bg-[var(--c-terra)]" : a.severity === "MEDIUM" ? "bg-[var(--c-amber)]" : "bg-[var(--c-green)]"}`} />
-                      {a.title}
-                    </p>
-                    <p className="mt-0.5 pl-3.5 text-[11px] text-[var(--c-ink-muted)]">{a.gouvernorat} · {new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" }).format(new Date(a.date))}</p>
-                  </button>
-                ))}
-              </div>
-              <button className="w-full px-3 py-2 text-center text-xs font-medium text-[var(--c-brown)] hover:bg-[var(--c-tint)]"
-                onClick={() => { setMode("portail"); setNav("espace", "observatoire"); setTab("veille") }}>
-                {t('chrome.alertsAll')}
-              </button>
-            </PopoverContent>
-          </Popover>
 
           {/* Langue (FR · العربية · EN) */}
           <LangToggle />
