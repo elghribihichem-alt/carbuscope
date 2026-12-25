@@ -101,7 +101,9 @@
 
 /* Parc : le tableau complet occupe la hauteur de l'écran, titres toujours visibles ; la carte aussi. */
 .parc { max-height: calc(100dvh - 90px); overflow: auto; }
+.parc > table > :is(thead, tbody) > tr > :is(th, td) { padding-inline: 7px; }
+.parc > table > tbody > tr > td:nth-child(4) { min-width: 165px; }
 .parc thead th { position: sticky; top: 0; z-index: 1; }
-.parc > table { min-width: 1080px; }
+.parc > table { min-width: 860px; }
 .grandeCarte > div:last-child > * { height: clamp(520px, calc(100dvh - 170px), 1100px); }
 @media (max-width: 900px) { .grandeCarte > div:last-child > :first-child { height: 62dvh; } .grandeCarte > div:last-child > :last-child { height: auto; } }

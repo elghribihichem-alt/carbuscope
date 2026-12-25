@@ -18,7 +18,7 @@ import propres from './affichage.module.css'
 import { FichePanneau } from './fiche-panneau'
 import { SaisiePanneau } from './saisie-panneau'
 import type { NoterOrientation } from './table-faces'
-import { TableauParc } from './tableau-parc'
+import { TableauParc, TRIS, type Tri } from './tableau-parc'
 import { useVues, type Lecture } from './use-vues'
 
 const PanneauxMap = dynamic(() => import('./panneaux-map'), { ssr: false, loading: () => <p className={styles.vide}>Chargement de la carte…</p> })
@@ -46,7 +46,7 @@ const Socle = ({ espace, recharger }: { espace: EspaceAffichage; recharger: () =
 
 export function Panneaux({ espace, socle, lecture, noter, recharger }: { espace: EspaceAffichage; socle: boolean; lecture: Lecture; noter?: NoterOrientation; recharger: () => Promise<void> }) {
   const { nom } = useLieux(), { droits } = espace, { vues, routes } = lecture, calcul = routes === 'CHARGEMENT', auteur = useAppStore(s => s.session?.name) ?? 'Utilisateur', dire = useCallback((c: string) => nom(c) || c, [nom])
-  const [affichage, setAffichage] = useState<'TABLEAU' | 'CARTE'>('TABLEAU'), [deplie, setDeplie] = useState<string | null>(null)
+  const [affichage, setAffichage] = useState<'TABLEAU' | 'CARTE'>('TABLEAU'), [deplie, setDeplie] = useState<string | null>(null), [tri, setTri] = useState<Tri>('lieu')
   const [gouvernorat, setGouvernorat] = useState(''), [regie, setRegie] = useState(''), [format, setFormat] = useState(''), [autour, setAutour] = useState<Voisinage | ''>(''), [rayon, setRayon] = useState<number>(1), [vu, setVu] = useState<VuFiltre>(''), [aCompleter, setACompleter] = useState(false), [recherche, setRecherche] = useState('')
   const [fond, setFond] = useState<BasemapId>('blackbaril'), [voirStations, setVoirStations] = useState(true), [cadrage, setCadrage] = useState(0), [ouvert, setOuvert] = useState<string | null>(null), [message, setMessage] = useState('')
   const [saisie, setSaisie] = useState<Panneau | 'NOUVEAU' | null>(null), [point, setPoint] = useState<Point | null>(null)
@@ -83,10 +83,11 @@ export function Panneaux({ espace, socle, lecture, noter, recharger }: { espace:
           <label>Par la route, à moins de<select value={rayon} disabled={calcul} onChange={e => filtrer(setRayon)(Number(e.target.value))}>{RAYONS.map(r => <option key={r} value={r}>{distance(r)}</option>)}</select></label>
           <label>Vu affiché<select value={vu} onChange={e => filtrer(setVu)(e.target.value as VuFiltre)}><option value="">Tous</option>{Object.entries(VUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label></>}
       <label>Recherche<input type="search" value={recherche} placeholder="Code, adresse, direction" onChange={e => setRecherche(e.target.value)} /></label>
+      {affichage === 'TABLEAU' && <label>Classer par<select value={tri} onChange={e => setTri(e.target.value as Tri)}>{(Object.keys(TRIS) as Tri[]).filter(k => !socle || !['notre', 'concurrent'].includes(k)).map(k => <option key={k} value={k}>{TRIS[k].libelle}</option>)}</select></label>}
     </div>
     {routes === 'ABSENTES' && <p role="alert" className={styles.erreur}>Le réseau routier n’a pas pu être chargé : aucune distance par la route. Rechargez la page.</p>}
     {!socle && !espace.stationsDisponibles && <p className={styles.alerte}>Sans le droit de consulter Mes stations, aucune station n’est montrée.</p>}
-    {affichage === 'TABLEAU' ? <TableauParc lignes={liste} nom={dire} socle={socle} calcul={calcul} deplie={deplie} deplier={setDeplie} noter={noter} voir={id => { ouvrir(id); setAffichage('CARTE') }} />
+    {affichage === 'TABLEAU' ? <TableauParc lignes={liste} tri={tri} nom={dire} socle={socle} calcul={calcul} deplie={deplie} deplier={setDeplie} noter={noter} voir={id => { ouvrir(id); setAffichage('CARTE') }} />
       : <section className={`${styles.zone} ${propres.grandeCarte}`} aria-label="Carte des panneaux">
       <div className={styles.barre}>
         <div className={styles.couches}><label><input type="checkbox" checked={voirStations} onChange={e => setVoirStations(e.target.checked)} />Stations</label><span className={styles.aide}>{choisi ? 'Le trait suit la route du conducteur ; en pointillé, le sens est à confirmer.' : 'Choisissez un panneau pour voir la route du conducteur.'}</span></div>
@@ -110,6 +111,6 @@ export function Panneaux({ espace, socle, lecture, noter, recharger }: { espace:
         </aside>
       </div>
     </section>}
-    <p className={styles.aide}>Distances par la route, sens uniques compris, sur 8 km au plus. Les petites rues de quartier ne sont pas dans le fichier routier : une distance peut être un peu trop longue. Les passages sont déclarés par la régie, pas mesurés ; ceux d’un même axe ne s’additionnent pas.</p>
+    <p className={styles.aide}>« ≈ » : orientation à relever, la distance est à confirmer. Distances par la route, sens uniques compris, sur 8 km au plus. Les petites rues de quartier ne sont pas dans le fichier routier : une distance peut être un peu trop longue. Les passages sont déclarés par la régie, pas mesurés ; ceux d’un même axe ne s’additionnent pas.</p>
   </div>
 }

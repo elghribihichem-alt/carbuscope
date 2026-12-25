@@ -139,11 +139,20 @@ function rouler(r: Reseau, acces: Acces, face: Point, d: Accroche): Sens {
   return { vers: versRose(d.cap), route: r.aretes[d.voie >> 1].nom, panneauADroite: d.droite, notre: fin ? { station: fin.a.station, km: fin.m / 1000, droite: fin.a.droite, direct: kmEntre(face, fin.a.station.point!) } : null, avant, stations, trace, voies: chemin.map(e => e.voie), depart: d.m }
 }
 
+const DEJA_LUES = new WeakMap<Acces, Map<string, Sens[]>>()
 /**
  * Les sens de circulation qui voient une face. Orientation connue : un seul. Inconnue : les deux sens de la route la plus proche.
  * Vide : aucune route du réseau à moins de VUE_M, ou aucune que cette face regarde.
  */
 export function lireFace(r: Reseau, acces: Acces, point: Point, orientation: Orientation | null): Sens[] {
+  // Le trajet ne dépend que du lieu, de l'orientation et des stations : noter un constat ou une orientation ne refait pas tout le parc.
+  const lues = DEJA_LUES.get(acces) ?? new Map<string, Sens[]>(), cle = `${point}|${orientation}`, deja = lues.get(cle)
+  if (deja) return deja
+  const sens = chercherSens(r, acces, point, orientation)
+  DEJA_LUES.set(acces, lues.set(cle, sens))
+  return sens
+}
+function chercherSens(r: Reseau, acces: Acces, point: Point, orientation: Orientation | null): Sens[] {
   // Un panneau posé près d'un rond-point se lit depuis la route qui y arrive ou en part, pas depuis l'anneau.
   const recul = (x: Accroche) => x.ecart + RETRAIT_M[r.aretes[x.voie >> 1].rang], tous = accrocher(r, point, VUE_M).sort((x, y) => recul(x) - recul(y)), routes = tous.filter(a => !r.aretes[a.voie >> 1].giratoire), pres = routes.length ? routes : tous
   if (orientation) { const cap = (ROSE.indexOf(orientation) * 45 + 180) % 360, x = pres.find(a => ecartCap(a.cap, cap) <= 60); return x ? [rouler(r, acces, point, x)] : [] }
