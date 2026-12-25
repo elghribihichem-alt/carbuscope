@@ -1,7 +1,7 @@
 // Operational data is private to a tenant, never inherited from the shared catalogue.
 export const TENANT_PRIVATE_MODELS = [
   "MissionCampaignV2", "MissionMemberV2", "MissionVisitV2", "MissionEventV2",
-  "TerrainBureau", "TerrainLienInscription", "TerrainControleur", "TerrainAcces", "TerrainAffectation",
+  "TerrainBureau", "TerrainLienInscription", "TerrainControleur", "TerrainAcces", "TerrainAffectation", "RegieAcces", "AffichageDepot",
   "TerritoireNomEnseigne",
   "PointTerrain", "ShadowSiteV2", "ShadowObservationV2", "ShadowEventV2",
   "Report",

@@ -44,18 +44,23 @@ async function panneauxCommuns(): Promise<Panneau[]> {
 }
 
 // ---- Espace enseigne ----
-const repereLu = panneauSchema.omit({ faces: true }).extend({ faces: z.array(faceSchema).min(1), code: z.string(), gouvernorat: z.string(), delegation: z.string(), auteur: z.string() })
+const repereLu = panneauSchema.omit({ faces: true }).extend({ faces: z.array(faceSchema).min(1), code: z.string(), gouvernorat: z.string(), delegation: z.string(), auteur: z.string(), passages: z.number().nullish() })
 const constatsLus = z.array(constatSchema.extend({ id: z.string(), auteur: z.string() })), orientationsLues = z.record(z.string(), faceSchema.shape.orientation.unwrap())
 const plusRecent = (a: Constat, b: Constat) => b.le.localeCompare(a.le)
 
+const lirePrives = (lignes: { entityId: string; version: number; values: unknown }[]) => lignes.flatMap((r): Panneau[] => {
+  const v = repereLu.safeParse(r.values).data
+  return v ? [{ id: r.entityId, code: v.code, version: r.version, origine: 'PRIVE', regie: v.regie, repere: v.repere, point: v.point, gouvernorat: v.gouvernorat, delegation: v.delegation, constats: [], versionConstats: 0, faces: v.faces.map(f => ({ ...f, parNous: false, code: v.faces.length > 1 ? `${v.code} ${f.id}` : v.code, largeurM: v.largeurM, hauteurM: v.hauteurM, passages: v.passages ?? null })) }] : []
+})
+/** Les panneaux d'une enseigne sans personne de connecté chez elle : pour la page d'une régie. Ni constat, ni orientation notée. */
+export async function panneauxPourRegie(tenantId: string): Promise<Panneau[]> {
+  const [communs, prives] = await Promise.all([panneauxCommuns(), platformDb.tenantCatalogValue.findMany({ where: { tenantId, entityType: PANNEAU } })])
+  return [...lirePrives(prives), ...communs]
+}
 export async function panneauxVisibles(actor: Acteur): Promise<Panneau[]> {
   const [communs, reperes, vus] = await Promise.all([panneauxCommuns(), catalogValues(actor, PANNEAU), catalogValues(actor, CONSTATS)])
-  const prives = reperes.flatMap((r): Panneau[] => {
-    const v = repereLu.safeParse(r.values).data
-    return v ? [{ id: r.entityId, code: v.code, version: r.version, origine: 'PRIVE', regie: v.regie, repere: v.repere, point: v.point, gouvernorat: v.gouvernorat, delegation: v.delegation, constats: [], versionConstats: 0, faces: v.faces.map(f => ({ ...f, parNous: false, code: v.faces.length > 1 ? `${v.code} ${f.id}` : v.code, largeurM: v.largeurM, hauteurM: v.hauteurM, passages: null })) }] : []
-  })
   const parPanneau = new Map(vus.map(r => [r.entityId, { version: r.version, liste: constatsLus.safeParse(objectValues(r.values).constats).data ?? [], orientations: orientationsLues.safeParse(objectValues(r.values).orientations).data ?? {} }]))
-  return [...prives, ...communs].filter(p => dansPerimetre(actor.matrix, p.gouvernorat, p.delegation)).map(p => {
+  return [...lirePrives(reperes), ...communs].filter(p => dansPerimetre(actor.matrix, p.gouvernorat, p.delegation)).map(p => {
     const c = parPanneau.get(p.id)
     // L'orientation du référentiel commun fait foi ; à défaut, celle que l'enseigne a notée pour elle.
     return { ...p, faces: p.faces.map(f => { const notee = c?.orientations[f.id]; return f.orientation || !notee ? f : { ...f, orientation: notee, parNous: true } }), constats: c ? [...c.liste].sort(plusRecent) : [], versionConstats: c?.version ?? 0 }
@@ -83,12 +88,13 @@ async function visible(actor: Acteur, id: string) {
   if (!p) throw new TenantScopeError('Panneau introuvable dans votre espace.')
   return p
 }
-export async function ajouterPanneau(actor: SessionUser | null, data: SaisiePanneau, constat: SaisieConstat | null): Promise<string> {
+/** `passages` : seulement quand la régie les déclare en proposant la face. */
+export async function ajouterPanneau(actor: SessionUser | null, data: SaisiePanneau, constat: SaisieConstat | null, passages: number | null = null): Promise<string> {
   acteurEnseigne(actor)
   await requireMatrix(actor, 'media', 'create')
   if (constat && !data.faces.some(f => f.id === constat.faceId)) throw new AffichageError('Cette face n’existe pas.')
   const id = randomUUID()
-  await writeCatalogValues(actor, PANNEAU, id, { ...data, code: `PR-${id.slice(0, 6).toUpperCase()}`, ...await situerChezSoi(actor, data.point), auteur: actor.name } as Values, {}, 'PRIVATE', 0, HORS_HISTORIQUE)
+  await writeCatalogValues(actor, PANNEAU, id, { ...data, code: `PR-${id.slice(0, 6).toUpperCase()}`, ...await situerChezSoi(actor, data.point), passages, auteur: actor.name } as Values, {}, 'PRIVATE', 0, HORS_HISTORIQUE)
   if (constat) await ecrireConstats(actor, { id, versionConstats: 0 }, [], { ...constat, id: randomUUID(), auteur: actor.name })
   return id
 }

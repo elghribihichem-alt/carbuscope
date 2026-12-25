@@ -47,6 +47,33 @@ Affichage urbain, dans le menu. Trois onglets : Parc et carte, Campagnes, Régie
 | À confirmer | Personne n'a relevé de quel côté la face regarde : les deux sens sont montrés, sans avis |
 | Route non connue | Le panneau n'est pas au bord d'une grande route du réseau |
 
+## Suivre avec les régies
+
+Dans la liste des campagnes, « Suivre » ouvre le suivi : ce qui est commandé, prouvé, à contrôler, sans preuve et facturé, au total et par régie.
+
+1. **Inviter la régie.** Ouvrez sa ligne, cliquez sur « Inviter », copiez le lien et envoyez-le vous-même. Il n'est montré qu'une fois ; un nouveau lien ferme l'ancien.
+2. **Dicter le code.** La régie ouvre le lien et demande un code. Il s'affiche chez vous, pas chez elle. Donnez-le par téléphone à la personne que vous connaissez. Il dure 10 minutes.
+3. **Traiter ce qu'elle envoie.** La boîte « À traiter » réunit ses réponses, ses photos et les faces qu'elle propose. Un refus demande une raison : la régie la lit.
+4. **Noter ses factures.** BLACK BARIL les compare à ce qui est prouvé. Il ne paie rien et ne bloque rien : vous décidez.
+5. **Fermer l'accès** quand vous voulez.
+
+**Ce que voit la régie** : le nom de votre enseigne, celui de la campagne, les dates, ses faces, vos prix pour elle et sa remise. Elle ne voit ni vos stations, ni votre budget, ni votre avis, ni vos constats, ni les autres régies. Elle n'entre jamais dans votre espace.
+
+**Quand elle propose une face** : vous voyez l'avis calculé par BLACK BARIL, elle non. Si vous acceptez, la face entre dans votre parc et dans la campagne, à son prix.
+
+### Quand une semaine est-elle prouvée ?
+
+| État | Ce que cela veut dire |
+| --- | --- |
+| Prouvée | Vous avez accepté une photo de près et une photo de loin prises cette semaine-là |
+| Vue sur place | Vous avez noté votre affiche dans Parc et carte pendant la semaine |
+| À contrôler | Les deux photos sont arrivées, personne ne les a encore acceptées |
+| Photos attendues | Le délai court : 48 heures après la pose, puis la fin de chaque semaine de 7 jours |
+| Sans preuve | Le délai est passé et il manque au moins une photo |
+| Absente | Vous avez noté autre chose que votre affiche : votre constat l'emporte sur les photos |
+
+La date vient de la photo quand le téléphone l'a écrite dedans ; sinon la régie la déclare, et c'est indiqué. WhatsApp efface la date et le lieu : demandez la photo d'origine. BLACK BARIL garde la distance entre la photo et le panneau, pas l'endroit où se trouvait le photographe.
+
 ## Régies et prix
 
 Les régies côte à côte. Ouvrez une ligne pour saisir vos prix par format, hors taxes, pour une face et 7 jours. Le prix de départ (600 DT) est une hypothèse, pas un tarif de régie : remplacez-le. Une campagne déjà créée garde ses prix.
@@ -62,7 +89,7 @@ PDF et Excel, sans aucune coordonnée GPS : le lieu est donné par son adresse.
 ## D'où viennent les données
 
 - **Référentiel commun** : les panneaux livrés par les régies, aujourd'hui 138 panneaux et 164 faces de Vista Outdoor. BLACK BARIL les complète.
-- **Ce qui reste chez vous** : panneaux repérés, constats, orientations notées, prix et campagnes. Aucune autre enseigne ne les voit, et BLACK BARIL non plus.
+- **Ce qui reste chez vous** : panneaux repérés, constats, orientations notées, prix, campagnes, photos et factures. Aucune autre enseigne ne les voit, et BLACK BARIL non plus.
 - **Le trajet du conducteur** : calculé sur les grandes routes d'OpenStreetMap, sens uniques compris.
 - **Passages par jour** : déclarés par la régie, pas mesurés. Ceux d'un même axe ne s'additionnent pas.
 
@@ -71,7 +98,8 @@ PDF et Excel, sans aucune coordonnée GPS : le lieu est donné par son adresse.
 - Seules les autoroutes et les routes nationales, principales et secondaires sont connues. Les bretelles d'échangeur manquent : près d'une autoroute, une distance peut être trop longue. Un demi-tour plus court peut exister, une interdiction de tourner peut manquer : confirmez sur place.
 - Aucune des 164 faces livrées n'a encore d'orientation : elles restent « à confirmer » tant que personne ne l'a relevée.
 - Les prix sont hors taxes. Ils comprennent toujours la pose et l'impression : saisissez-les ainsi.
-- Pas encore de photos ni de preuves d'affichage : elles arrivent avec la facture et l'accès de la régie.
+- Une date ou un lieu écrits dans une photo peuvent être modifiés par quelqu'un qui le veut : la photo aide à contrôler, une visite sur place reste la preuve la plus sûre.
+- Une régie ne peut ouvrir son lien que si l'application est accessible depuis Internet.
 - **Sens probable** : quand la régie écrit « direction La Marsa », BLACK BARIL retient le sens qui y mène. C'est un indice, pas un relevé : la face reste à confirmer. Quand un panneau a deux faces, celle qui est claire renseigne l'autre. Une direction trop vague (« GP9 », « Route X ») ne donne rien.
 - On note un lieu, jamais une personne : ni nom, ni téléphone, ni plaque.
 

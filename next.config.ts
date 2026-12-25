@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   output: "standalone",
   outputFileTracingExcludes: {
-    "/*": ["db/**/*", "local-recovery/**/*", "local-tools/**/*", ".env*"],
+    "/*": ["db/**/*", "stockage/**/*", "local-recovery/**/*", "local-tools/**/*", ".env*"],
   },
   typescript: {
     ignoreBuildErrors: true,

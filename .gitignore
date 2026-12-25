@@ -86,3 +86,6 @@ server.log
 
 # artefacts d’outils internes (rounds)
 tool-results/
+
+# Photos déposées par les régies : privées, jamais dans le dépôt
+/stockage/

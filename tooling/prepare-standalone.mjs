@@ -15,7 +15,7 @@ for (const filename of ['.env', '.env.production']) {
   }
 }
 
-for (const entry of ['db', 'local-recovery', 'local-tools', '.env.local', '.env.production.local']) {
+for (const entry of ['db', 'stockage', 'local-recovery', 'local-tools', '.env.local', '.env.production.local']) {
   if (existsSync(new URL(entry, standalone))) {
     throw new Error(`Copie locale inattendue dans le build standalone : ${entry}`);
   }

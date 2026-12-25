@@ -6,6 +6,7 @@
  */
 import { z } from 'zod'
 import { formatDe, texte, type Face, type Panneau } from './affichage'
+import { factureSchema } from './factures'
 import { lireFace, sensProbable, type Acces, type Reseau, type Sens } from './conduite'
 import { casseNomStation } from './libelles-station'
 import { distance, type StationCarte } from './stations-carte'
@@ -18,6 +19,7 @@ export const campagneSchema = z.object({
   debut: z.iso.date('Date de début invalide.').nullable(), semaines: z.number('Indiquez une durée.').int('La durée se compte en semaines entières.').min(1, 'Une semaine au moins.').max(52, '52 semaines au plus.'),
   budget: montant.nullable(), remises,
   faces: z.array(z.object({ panneauId: z.string().min(1).max(80), faceId: z.string().min(1).max(80), code: z.string().max(80), regie: z.string().max(80), prix: montant }).strict()).max(300, '300 faces au plus.').refine(l => new Set(l.map(cleFace)).size === l.length, 'Une face est déjà dans la campagne.'),
+  factures: z.array(factureSchema).max(100).default([]),
 }).strict()
 export type SaisieCampagne = z.infer<typeof campagneSchema>
 export type FaceRetenue = SaisieCampagne['faces'][number]

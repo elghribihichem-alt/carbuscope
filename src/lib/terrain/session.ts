@@ -42,6 +42,33 @@ export async function thandle(fn: () => Promise<Response>): Promise<Response> {
   }
 }
 
+type TableAcces = { update(a: { where: { id: string }; data: object }): Promise<unknown>; updateMany(a: { where: object; data: object }): Promise<{ count: number }> }
+type AccesCode = { id: string; codeDemandeAt?: Date | null; codeHash?: string | null; codeExpireAt?: Date | null; tentatives?: number }
+/** Nouveau code à dicter : un par minute au plus. Commun aux intervenants et aux régies. */
+export async function preparerCode(table: TableAcces, a: AccesCode) {
+  const now = Date.now()
+  if (a.codeDemandeAt && now - a.codeDemandeAt.getTime() < CODE_INTERVALLE_S * 1000) throw new TerrainError(429, 'Un code vient d’être demandé : patientez une minute avant d’en demander un autre.')
+  const code = nouveauCode()
+  await table.update({ where: { id: a.id }, data: { codeHash: empreinte(code), codeAffiche: code, codeExpireAt: new Date(now + CODE_MINUTES * 60_000), codeDemandeAt: new Date(now), tentatives: 0 } })
+}
+/** Code bon : la session s'ouvre dans le cookie donné. L'essai est compté AVANT la comparaison : deux envois simultanés ne passent pas la limite. */
+export async function ouvrirSession(table: TableAcces, a: AccesCode, saisi: unknown, cookie: string) {
+  const code = typeof saisi === 'string' ? saisi.replace(/\s/g, '') : ''
+  if (!/^\d{6}$/.test(code)) throw new TerrainError(400, 'Le code a 6 chiffres.')
+  if (!a.codeHash || !a.codeExpireAt || a.codeExpireAt < new Date()) throw new TerrainError(410, 'Code expiré : demandez-en un nouveau.')
+  if (!(await table.updateMany({ where: { id: a.id, tentatives: { lt: CODE_ESSAIS } }, data: { tentatives: { increment: 1 } } })).count) throw new TerrainError(429, 'Trop d’essais : demandez un nouveau code.')
+  if (!memeEmpreinte(a.codeHash, empreinte(code))) { const reste = CODE_ESSAIS - (a.tentatives ?? 0) - 1; throw new TerrainError(401, reste > 0 ? `Code incorrect. Encore ${reste} essai${reste > 1 ? 's' : ''}.` : 'Code incorrect. Demandez un nouveau code.') }
+  const session = nouveauJeton(), expire = new Date(Date.now() + SESSION_JOURS * 86_400_000)
+  await table.update({ where: { id: a.id }, data: { codeHash: null, codeAffiche: null, codeExpireAt: null, tentatives: 0, sessionHash: empreinte(session), sessionExpireAt: expire } })
+  ;(await cookies()).set(cookie, session, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' && process.env.TERRAIN_COOKIE_INSECURE !== '1', path: '/', expires: expire })
+}
+/** Ferme la session de cet appareil ; le lien reste valable. */
+export async function fermerSession(table: Pick<TableAcces, 'updateMany'>, cookie: string) {
+  const store = await cookies(), raw = store.get(cookie)?.value
+  if (raw && jetonValide(raw)) await table.updateMany({ where: { sessionHash: empreinte(raw) }, data: { sessionHash: null, sessionExpireAt: null } })
+  store.delete(cookie)
+}
+
 export type TerrainCtx = { accesId: string; controleur: { id: string; tenantId: string; nom: string; consentementAt: Date | null; consentementVersion: string | null } }
 
 /**

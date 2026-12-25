@@ -51,6 +51,8 @@ if (!process.env.DATABASE_URL) {
   process.exit(1)
 }
 
+// Les photos déposées par les régies : un dossier privé du projet, hors du build (effacé à chaque fois) et hors de GitHub.
+process.env.BLACK_BARIL_FICHIERS ??= path.join(racine, 'stockage')
 process.env.PORT ??= '3001'
 process.env.HOSTNAME ??= '127.0.0.1'
 

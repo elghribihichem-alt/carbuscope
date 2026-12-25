@@ -43,7 +43,7 @@ export function AffichageModule() {
 
 /** Campagnes et prix : les deux lisent le trajet du conducteur, donc le réseau routier. */
 function Routes({ espace, campagnes, onglet, recharger }: Donnees & { onglet: string; recharger: () => Promise<void> }) {
-  const { vues, routes } = useVues(espace), { nom } = useLieux(), auteur = useAppStore(s => s.session?.name) ?? 'Utilisateur', dire = (c: string) => nom(c) || c
+  const { vues, lire, routes } = useVues(espace), { nom } = useLieux(), auteur = useAppStore(s => s.session?.name) ?? 'Utilisateur', dire = (c: string) => nom(c) || c
   const noter: NoterOrientation = async (v, orientation) => {
     try { await envoyer('/api/affichage/panneaux', 'PATCH', { action: 'ORIENTATION', id: v.panneau.id, version: v.panneau.origine === 'PRIVE' ? v.panneau.version : v.panneau.versionConstats, faceId: v.face.id, orientation }); await recharger(); toast.success(orientation ? `Orientation de ${v.face.code} notée.` : `Orientation de ${v.face.code} effacée.`) }
     catch (e) { toast.error(e instanceof Error ? e.message : 'Enregistrement indisponible.') }
@@ -52,7 +52,7 @@ function Routes({ espace, campagnes, onglet, recharger }: Donnees & { onglet: st
   return <>
     {routes === 'ABSENTES' && <p role="alert" className={styles.erreur}>Le réseau routier n’a pas pu être chargé : aucun trajet ne peut être calculé. Rechargez la page.</p>}
     {!espace.stationsDisponibles && <p className={styles.alerte}>Sans le droit de consulter Mes stations, aucun trajet vers vos stations ne peut être montré.</p>}
-    {onglet === 'campagnes' ? <Campagnes espace={espace} donnees={campagnes} vues={vues} nom={dire} auteur={auteur} noter={espace.droits.modifier ? noter : undefined} recharger={recharger} />
+    {onglet === 'campagnes' ? <Campagnes espace={espace} donnees={campagnes} vues={vues} lire={lire} nom={dire} auteur={auteur} noter={espace.droits.modifier ? noter : undefined} recharger={recharger} />
       : <RegiesPrix vues={vues} grille={campagnes.grille} nom={dire} modifier={espace.droits.modifier} exporter={espace.droits.exporter} recharger={recharger} />}
   </>
 }

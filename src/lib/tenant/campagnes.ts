@@ -1,22 +1,28 @@
 import { randomUUID } from 'node:crypto'
-import { campagneSchema, GRILLE_DEPART, grilleSchema, cleFace, type EspaceCampagnes, type SaisieCampagne, type SaisieGrille } from '@/lib/campagnes'
+import { campagneSchema, GRILLE_DEPART, grilleSchema, cleFace, type EspaceCampagnes, type Campagne, type SaisieCampagne, type SaisieGrille } from '@/lib/campagnes'
 import type { SessionUser } from '@/lib/types'
 import { acteurEnseigne, AffichageError, panneauxVisibles } from './affichage'
 import { catalogValues, supprimerCatalogValue, writeCatalogValues, type Values } from './catalog'
 import { requireMatrix } from './matrix'
 import { TenantScopeError } from './prisma-scope'
+import { effacerSuivi } from './depots-regie'
 
 /** Campagnes et prix d'une enseigne : privés, jamais lus par la console. L'historique garde qui et quand, jamais les noms ni les prix. */
 export const CAMPAGNE = 'AD_CAMPAIGN', PRIX = 'AD_PRICES'
-const GRILLE = 'grille', HORS_HISTORIQUE = ['nom', 'message', 'budget', 'remises', 'faces', 'defaut', 'lignes'] as const
+const GRILLE = 'grille', HORS_HISTORIQUE = ['nom', 'message', 'budget', 'remises', 'faces', 'factures', 'defaut', 'lignes'] as const
 
+/** Une campagne telle qu'elle est en base ; null si elle ne se lit plus. */
+export function lireCampagne(c: { entityId: string; version: number; updatedAt: Date; values: unknown }): Campagne | null {
+  const { auteur, ...reste } = c.values as Values, lu = campagneSchema.safeParse(reste).data
+  return lu ? { ...lu, id: c.entityId, version: c.version, auteur: String(auteur ?? ''), modifieeLe: c.updatedAt.toISOString() } : null
+}
 export async function espaceCampagnes(actor: SessionUser | null): Promise<EspaceCampagnes> {
   acteurEnseigne(actor)
   await requireMatrix(actor, 'media')
   const [campagnes, prix] = await Promise.all([catalogValues(actor, CAMPAGNE), catalogValues(actor, PRIX)]), g = prix.find(p => p.entityId === GRILLE), lue = grilleSchema.safeParse(g?.values).data
   return {
     grille: g && lue ? { ...lue, version: g.version } : { ...GRILLE_DEPART, version: g?.version ?? 0 },
-    campagnes: campagnes.flatMap(c => { const { auteur, ...reste } = c.values as Values, lu = campagneSchema.safeParse(reste).data; return lu ? [{ ...lu, id: c.entityId, version: c.version, auteur: String(auteur ?? ''), modifieeLe: c.updatedAt.toISOString() }] : [] }).sort((a, b) => b.modifieeLe.localeCompare(a.modifieeLe)),
+    campagnes: campagnes.flatMap(c => lireCampagne(c) ?? []).sort((a, b) => b.modifieeLe.localeCompare(a.modifieeLe)),
   }
 }
 /** Une face ajoutée doit être visible de celui qui l'ajoute ; celles déjà retenues restent, même hors de son périmètre. */
@@ -46,6 +52,7 @@ export async function supprimerCampagne(actor: SessionUser | null, id: string, v
   acteurEnseigne(actor)
   await requireMatrix(actor, 'media', 'delete')
   await supprimerCatalogValue(actor, CAMPAGNE, id, version, {})
+  await effacerSuivi(actor.tenantId, id)
 }
 export async function fixerPrix(actor: SessionUser | null, version: number, data: SaisieGrille): Promise<void> {
   acteurEnseigne(actor)

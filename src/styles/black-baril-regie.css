@@ -1,0 +1,55 @@
+/* Page des régies : reprend l'habillage terrain, plus large sur ordinateur (une agence travaille au bureau). */
+.rg-page{max-width:920px;gap:20px}
+.rg-page h2{font-size:18px;font-weight:700;margin:0 0 4px}
+.rg-page h3{font-size:15px;font-weight:700;margin:0 0 8px}
+.rg-page h4{font-size:14px;font-weight:650;margin:0 0 6px}
+.rg-page h4 small{display:inline;font-weight:400;color:#5b6470;margin-left:8px}
+.rg-page p{margin:0}
+.rg-aide{font-size:14px;line-height:1.5;color:#4a525d}
+.rg-resume{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;background:#fff;border:1px solid #ddd8cc;border-radius:12px}
+.rg-resume div{padding:12px 16px;border-left:1px solid #eeeae1}
+.rg-resume div:first-child{border-left:0}
+.rg-resume dt{font-size:12px;color:#5b6470}
+.rg-resume dd{margin:2px 0 0;font-weight:650}
+.rg-resume small{display:block;font-size:12px;font-weight:400;color:#5b6470}
+.rg-dit{background:#dff2e7;color:#1d5a3b;border-radius:8px;padding:10px 12px;font-size:14px}
+.rg-liste{list-style:none;margin:12px 0;padding:0;background:#fff;border:1px solid #ddd8cc;border-radius:12px;overflow:hidden}
+.rg-liste>li+li{border-top:1px solid #e8e4dc}
+.rg-ligne{display:grid;grid-template-columns:20px minmax(0,1.5fr) minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:62px;padding:10px 14px;text-align:left;border:0;background:transparent;cursor:pointer;color:inherit;font:inherit}
+.rg-ligne svg{width:18px;height:18px;transition:transform .15s}
+.rg-ligne[aria-expanded=true] svg{transform:rotate(90deg)}
+.rg-ligne:focus-visible,.rg-lien:focus-visible,.rg-choix button:focus-visible{outline:3px solid #0f7d8c;outline-offset:-3px}
+.rg-liste small{display:block;font-size:13px;color:#5b6470;overflow-wrap:anywhere}
+.rg-ligne b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rg-reste{font-size:14px;color:#0b6572;font-weight:600}
+.rg-liste>li[data-ouverte=true]{background:#fbfaf7}
+.rg-detail{display:grid;gap:18px;padding:4px 16px 18px 46px}
+.rg-form{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
+.rg-form .rg-large{grid-column:1/-1}
+.rg-boite{background:#fff;border:1px solid #ddd8cc;border-radius:12px;padding:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.rg-court{width:auto;padding-inline:18px;justify-self:start}
+.rg-choix{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
+.rg-choix button{min-height:44px;padding:0 16px;border:1.5px solid #c9c3b5;border-radius:10px;background:#fff;color:#14181f;font-size:14px;font-weight:600;cursor:pointer}
+.rg-choix button[aria-checked=true]{border-color:#0f7d8c;background:#e3f1f2;color:#0b4f58}
+.rg-lien{border:0;background:none;padding:4px 0;color:#0b6572;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.rg-semaine{padding:10px 0;border-top:1px solid #e8e4dc}
+.rg-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;list-style:none;margin:0;padding:0}
+.rg-photos li{display:grid;gap:4px;justify-items:start;align-content:start}
+.rg-photos a{width:100%}
+.rg-photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:#eeeae1;display:block}
+.rg-etat{font-size:13px;font-weight:600;color:#6d4a08}
+.rg-etat[data-etat=ACCEPTE]{color:#1d6b45}
+.rg-etat[data-etat=REFUSE]{color:#9b2c2c}
+.rg-ajout{display:grid;gap:12px;padding-top:12px;border-top:1px solid #e8e4dc}
+.rg-prete{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.rg-prete img{width:210px;max-width:100%;border-radius:8px}
+.rg-prete>div{flex:1 1 220px;display:grid;gap:8px}
+.rg-prete label{font-size:14px;font-weight:600;display:grid;gap:5px}
+.rg-proposee{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:12px 16px}
+.rg-proposee>span:first-child{flex:1 1 220px}
+.rg-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:640px){
+ .rg-resume{grid-template-columns:1fr 1fr}.rg-resume div:nth-child(odd){border-left:0}.rg-resume div:nth-child(n+3){border-top:1px solid #eeeae1}
+ .rg-ligne{grid-template-columns:20px minmax(0,1fr) auto}.rg-reste{grid-column:2/-1;grid-row:2}
+ .rg-detail{padding:4px 14px 18px}.rg-form,.rg-boite{grid-template-columns:minmax(0,1fr)}.rg-court{width:100%}.rg-choix button{flex:1 1 100%}
+}

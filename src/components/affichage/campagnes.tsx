@@ -8,30 +8,33 @@ import page from '@/components/shell/carte-fiche.module.css'
 import { Button } from '@/components/ui/button'
 import { AVIS, bilan, direRegie, finDe, type Bilan, type Campagne, type EspaceCampagnes, type SaisieCampagne, type Vue } from '@/lib/campagnes'
 import { adresseDe, dt, lectureLigne, type NomLieu } from '@/lib/affichage-exports'
-import type { EspaceAffichage } from '@/lib/affichage'
+import type { EspaceAffichage, Panneau } from '@/lib/affichage'
 import { nombre } from '@/lib/stations-carte'
+import { jourDe } from '@/lib/suivi-affichage'
 import styles from './affichage.module.css'
 import { BarreArgent, Parts } from './ou-va-largent'
 import { Proposer } from './proposer'
 import { Simulateur } from './simulateur'
+import { Suivi } from './suivi'
 import { PastilleAvis, type NoterOrientation } from './table-faces'
 
-const jour = (iso: string | null) => iso ? iso.split('-').reverse().join('/') : '', pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
-const dates = (c: Campagne) => c.debut ? `Du ${jour(c.debut)} au ${jour(finDe(c.debut, c.semaines))}` : 'Dates à fixer'
+const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
+const dates = (c: Campagne) => c.debut ? `Du ${jourDe(c.debut)} au ${jourDe(finDe(c.debut, c.semaines)!)}` : 'Dates à fixer'
 
-export function Campagnes({ espace, donnees, vues, nom, auteur, noter, recharger }: { espace: EspaceAffichage; donnees: EspaceCampagnes; vues: Vue[]; nom: NomLieu; auteur: string; noter?: NoterOrientation; recharger: () => Promise<void> }) {
-  const [active, setActive] = useState<string | null>(null), [ouverte, setOuverte] = useState<string | null>(null), [cochees, setCochees] = useState<string[]>([]), [propose, setPropose] = useState(false), [erreur, setErreur] = useState(''), [occupe, setOccupe] = useState(false)
+export function Campagnes({ espace, donnees, vues, lire, nom, auteur, noter, recharger }: { espace: EspaceAffichage; donnees: EspaceCampagnes; vues: Vue[]; lire: (p: Panneau) => Vue[]; nom: NomLieu; auteur: string; noter?: NoterOrientation; recharger: () => Promise<void> }) {
+  const [active, setActive] = useState<string | null>(null), [suivie, setSuivie] = useState<string | null>(null), [ouverte, setOuverte] = useState<string | null>(null), [cochees, setCochees] = useState<string[]>([]), [propose, setPropose] = useState(false), [erreur, setErreur] = useState(''), [occupe, setOccupe] = useState(false)
   const parCle = useMemo(() => new Map(vues.map(v => [v.cle, v])), [vues]), lignes = useMemo(() => donnees.campagnes.map(c => ({ c, b: bilan(c, parCle) })), [donnees, parCle]), { droits } = espace
-  const campagne = donnees.campagnes.find(c => c.id === active)
+  const campagne = donnees.campagnes.find(c => c.id === active), aSuivre = donnees.campagnes.find(c => c.id === suivie)
   async function creer(data: SaisieCampagne) {
     setOccupe(true); setErreur('')
     try { const r = await envoyer('/api/affichage/campagnes', 'POST', data) as { resultat: string }; await recharger(); setPropose(false); setActive(r.resultat) } catch (e) { setErreur(e instanceof Error ? e.message : 'Création impossible.') } finally { setOccupe(false) }
   }
   if (campagne) return <Simulateur key={campagne.id} campagne={campagne} espace={espace} vues={vues} grille={donnees.grille} nom={nom} auteur={auteur} noter={noter} fermer={() => setActive(null)} enregistree={recharger} supprimee={async () => { setActive(null); await recharger() }} />
+  if (aSuivre) return <Suivi campagne={aSuivre} espace={espace} vues={vues} lire={lire} nom={nom} fermer={() => setSuivie(null)} recharger={recharger} />
   const comparees = lignes.filter(l => cochees.includes(l.c.id))
   return <div className={page.page}>
     <div className={styles.tete}><p className={page.aide} style={{ maxWidth: 720, margin: 0 }}>Choisissez des faces chez une ou plusieurs régies, chiffrez avec vos prix, et voyez où va l’argent avant de signer.</p>
-      {droits.creer && <span className={styles.groupe}><Button size="sm" variant="outline" disabled={occupe} onClick={() => void creer({ nom: `Campagne du ${new Date().toLocaleDateString('fr-FR', { timeZone: 'Africa/Tunis' })}`, message: '', debut: null, semaines: 1, budget: null, remises: [], faces: [] })}><Plus aria-hidden />Nouvelle campagne</Button><Button size="sm" onClick={() => setPropose(true)}><Wand2 aria-hidden />Proposer une campagne</Button></span>}</div>
+      {droits.creer && <span className={styles.groupe}><Button size="sm" variant="outline" disabled={occupe} onClick={() => void creer({ nom: `Campagne du ${new Date().toLocaleDateString('fr-FR', { timeZone: 'Africa/Tunis' })}`, message: '', debut: null, semaines: 1, budget: null, remises: [], faces: [], factures: [] })}><Plus aria-hidden />Nouvelle campagne</Button><Button size="sm" onClick={() => setPropose(true)}><Wand2 aria-hidden />Proposer une campagne</Button></span>}</div>
     {erreur && !propose && <p role="alert" className={page.erreur}>{erreur}</p>}
     {lignes.length ? <div className={tables.scroll}><table className={tables.table}><thead><tr><th aria-label="Développer" /><th aria-label="Comparer" /><th>Campagne</th><th>Faces</th><th>Régies</th><th>Durée</th><th>Total HT</th><th>Où va l’argent</th><th aria-label="Actions" /></tr></thead><tbody>
       {lignes.map(({ c, b }) => { const ici = ouverte === c.id; return <Fragment key={c.id}><tr data-expanded={ici}>
@@ -39,7 +42,7 @@ export function Campagnes({ espace, donnees, vues, nom, auteur, noter, recharger
         <td><input type="checkbox" className={styles.coche} aria-label={`Comparer ${c.nom}`} checked={cochees.includes(c.id)} disabled={!cochees.includes(c.id) && cochees.length >= 3} onChange={() => setCochees(l => l.includes(c.id) ? l.filter(x => x !== c.id) : [...l, c.id])} /></td>
         <td><strong>{c.nom}</strong><small>{dates(c)}</small></td><td className={tables.nombre}>{c.faces.length}</td><td>{b.regies.map(r => direRegie(r.nom)).join(', ') || '—'}</td><td>{pluriel(c.semaines, 'semaine')}<small>{c.semaines * 7} jours</small></td>
         <td className={tables.nombre}>{dt(b.total)}{c.budget !== null && b.total > c.budget && <small style={{ color: 'var(--destructive)' }}>dépasse de {dt(b.total - c.budget)}</small>}</td><td style={{ minWidth: 150 }}>{b.lignes.length ? <BarreArgent bilan={b} /> : '—'}</td>
-        <td><Button size="sm" variant="outline" onClick={() => setActive(c.id)}>Ouvrir</Button></td>
+        <td><span className={styles.groupe}><Button size="sm" variant="outline" onClick={() => setActive(c.id)}>Ouvrir</Button><Button size="sm" variant="outline" disabled={!c.faces.length} onClick={() => setSuivie(c.id)}>Suivre</Button></span></td>
       </tr>{ici && <tr className={tables.nested}><td colSpan={9}>{b.lignes.length ? <div className={styles.nid}>
         <section style={{ gridColumn: 'span 2' }}><h3>Les faces</h3><table className={tables.trouStations}><thead><tr>{['Face', 'Régie', 'Adresse', 'Avis', 'Coût HT'].map(t => <th key={t}>{t}</th>)}</tr></thead><tbody>{b.lignes.map(l => <tr key={`${l.retenue.panneauId}${l.retenue.faceId}`}><td><strong>{l.retenue.code}</strong></td><td>{direRegie(l.retenue.regie)}</td><td>{l.vue ? adresseDe(l.vue.panneau, nom) : 'Panneau supprimé ou hors de votre périmètre'}<small>{l.vue && l.vue.avis !== 'A_CONFIRMER' ? lectureLigne(l) : ''}</small></td><td>{l.vue && <PastilleAvis avis={l.vue.avis} />}</td><td className={tables.nombre}>{dt(l.cout)}</td></tr>)}</tbody></table></section>
         <section><h3>Où va l’argent</h3><Parts parts={b.argent} total={b.total} avis /></section>

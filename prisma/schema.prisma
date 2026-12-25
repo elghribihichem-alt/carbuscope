@@ -27,6 +27,8 @@ model Brand {
  terrainLiens TerrainLienInscription[]
  terrainControleurs TerrainControleur[]
  terrainAcces TerrainAcces[]
+ regieAcces RegieAcces[]
+ affichageDepots AffichageDepot[]
  terrainAffectations TerrainAffectation[]
   id             String    @id @default(cuid())
   slug           String    @unique
@@ -778,6 +780,49 @@ model PointTerrain {
 
   @@unique([tenantId, communId])
   @@index([registre, tenantId])
+}
+
+/// Affichage urbain : l'accès d'une régie à une campagne (lien personnel et code, sans compte).
+model RegieAcces {
+  id              String    @id @default(cuid())
+  tenantId        String
+  tenant          Brand     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  campagneId      String
+  regie           String
+  lienHash        String    @unique
+  codeHash        String?
+  codeAffiche     String?
+  codeExpireAt    DateTime?
+  codeDemandeAt   DateTime?
+  tentatives      Int       @default(0)
+  sessionHash     String?   @unique
+  sessionExpireAt DateTime?
+  revoqueAt       DateTime?
+  createdBy       String
+  createdAt       DateTime  @default(now())
+
+  @@index([tenantId, campagneId])
+}
+
+/// Ce qu'une régie dépose pour une campagne ; l'enseigne accepte ou refuse.
+model AffichageDepot {
+  id         String    @id
+  tenantId   String
+  tenant     Brand     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  campagneId String
+  regie      String
+  type       String
+  panneauId  String?
+  faceId     String?
+  donnees    Json
+  aPhoto     Boolean   @default(false)
+  etat       String    @default("RECU")
+  motif      String    @default("")
+  creeLe     DateTime  @default(now())
+  traitePar  String?
+  traiteLe   DateTime?
+
+  @@index([tenantId, campagneId])
 }
 
 model ShadowSiteV2 {
