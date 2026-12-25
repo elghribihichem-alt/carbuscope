@@ -12,8 +12,11 @@ Affichage urbain, dans le menu. Trois onglets : Parc et carte, Campagnes, Régie
 
 ## Parc et carte
 
-- **Filtrer** par gouvernorat, régie, format, stations autour ou ce qui a été vu. La carte, la liste et les exports suivent les mêmes filtres.
-- **Ouvrir une ligne** de la liste : les faces du panneau et les cinq stations les plus proches.
+- **Deux boutons, Tableau et Carte** : le tableau montre tout le parc, une ligne par face ; la carte montre où sont les panneaux. L'icône au bout d'une ligne ouvre le panneau sur la carte ; « Voir dans le tableau » fait le chemin inverse.
+- **Filtrer** par gouvernorat, régie, format, première station par la route ou ce qui a été vu. Le tableau, la carte et les exports suivent les mêmes filtres. Tout se compte en faces.
+- **Ouvrir une ligne** : ce que rencontre le conducteur, les cinq premières stations par la route, ce qui reste à relever.
+- **Sur la carte, choisir un panneau** : le trait suit la route du conducteur. En pointillé, son sens est à confirmer.
+- **« ≈ » devant une distance** : personne n'a relevé l'orientation de la face. La distance est celle du sens que laisse penser la régie ou, sans indice, la plus courte des deux.
 - **Noter ce que j'ai vu** : l'enseigne affichée, le sujet, la date. Le dernier constat donne sa couleur au panneau.
 - **Dire vers où regarde une face** : si vous l'avez vue sur place, notez-le sur sa fiche. C'est ce qui permet de donner un avis.
 - **Ajouter un panneau repéré** : pour un panneau qui n'est pas dans la liste. Collez sa position, même sous la forme 35°39'48.5"N 10°05'31.1"E copiée de Google Maps.
@@ -61,6 +64,8 @@ Dans la liste des campagnes, « Suivre » ouvre le suivi : ce qui est commandé,
 
 **Quand elle propose une face** : vous voyez l'avis calculé par BLACK BARIL, elle non. Si vous acceptez, la face entre dans votre parc et dans la campagne, à son prix.
 
+**Une face ajoutée ou retirée en cours de campagne** ne se paie que pour ses semaines. Ajoutée quand la campagne a commencé, elle compte à partir de la prochaine semaine entière. Dans le simulateur, sous le prix, « Sem. 1 à 3 » change sa première et sa dernière semaine. Pour arrêter une face déjà posée, réduisez sa dernière semaine au lieu de la retirer : ses preuves et son coût restent.
+
 ### Quand une semaine est-elle prouvée ?
 
 | État | Ce que cela veut dire |
@@ -68,7 +73,7 @@ Dans la liste des campagnes, « Suivre » ouvre le suivi : ce qui est commandé,
 | Prouvée | Vous avez accepté une photo de près et une photo de loin prises cette semaine-là |
 | Vue sur place | Vous avez noté votre affiche dans Parc et carte pendant la semaine |
 | À contrôler | Les deux photos sont arrivées, personne ne les a encore acceptées |
-| Photos attendues | Le délai court : 48 heures après la pose, puis la fin de chaque semaine de 7 jours |
+| Photos attendues | Le délai court : 48 heures après la pose de cette face, puis la fin de chaque semaine de 7 jours |
 | Sans preuve | Le délai est passé et il manque au moins une photo |
 | Absente | Vous avez noté autre chose que votre affiche : votre constat l'emporte sur les photos |
 
@@ -90,12 +95,12 @@ PDF et Excel, sans aucune coordonnée GPS : le lieu est donné par son adresse.
 
 - **Référentiel commun** : les panneaux livrés par les régies, aujourd'hui 138 panneaux et 164 faces de Vista Outdoor. BLACK BARIL les complète.
 - **Ce qui reste chez vous** : panneaux repérés, constats, orientations notées, prix, campagnes, photos et factures. Aucune autre enseigne ne les voit, et BLACK BARIL non plus.
-- **Le trajet du conducteur** : calculé sur les grandes routes d'OpenStreetMap, sens uniques compris.
+- **Le trajet du conducteur** : calculé sur les routes d'OpenStreetMap, des autoroutes aux rues moyennes (« tertiaires »), avec les bretelles et les sens uniques. Plus aucune distance à vol d'oiseau dans ce module, sauf pour reconnaître un détour.
 - **Passages par jour** : déclarés par la régie, pas mesurés. Ceux d'un même axe ne s'additionnent pas.
 
 ## Limites connues
 
-- Seules les autoroutes et les routes nationales, principales et secondaires sont connues. Les bretelles d'échangeur manquent : près d'une autoroute, une distance peut être trop longue. Un demi-tour plus court peut exister, une interdiction de tourner peut manquer : confirmez sur place.
+- Les rues de quartier ne sont pas connues : une distance peut être trop longue quand le vrai chemin passe par elles. Un panneau ou une station loin de toute route connue n'a pas de trajet. Un demi-tour plus court peut exister, une interdiction de tourner peut manquer : confirmez sur place.
 - Aucune des 164 faces livrées n'a encore d'orientation : elles restent « à confirmer » tant que personne ne l'a relevée.
 - Les prix sont hors taxes. Ils comprennent toujours la pose et l'impression : saisissez-les ainsi.
 - Une date ou un lieu écrits dans une photo peuvent être modifiés par quelqu'un qui le veut : la photo aide à contrôler, une visite sur place reste la preuve la plus sûre.

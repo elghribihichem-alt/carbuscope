@@ -16,8 +16,8 @@ type Ligne = EspaceRegie['faces'][number]
 function resteAFaire(f: Ligne, e: EspaceRegie) {
   if (!f.reponse) return 'Dites si elle est disponible'
   if (!f.reponse.disponible) return 'Déclarée indisponible'
-  const s = e.semaines.find(x => e.jour >= x.de && e.jour <= x.a)
-  if (!s) return e.debut && e.jour < e.debut ? `Pose le ${jourDe(e.debut)}` : e.debut ? 'Campagne terminée' : 'Date de pose à fixer par l’enseigne'
+  const s = f.semaines.find(x => e.jour >= x.de && e.jour <= x.a), pose = f.semaines[0]?.de
+  if (!s) return pose && e.jour < pose ? `Pose le ${jourDe(pose)}` : e.debut ? 'Terminée' : 'Date de pose à fixer par l’enseigne'
   const faites = f.photos.filter(p => p.le >= s.de && p.le <= s.a && p.etat !== 'REFUSE'), manque = (Object.keys(GENRES) as Genre[]).filter(g => !faites.some(p => p.genre === g))
   return manque.length ? `${manque.length === 2 ? 'Deux photos' : `Une photo ${manque[0] === 'PRES' ? 'de près' : 'de loin'}`} avant le ${jourDe(s.limite >= e.jour ? s.limite : s.a)}` : 'Photos de la semaine envoyées'
 }
@@ -41,12 +41,12 @@ export function RegieApp() {
       <ul className="rg-liste">{e.faces.map(f => { const cle = `${f.panneauId}|${f.faceId}`, ici = ouverte === cle; return <li key={cle} data-ouverte={ici}>
         <button type="button" className="rg-ligne" aria-expanded={ici} onClick={() => { setOuverte(ici ? null : cle); setDit('') }}><ChevronRight aria-hidden /><span><strong>{f.code}</strong><small>{[f.adresse, f.format.replace(/ /g, '\u00a0')].filter(Boolean).join(', ')}</small></span><span className="rg-reste">{resteAFaire(f, e)}</span><b>{nombre(f.cout, 3)} DT</b></button>
         {ici && <div className="rg-detail">
-          <p className="rg-aide">{nombre(f.prix, 3)} DT les 7 jours, {e.semaines.length || 1} semaine{e.semaines.length > 1 ? 's' : ''}{f.remise > 0 && `, remise ${nombre(f.remise, 1)} %`}. Un prix à corriger se dit à l’enseigne : elle seule le modifie.</p>
+          <p className="rg-aide">{nombre(f.prix, 3)} DT les 7 jours, {f.nbSemaines} semaine{f.nbSemaines > 1 ? 's' : ''}{f.semaines.length > 0 && `, du ${jourDe(f.semaines[0].de)} au ${jourDe(f.semaines.at(-1)!.a)}`}{f.remise > 0 && `, remise ${nombre(f.remise, 1)} %`}. Un prix à corriger se dit à l’enseigne : elle seule le modifie.</p>
           <ReponseFace face={f} fait={fait} />
-          {e.debut && e.jour >= e.debut ? <section><h3>Photos</h3>
-            {e.semaines.filter(s => s.de <= e.jour).reverse().map(s => { const lot = f.photos.filter(p => p.le >= s.de && p.le <= s.a); return <div key={s.rang} className="rg-semaine"><h4>Semaine {s.rang + 1}<small>du {jourDe(s.de)} au {jourDe(s.a)}</small></h4>
+          {f.semaines.length > 0 && e.jour >= f.semaines[0].de ? <section><h3>Photos</h3>
+            {f.semaines.filter(s => s.de <= e.jour).reverse().map(s => { const lot = f.photos.filter(p => p.le >= s.de && p.le <= s.a); return <div key={s.rang} className="rg-semaine"><h4>Semaine {s.rang + 1}<small>du {jourDe(s.de)} au {jourDe(s.a)}</small></h4>
               {lot.length ? <ul className="rg-photos">{lot.map(p => <li key={p.id}><a href={`/api/regie/photos/${p.id}`} target="_blank" rel="noreferrer"><img src={`/api/regie/photos/${p.id}`} alt={`${GENRES[p.genre]}, ${jourDe(p.le)}`} loading="lazy" /></a><small>{p.genre === 'PRES' ? 'De près' : 'De loin'}, {jourDe(p.le)}</small><Etat etat={p.etat} motif={p.motif} />{p.etat === 'RECU' && <button type="button" className="rg-lien" onClick={() => void reprendre(p.id)}>Retirer</button>}</li>)}</ul> : <p className="rg-aide">Aucune photo.</p>}</div> })}
-            <AjoutPhoto face={f} debut={e.debut} fin={e.fin! < e.jour ? e.fin! : e.jour} fait={fait} />
+            <AjoutPhoto face={f} debut={f.semaines[0].de} fin={f.semaines.at(-1)!.a < e.jour ? f.semaines.at(-1)!.a : e.jour} fait={fait} />
           </section> : <p className="rg-aide">Les photos s’envoient à partir du jour de la pose.</p>}
         </div>}
       </li> })}</ul></section>

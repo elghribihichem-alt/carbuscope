@@ -58,7 +58,7 @@ function Comparaison({ lignes }: { lignes: { c: Campagne; b: Bilan }[] }) {
   const argent = (b: Bilan, nom: string) => b.argent.find(p => p.nom === nom), part = (b: Bilan, nom: string) => { const p = argent(b, nom); return p ? <>{dt(p.cout)}<small>{pluriel(p.faces, 'face')}{b.total > 0 && `, ${nombre(p.cout * 100 / b.total)} % du total`}</small></> : '—' }
   const rangs: [string, (l: { c: Campagne; b: Bilan }) => React.ReactNode][] = [
     ['Total HT', l => <strong>{dt(l.b.total)}</strong>], ['Durée', l => `${pluriel(l.c.semaines, 'semaine')} de 7 jours`], ['Faces', l => l.c.faces.length],
-    ['Coût moyen par face, 7 jours', l => l.c.faces.length ? dt(Math.round(l.b.total / l.c.faces.length / l.c.semaines)) : '—'], ['Régies', l => l.b.regies.map(r => direRegie(r.nom)).join(', ') || '—'],
+    ['Coût moyen par face, 7 jours', l => l.b.moyenne === null ? '—' : dt(l.b.moyenne)], ['Régies', l => l.b.regies.map(r => direRegie(r.nom)).join(', ') || '—'],
     ...[...new Set(Object.values(AVIS).map(a => a.argent))].map((n): [string, (l: { c: Campagne; b: Bilan }) => React.ReactNode] => [n, l => part(l.b, n)]),
     ['Nos stations servies', l => l.b.stations.filter(s => !['À confirmer', 'Aucune de nos stations'].includes(s.nom)).map(s => s.nom).join(', ') || '—'],
   ]

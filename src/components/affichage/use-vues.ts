@@ -9,8 +9,9 @@ let chargement: Promise<Reseau> | null = null
 /** Le réseau routier : un seul téléchargement par visite, seulement quand un écran en a besoin. */
 const reseauRoutier = () => chargement ??= fetch('/donnees/reseau-conduite.json').then(r => r.ok ? r.json() : Promise.reject(new Error('Réseau routier indisponible.'))).then(ouvrirReseau).catch(e => { chargement = null; throw e })
 
+export type Lecture = { vues: Vue[]; /** Lit un panneau qui n'est pas encore dans le parc, comme une face proposée. */ lire: (p: Panneau) => Vue[]; routes: 'CHARGEMENT' | 'PRETES' | 'ABSENTES' }
 /** Chaque face avec ce que rencontre le conducteur qui la voit. */
-export function useVues(espace: EspaceAffichage): { vues: Vue[]; /** Lit un panneau qui n'est pas encore dans le parc, comme une face proposée. */ lire: (p: Panneau) => Vue[]; routes: 'CHARGEMENT' | 'PRETES' | 'ABSENTES' } {
+export function useVues(espace: EspaceAffichage): Lecture {
   const [reseau, setReseau] = useState<Reseau | null>(null), [absent, setAbsent] = useState(false)
   useEffect(() => { let vivant = true; reseauRoutier().then(r => { if (vivant) setReseau(r) }, () => { if (vivant) setAbsent(true) }); return () => { vivant = false } }, [])
   const lire = useMemo(() => { const r = reseau && { reseau, acces: accesStations(reseau, espace.stations) }; return (p: Panneau) => vuesDuPanneau(p, r) }, [reseau, espace.stations]), vues = useMemo(() => espace.panneaux.flatMap(lire), [espace.panneaux, lire])

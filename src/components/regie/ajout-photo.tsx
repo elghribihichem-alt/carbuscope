@@ -27,7 +27,7 @@ export function AjoutPhoto({ face, debut, fin, fait }: { face: EspaceRegie['face
     <input ref={choix} type="file" accept="image/*" hidden onChange={e => { void prendre(e.target.files?.[0]); e.target.value = '' }} />
     {!photo ? <button type="button" className="tx-btn tx-btn-principal rg-court" disabled={busy} onClick={() => choix.current?.click()}><Camera aria-hidden />{busy ? 'Lecture…' : 'Choisir une photo'}</button> : <div className="rg-prete"><img src={photo.apercu} alt="Photo choisie" /><div>
       {photo.le ? <p>Prise le <strong>{jourDe(photo.le)}</strong>, d’après la photo.</p> : <label>Cette photo ne dit pas sa date. Prise le<input className="tx-champ" type="date" min={debut} max={fin} value={le} onChange={e => setLe(e.target.value)} /></label>}
-      {hors && <p className="tx-erreur">Cette date est en dehors de la campagne.</p>}
+      {hors && <p className="tx-erreur">Cette date est en dehors des semaines louées.</p>}
       <button type="button" className="tx-btn tx-btn-principal" disabled={busy || !le || !!hors} onClick={() => void envoyer()}>{busy ? 'Envoi…' : 'Envoyer cette photo'}</button><button type="button" className="tx-btn tx-btn-discret" disabled={busy} onClick={vider}>En choisir une autre</button></div></div>}
     {erreur && <p className="tx-erreur" role="alert">{erreur}</p>}
   </div>

@@ -6,7 +6,7 @@
  */
 import { z } from 'zod'
 import { faceSchema, panneauSchema, texte, type Constat, type Panneau } from './affichage'
-import { coutFace, finDe, remiseDe, type Campagne } from './campagnes'
+import { coutFace, periodeDe, remiseDe, type Campagne, type FaceRetenue } from './campagnes'
 
 export const GENRES = { PRES: 'De près, pour lire l’affiche', LOIN: 'De loin, pour reconnaître le lieu' } as const
 export type Genre = keyof typeof GENRES
@@ -36,6 +36,9 @@ const plus = (iso: string, jours: number) => { const d = new Date(`${iso}T12:00:
 export type Semaine = { rang: number; de: string; a: string; /** Dernier jour pour recevoir les photos. */ limite: string }
 export const semainesDe = (debut: string | null, n: number): Semaine[] => debut ? Array.from({ length: n }, (_, rang) => { const de = plus(debut, rang * 7), a = plus(de, 6); return { rang, de, a, limite: rang ? a : plus(de, 2) } }) : []
 
+/** Les semaines louées d'une face ; sa première preuve est attendue 48 heures après SA pose. */
+export const semainesDeFace = (c: Pick<Campagne, 'debut' | 'semaines'>, f: Pick<FaceRetenue, 'de' | 'a'>): Semaine[] => { const { de, a } = periodeDe(c, f); return semainesDe(c.debut, c.semaines).filter(s => s.rang >= de && s.rang <= a).map(s => ({ ...s, limite: s.rang === de ? plus(s.de, 2) : s.a })) }
+
 export const ETATS = {
   PROUVEE: 'Prouvée', VUE: 'Vue sur place', RECUE: 'À contrôler', ATTENDUE: 'Photos attendues', EN_RETARD: 'Sans preuve', ABSENTE: 'Absente', A_VENIR: 'À venir',
 } as const
@@ -58,11 +61,11 @@ const millime = (n: number) => Math.round(n * 1000) / 1000
 export type SuiviFace = { panneauId: string; faceId: string; code: string; regie: string; cout: number; semaines: { semaine: Semaine; etat: EtatSemaine; photos: Photo[] }[]; reponse: DepotReponse | null }
 /** Chaque face semaine par semaine, et les dinars de chaque régie : commandés, prouvés, sans preuve, facturés. */
 export function suivre(c: Pick<Campagne, 'debut' | 'semaines' | 'faces' | 'remises' | 'factures'>, depots: Depot[], constatsDe: (panneauId: string, faceId: string) => Pick<Constat, 'vu' | 'le'>[], marque: string | null, jour: string) {
-  const semaines = semainesDe(c.debut, c.semaines), comptes = new Map<string, Compte>()
+  const comptes = new Map<string, Compte>()
   const compte = (regie: string) => { let x = comptes.get(regie); if (!x) comptes.set(regie, x = { ...VIDE }); return x }
   const faces = c.faces.map((f): SuiviFace => {
     const meme = (d: { panneauId: string; faceId: string }) => d.panneauId === f.panneauId && d.faceId === f.faceId, photos = depots.filter((d): d is Photo => d.type === 'PHOTO' && meme(d)), constats = constatsDe(f.panneauId, f.faceId)
-    const cout = coutFace(f.prix, c.semaines, remiseDe(c.remises, f.regie)), x = compte(f.regie); x.commande += cout
+    const semaines = semainesDeFace(c, f), cout = coutFace(f.prix, periodeDe(c, f).n, remiseDe(c.remises, f.regie)), x = compte(f.regie); x.commande += cout
     const lignes = semaines.map(semaine => ({ semaine, etat: etatSemaine(semaine, photos, constats, marque, jour), photos: photos.filter(p => couvre(semaine, p.le)) }))
     if (lignes.length) for (const l of lignes) x[POSTE[l.etat]] += cout / lignes.length; else x.aVenir += cout
     return { ...f, cout, semaines: lignes, reponse: depots.filter((d): d is DepotReponse => d.type === 'REPONSE' && meme(d.donnees)).sort((a, b) => b.creeLe.localeCompare(a.creeLe))[0] ?? null }
@@ -70,11 +73,9 @@ export function suivre(c: Pick<Campagne, 'debut' | 'semaines' | 'faces' | 'remis
   for (const f of c.factures) compte(f.regie).facture += f.montant
   const total = { ...VIDE }
   for (const x of comptes.values()) { for (const k of ['commande', 'prouve', 'aControler', 'sansPreuve', 'aVenir', 'facture'] as const) { x[k] = millime(x[k]); total[k] = millime(total[k] + x[k]) } x.ecart = Math.max(0, millime(x.facture - x.prouve)); total.ecart = millime(total.ecart + x.ecart) }
-  return { semaines, faces, regies: [...comptes].map(([regie, x]) => ({ regie, ...x })), total }
+  return { faces, regies: [...comptes].map(([regie, x]) => ({ regie, ...x })), total }
 }
 export type Suivi = ReturnType<typeof suivre>
-/** La date d'une photo doit tomber dans la campagne, et pas dans le futur. */
-export const dateDansCampagne = (c: Pick<Campagne, 'debut' | 'semaines'>, le: string, jour: string) => !!c.debut && le >= c.debut && le <= finDe(c.debut, c.semaines)! && le <= jour
 
 /** La face proposée, lue comme un panneau de l'enseigne : l'avis se calcule avant de répondre, et la régie ne le voit pas. */
 export const panneauPropose = ({ id, regie, donnees: d }: DepotProposition): Panneau => ({ id, code: 'Proposée', version: 0, origine: 'PRIVE', regie, repere: d.repere, point: d.point, gouvernorat: '', delegation: '', constats: [], versionConstats: 0,
@@ -82,6 +83,6 @@ export const panneauPropose = ({ id, regie, donnees: d }: DepotProposition): Pan
 export type AccesRegie = { id: string; regie: string; creeLe: string; connectee: boolean; code: { valeur: string; expireLe: string } | null }
 export type EspaceSuivi = { acces: AccesRegie[]; depots: Depot[]; jour: string }
 /** Ce que voit une régie, et rien d'autre : ses faces, ses prix, ses dépôts. Jamais d'avis, de budget, de constat, de station ni d'autre régie. */
-export type EspaceRegie = { enseigne: string; campagne: string; regie: string; debut: string | null; fin: string | null; semaines: Semaine[]; jour: string
-  faces: { panneauId: string; faceId: string; code: string; panneau: string; adresse: string; format: string; prix: number; remise: number; cout: number; reponse: (Reponse & { le: string }) | null; photos: Pick<Photo, 'id' | 'genre' | 'le' | 'etat' | 'motif'>[] }[]
+export type EspaceRegie = { enseigne: string; campagne: string; regie: string; debut: string | null; fin: string | null; jour: string
+  faces: { panneauId: string; faceId: string; code: string; panneau: string; adresse: string; format: string; prix: number; remise: number; cout: number; nbSemaines: number; semaines: Semaine[]; reponse: (Reponse & { le: string }) | null; photos: Pick<Photo, 'id' | 'genre' | 'le' | 'etat' | 'motif'>[] }[]
   propositions: { id: string; repere: string; prix: number; etat: Etat; motif: string; le: string }[] }

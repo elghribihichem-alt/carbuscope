@@ -10,9 +10,9 @@ import { envoyer } from '@/components/mouvements/envoyer'
 import { brandLogoSource } from '@/components/shell/brand-logo'
 import page from '@/components/shell/carte-fiche.module.css'
 import { Button } from '@/components/ui/button'
-import { ECLAIRAGES, ORIENTATIONS, type EspaceAffichage } from '@/lib/affichage'
+import { aujourdhui, ECLAIRAGES, ORIENTATIONS, type EspaceAffichage } from '@/lib/affichage'
 import { classeurCampagne, classeurRegie, dt, pdfCampagne, pdfRegie, type NomLieu } from '@/lib/affichage-exports'
-import { AVIS, bilan, campagneSchema, cleFace, comparerRegies, direRegie, direSens, direTaille, enFace, finDe, prixDe, remiseDe, type Campagne, type Grille, type SaisieCampagne, type Vue } from '@/lib/campagnes'
+import { AVIS, bilan, campagneSchema, cleFace, comparerRegies, direRegie, direSens, direTaille, enFace, finDe, prixDe, remiseDe, semaineDEntree, type Campagne, type FaceRetenue, type Grille, type SaisieCampagne, type Vue } from '@/lib/campagnes'
 import { casseNomStation } from '@/lib/libelles-station'
 import { nombre, type StationCarte } from '@/lib/stations-carte'
 import { BASEMAPS, type BasemapId } from '@/lib/map-basemaps'
@@ -38,7 +38,7 @@ export function Simulateur({ campagne, espace, vues, grille, nom, auteur, noter,
     // Orientation inconnue : on montre d'abord le sens probable, sinon celui qui mène au plus près de chez nous, sans dire que c'est le bon.
     sens = vue ? vue.sens[rang ?? -1] ?? vue.probable ?? [...vue.sens].sort((x, y) => (x.notre?.km ?? 99) - (y.notre?.km ?? 99))[0] ?? null : null
   const voir = (v: string) => { setChoisie(v); setRang(null) }, voirEnHaut = (v: Vue) => { voir(v.cle); haut.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }
-  const basculer = (v: Vue) => mettre({ faces: retenues.has(v.cle) ? c.faces.filter(f => cleFace(f) !== v.cle) : [...c.faces, enFace(v, prixDe(grille, v.regie, v.format) ?? 0)], ...(!retenues.has(v.cle) && !c.remises.some(r => r.regie === v.regie) && remiseDe(grille.remises, v.regie) ? { remises: [...c.remises, { regie: v.regie, pct: remiseDe(grille.remises, v.regie) }] } : {}) })
+  const basculer = (v: Vue) => mettre({ faces: retenues.has(v.cle) ? c.faces.filter(f => cleFace(f) !== v.cle) : [...c.faces, enFace(v, prixDe(grille, v.regie, v.format) ?? 0, campagne.faces.length ? semaineDEntree(c, aujourdhui()) : 0)], ...(!retenues.has(v.cle) && !c.remises.some(r => r.regie === v.regie) && remiseDe(grille.remises, v.regie) ? { remises: [...c.remises, { regie: v.regie, pct: remiseDe(grille.remises, v.regie) }] } : {}) })
   const vuesRetenues = b.lignes.flatMap(l => l.vue ?? []), perdues = b.lignes.filter(l => !l.vue)
   const rencontrees = useMemo(() => { const m = new Map<string, StationCarte>(); for (const a of sens ? [...sens.avant, ...(sens.notre ? [sens.notre] : [])] : []) m.set(a.station.id, a.station); return [...m.values()] }, [sens])
   const surCarte = useMemo(() => ({ retenus: new Set(c.faces.map(f => f.panneauId)), trajets: sens ? [{ points: sens.trace, sur: Boolean(vue?.face.orientation) }] : [], rencontrees }), [c.faces, vue, sens, rencontrees])
@@ -76,7 +76,7 @@ export function Simulateur({ campagne, espace, vues, grille, nom, auteur, noter,
           <div className={styles.moitie}>
             <VueConducteur vue={vue} sens={sens} message={c.message} enseigne={espace.enseigne} marque={espace.marque} onMessage={message => mettre({ message })} />
             <section className={styles.bloc} aria-label="Carte des faces"><div className={styles.tete}><h2>Où se trouvent les faces</h2><select style={{ width: 'auto' }} aria-label="Fond de carte" value={fond} onChange={e => setFond(e.target.value as BasemapId)}>{Object.entries(BASEMAPS).map(([k, x]) => <option key={k} value={k}>{x.label}</option>)}</select></div>
-              <div className={styles.carte}><PanneauxMap fond={fond} panneaux={espace.panneaux} stations={espace.stations} ouvert={vue.panneau.id} cible cadrage={0} brouillon={null} placement={false} campagne={surCarte} onPlacer={() => {}} onPanneau={id => { const sur = vues.filter(v => v.panneau.id === id), i = sur.findIndex(v => v.cle === vue.cle); if (sur.length) voir(sur[(i + 1) % sur.length].cle) }} /></div>
+              <div className={styles.carte}><PanneauxMap fond={fond} panneaux={espace.panneaux} stations={espace.stations} ouvert={vue.panneau.id} cible cadrage={0} brouillon={null} placement={false} trajet={surCarte} onPlacer={() => {}} onPanneau={id => { const sur = vues.filter(v => v.panneau.id === id), i = sur.findIndex(v => v.cle === vue.cle); if (sur.length) voir(sur[(i + 1) % sur.length].cle) }} /></div>
               <small className={page.aide}>Panneau plein : dans la campagne. Trait rouge : la route du conducteur{vue.face.orientation ? '' : ', en pointillé tant que l’orientation n’est pas connue'}. Recliquez un panneau pour voir son autre face.</small></section>
           </div>
           <Parcours vue={vue} sens={sens} retenues={vuesRetenues} onFace={voir} />
@@ -122,6 +122,12 @@ function Faces({ c, b, vues, grille, nom, retenues, choisie, modifier, mettre, b
       <label>Qui mènent à<select value={station} onChange={e => setStation(e.target.value)}><option value="">Toutes nos stations</option>{nosStations.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></label>
       <label>Recherche<input type="search" value={recherche} placeholder="Code, adresse" onChange={e => setRecherche(e.target.value)} /></label></div>}
     <TableFaces key={String(toutes)} lignes={toutes ? liste.map(vue => ({ vue, prix: prixDe(grille, vue.regie, vue.format), cout: null })) : retenuesLues} nom={nom} retenues={retenues} choisie={choisie} voir={voir} noter={noter} basculer={modifier ? basculer : undefined} vide={toutes ? 'Aucune face dans cette sélection.' : 'La campagne n’a pas encore de face.'}
-      saisirPrix={!toutes && modifier ? (v, prix) => <input className={styles.prix} type="number" min={0} step={10} aria-label={`Prix de ${v.face.code} pour 7 jours`} value={prix ?? ''} onChange={e => { const n = Number(e.target.value); if (Number.isFinite(n) && n >= 0) mettre({ faces: c.faces.map(f => cleFace(f) === v.cle ? { ...f, prix: n } : f) }) }} /> : undefined} />
+      saisirPrix={!toutes && modifier ? (v, prix) => <><input className={styles.prix} type="number" min={0} step={10} aria-label={`Prix de ${v.face.code} pour 7 jours`} value={prix ?? ''} onChange={e => { const n = Number(e.target.value); if (Number.isFinite(n) && n >= 0) mettre({ faces: c.faces.map(f => cleFace(f) === v.cle ? { ...f, prix: n } : f) }) }} />{c.semaines > 1 && <Periode face={c.faces.find(f => cleFace(f) === v.cle)!} semaines={c.semaines} code={v.face.code} changer={x => mettre({ faces: c.faces.map(f => cleFace(f) === v.cle ? { ...f, ...x } : f) })} />}</> : undefined} />
   </section>
+}
+
+/** Les semaines louées d'une face : elle peut entrer ou sortir en cours de campagne, et ne se paie que pour elles. */
+function Periode({ face: f, semaines, code, changer }: { face: FaceRetenue; semaines: number; code: string; changer: (x: Pick<FaceRetenue, 'de' | 'a'>) => void }) {
+  const fin = Math.min(f.a ?? semaines - 1, semaines - 1), rangs = Array.from({ length: semaines }, (_, i) => i)
+  return <span className={styles.periode}>Sem.<select aria-label={`Première semaine de ${code}`} value={Math.min(f.de, semaines - 1)} onChange={e => { const de = Number(e.target.value); changer({ de, a: f.a !== null && f.a < de ? de : f.a }) }}>{rangs.map(i => <option key={i} value={i}>{i + 1}</option>)}</select>à<select aria-label={`Dernière semaine de ${code}`} value={Math.max(fin, f.de)} onChange={e => { const a = Number(e.target.value); changer({ de: f.de, a: a === semaines - 1 ? null : a }) }}>{rangs.filter(i => i >= f.de).map(i => <option key={i} value={i}>{i + 1}</option>)}</select></span>
 }

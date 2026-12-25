@@ -36,18 +36,19 @@ export function AffichageModule() {
     <ModuleTabs value={onglet} onChange={id => setNav('media', id)} items={ONGLETS} label="Affichage urbain"><div className="pt-4">
       {erreur ? <p role="alert" className={styles.erreur}>{erreur} <Button variant="outline" size="sm" onClick={() => { setErreur(''); charger().catch(e => setErreur(e.message)) }}>Réessayer</Button></p>
         : !donnees ? <p role="status" className={styles.vide}>Chargement…</p>
-          : onglet === 'parc' ? <Panneaux espace={donnees.espace} socle={false} recharger={() => charger()} /> : <Routes {...donnees} onglet={onglet} recharger={() => charger()} />}
+          : <Contenu {...donnees} onglet={onglet} recharger={() => charger()} />}
     </div></ModuleTabs>
   </div>
 }
 
-/** Campagnes et prix : les deux lisent le trajet du conducteur, donc le réseau routier. */
-function Routes({ espace, campagnes, onglet, recharger }: Donnees & { onglet: string; recharger: () => Promise<void> }) {
-  const { vues, lire, routes } = useVues(espace), { nom } = useLieux(), auteur = useAppStore(s => s.session?.name) ?? 'Utilisateur', dire = (c: string) => nom(c) || c
+/** Les trois onglets lisent le trajet du conducteur, calculé une seule fois. Le parc s'affiche sans l'attendre. */
+function Contenu({ espace, campagnes, onglet, recharger }: Donnees & { onglet: string; recharger: () => Promise<void> }) {
+  const lecture = useVues(espace), { vues, lire, routes } = lecture, { nom } = useLieux(), auteur = useAppStore(s => s.session?.name) ?? 'Utilisateur', dire = (c: string) => nom(c) || c
   const noter: NoterOrientation = async (v, orientation) => {
     try { await envoyer('/api/affichage/panneaux', 'PATCH', { action: 'ORIENTATION', id: v.panneau.id, version: v.panneau.origine === 'PRIVE' ? v.panneau.version : v.panneau.versionConstats, faceId: v.face.id, orientation }); await recharger(); toast.success(orientation ? `Orientation de ${v.face.code} notée.` : `Orientation de ${v.face.code} effacée.`) }
     catch (e) { toast.error(e instanceof Error ? e.message : 'Enregistrement indisponible.') }
   }
+  if (onglet === 'parc') return <Panneaux espace={espace} socle={false} lecture={lecture} noter={espace.droits.modifier ? noter : undefined} recharger={recharger} />
   if (routes === 'CHARGEMENT') return <p role="status" className={styles.vide}>Lecture du réseau routier…</p>
   return <>
     {routes === 'ABSENTES' && <p role="alert" className={styles.erreur}>Le réseau routier n’a pas pu être chargé : aucun trajet ne peut être calculé. Rechargez la page.</p>}

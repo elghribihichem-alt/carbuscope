@@ -7,7 +7,7 @@
 import { z } from 'zod'
 import { formatDe, texte, type Face, type Panneau } from './affichage'
 import { factureSchema } from './factures'
-import { lireFace, sensProbable, type Acces, type Reseau, type Sens } from './conduite'
+import { lireFace, sensProbable, type Acces, type Arrivee, type Reseau, type Sens } from './conduite'
 import { casseNomStation } from './libelles-station'
 import { distance, type StationCarte } from './stations-carte'
 
@@ -18,7 +18,9 @@ export const campagneSchema = z.object({
   nom: texte(80, 3, 'Donnez un nom à la campagne (3 caractères au moins).'), message: texte(60),
   debut: z.iso.date('Date de début invalide.').nullable(), semaines: z.number('Indiquez une durée.').int('La durée se compte en semaines entières.').min(1, 'Une semaine au moins.').max(52, '52 semaines au plus.'),
   budget: montant.nullable(), remises,
-  faces: z.array(z.object({ panneauId: z.string().min(1).max(80), faceId: z.string().min(1).max(80), code: z.string().max(80), regie: z.string().max(80), prix: montant }).strict()).max(300, '300 faces au plus.').refine(l => new Set(l.map(cleFace)).size === l.length, 'Une face est déjà dans la campagne.'),
+  faces: z.array(z.object({ panneauId: z.string().min(1).max(80), faceId: z.string().min(1).max(80), code: z.string().max(80), regie: z.string().max(80), prix: montant,
+    /** Première et dernière semaine louées, comptées depuis 0. `a` vide : jusqu'à la fin. Une face peut entrer ou sortir en cours de campagne. */
+    de: z.number().int().min(0).max(51).default(0), a: z.number().int().min(0).max(51).nullable().default(null) }).strict().refine(f => f.a === null || f.a >= f.de, 'La dernière semaine d’une face vient avant la première.')).max(300, '300 faces au plus.').refine(l => new Set(l.map(cleFace)).size === l.length, 'Une face est déjà dans la campagne.'),
   factures: z.array(factureSchema).max(100).default([]),
 }).strict()
 export type SaisieCampagne = z.infer<typeof campagneSchema>
@@ -41,6 +43,11 @@ export const prixDe = (g: SaisieGrille, regie: string, format: string) => g.lign
 export const remiseDe = (r: SaisieCampagne['remises'], regie: string) => r.find(x => x.regie === regie)?.pct ?? 0
 const millime = (n: number) => Math.round(n * 1000) / 1000
 export const coutFace = (prix: number, semaines: number, pct: number) => millime(prix * semaines * (1 - pct / 100))
+/** Les semaines vraiment louées pour une face : elles seules se paient et se prouvent. */
+export function periodeDe(c: Pick<SaisieCampagne, 'semaines'>, f: Pick<FaceRetenue, 'de' | 'a'>) { const a = Math.min(f.a ?? c.semaines - 1, c.semaines - 1); return { de: f.de, a, n: Math.max(0, a - f.de + 1) } }
+export const direPeriode = ({ de, a, n }: ReturnType<typeof periodeDe>) => !n ? 'aucune' : n === 1 ? `${de + 1}` : `${de + 1} à ${a + 1}`
+/** Une face ajoutée quand la campagne a commencé compte à partir de la prochaine semaine entière. */
+export const semaineDEntree = (c: Pick<SaisieCampagne, 'debut' | 'semaines'>, jour: string) => !c.debut || jour <= c.debut ? 0 : Math.min(c.semaines - 1, Math.ceil((Date.parse(jour) - Date.parse(c.debut)) / 604_800_000))
 export function finDe(debut: string | null, semaines: number) {
   if (!debut) return null
   const d = new Date(`${debut}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + semaines * 7 - 1)
@@ -67,13 +74,27 @@ export function vuesDuPanneau(p: Panneau, r: { reseau: Reseau; acces: Acces } | 
   const lues = p.faces.map(f => { const sens = r ? lireFace(r.reseau, r.acces, p.point, f.orientation) : []; return { f, sens, probable: r && !f.orientation ? sensProbable(r.reseau, p.point, sens, f.direction, p.gouvernorat) : null } })
   return lues.map(({ f, sens, probable }, i) => {
     const dos = lues.length === 2 ? lues[1 - i] : null, vers = dos && (dos.f.orientation ? dos.sens[0] : dos.probable)?.vers
-    return vueDe(p, f, sens, probable ?? (vers ? sens.find(s => s.vers !== vers) ?? null : null))
+    // Les deux faces dites vers le même côté : la régie se contredit, on ne déduit rien.
+    const contredit = dos && !f.orientation && !dos.f.orientation && probable && dos.probable?.vers === probable.vers
+    return vueDe(p, f, sens, contredit ? null : probable ?? (vers ? sens.find(s => s.vers !== vers) ?? null : null))
   })
 }
 /** Les sens à étudier : le bon, sinon le probable, sinon les deux. */
 export const sensUtiles = (v: Vue) => v.probable ? [v.probable] : v.sens
 /** Ce que l'on sait du sens : 0 relevé, 1 déduit de la régie, 2 rien. */
 export const doute = (v: Vue) => v.face.orientation ? 0 : v.probable ? 1 : 2
+/** Les stations autour d'une face, par la route. Sens inconnu : la plus courte des deux distances, à confirmer. */
+export type Autour = { route: boolean; stations: Arrivee[]; notre: Arrivee | null; concurrent: Arrivee | null }
+export function autourDe(v: Vue): Autour {
+  const parId = new Map<string, Arrivee>()
+  for (const s of sensUtiles(v)) for (const a of s.stations) if (a.km < (parId.get(a.station.id)?.km ?? Infinity)) parId.set(a.station.id, a)
+  const stations = [...parId.values()].sort((a, b) => a.km - b.km)
+  return { route: v.sens.length > 0, stations, notre: stations.find(a => a.station.own) ?? null, concurrent: stations.find(a => !a.station.own) ?? null }
+}
+export const RAYONS = [0.5, 1, 2, 3, 5] as const
+export const VOISINAGES = { NOTRE: 'Une de nos stations', CONCURRENT_SEUL: 'Seulement des concurrents', AUCUNE: 'Aucune station', HORS_ROUTE: 'Route non connue' } as const
+export type Voisinage = keyof typeof VOISINAGES
+export const voisinage = (a: Autour, rayon: number): Voisinage => !a.route ? 'HORS_ROUTE' : (a.notre?.km ?? Infinity) <= rayon ? 'NOTRE' : (a.concurrent?.km ?? Infinity) <= rayon ? 'CONCURRENT_SEUL' : 'AUCUNE'
 /** « OLA ENERGY Kairouan 1 » porte déjà son enseigne : elle n'est pas répétée. */
 export function direStation({ brandName, name }: Pick<StationCarte, 'brandName' | 'name'>) {
   const n = casseNomStation(name), [b, t] = [brandName, n].map(x => x.toLowerCase())
@@ -88,14 +109,14 @@ export function direSens(s: Sens) {
 }
 
 // ---- Où va l'argent ----
-export type Ligne = { retenue: FaceRetenue; vue: Vue | null; pct: number; cout: number }
+export type Ligne = { retenue: FaceRetenue; vue: Vue | null; pct: number; semaines: number; cout: number }
 export type Part = { nom: string; faces: number; cout: number }
 export function bilan(c: Pick<SaisieCampagne, 'faces' | 'semaines' | 'remises'>, vues: Map<string, Vue>) {
-  const lignes = c.faces.map((retenue): Ligne => { const pct = remiseDe(c.remises, retenue.regie); return { retenue, vue: vues.get(cleFace(retenue)) ?? null, pct, cout: coutFace(retenue.prix, c.semaines, pct) } })
+  const lignes = c.faces.map((retenue): Ligne => { const pct = remiseDe(c.remises, retenue.regie), semaines = periodeDe(c, retenue).n; return { retenue, vue: vues.get(cleFace(retenue)) ?? null, pct, semaines, cout: coutFace(retenue.prix, semaines, pct) } }), louees = lignes.reduce((n, l) => n + l.semaines, 0), total = millime(lignes.reduce((n, l) => n + l.cout, 0))
   const parts = (nom: (l: Ligne) => string) => { const m = new Map<string, Part>(); for (const l of lignes) { const n = nom(l), p = m.get(n) ?? { nom: n, faces: 0, cout: 0 }; m.set(n, { nom: n, faces: p.faces + 1, cout: millime(p.cout + l.cout) }) } return [...m.values()].sort((a, b) => b.cout - a.cout || b.faces - a.faces || a.nom.localeCompare(b.nom, 'fr')) }
   const argent = parts(l => l.vue ? AVIS[l.vue.avis].argent : 'À confirmer')
   return {
-    lignes, total: millime(lignes.reduce((n, l) => n + l.cout, 0)),
+    lignes, total, /** Par face et par semaine louée. */ moyenne: louees ? Math.round(total / louees) : null,
     argent: ARGENT.flatMap(nom => argent.find(p => p.nom === nom) ?? []),
     stations: parts(l => l.vue && l.vue.avis !== 'A_CONFIRMER' ? (n => n ? casseNomStation(n) : 'Aucune de nos stations')(l.vue.sens[0]?.notre?.station.name) : 'À confirmer'),
     regies: parts(l => l.retenue.regie), gouvernorats: parts(l => l.vue?.panneau.gouvernorat ?? ''),
@@ -152,4 +173,4 @@ export function proposer(vues: Vue[], d: Demande, grille: SaisieGrille) {
   }
   return { retenues, total, ecarts, examinees: demandees.length }
 }
-export const enFace = (v: Vue, prix: number): FaceRetenue => ({ panneauId: v.panneau.id, faceId: v.face.id, code: v.face.code, regie: v.regie, prix })
+export const enFace = (v: Vue, prix: number, de = 0): FaceRetenue => ({ panneauId: v.panneau.id, faceId: v.face.id, code: v.face.code, regie: v.regie, prix, de, a: null })

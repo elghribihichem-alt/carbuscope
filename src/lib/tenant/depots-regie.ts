@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { platformDb } from '@/lib/db'
 import { effacerPhoto } from '@/lib/stockage'
+import { aujourdhui } from '@/lib/affichage'
+import { semaineDEntree } from '@/lib/campagnes'
 import { empreinte, nouveauJeton } from '@/lib/terrain/session'
 import { propositionSchema, reponseSchema, type AccesRegie, type Depot, type EspaceSuivi, type Etat } from '@/lib/suivi-affichage'
 import type { SessionUser } from '@/lib/types'
@@ -11,7 +13,6 @@ import { CatalogConflictError } from './catalog'
 import { requireMatrix } from './matrix'
 
 /** Côté enseigne : inviter une régie, contrôler ce qu'elle dépose. Jamais lu par la console. */
-export const aujourdhui = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' })
 const photoLue = z.object({ genre: z.enum(['PRES', 'LOIN']), le: z.string(), dateLue: z.boolean(), metres: z.number().nullable() })
 type Ligne = { id: string; regie: string; type: string; panneauId: string | null; faceId: string | null; donnees: unknown; aPhoto: boolean; etat: string; motif: string; creeLe: Date; traitePar: string | null }
 export async function lireDepots(tenantId: string, campagneId: string, regie?: string): Promise<Depot[]> {
@@ -106,7 +107,7 @@ async function ajouterFaceProposee(actor: Acteur, campagneId: string, regie: str
   if ((await campagneDe(actor, campagneId)).faces.length >= 300) throw new AffichageError('La campagne compte déjà 300 faces.')
   const panneauId = await ajouterPanneau(actor, { point, repere, regie, largeurM, hauteurM, faces: [{ id: 'A', orientation, direction, eclairage, basM }] }, null, d.passages)
   const { id, version, auteur: _a, modifieeLe: _m, ...data } = await campagneDe(actor, campagneId)
-  try { await modifierCampagne(actor, id, version, { ...data, faces: [...data.faces, { panneauId, faceId: 'A', code: `PR-${panneauId.slice(0, 6).toUpperCase()}`, regie, prix: d.prix }] }) }
+  try { await modifierCampagne(actor, id, version, { ...data, faces: [...data.faces, { panneauId, faceId: 'A', code: `PR-${panneauId.slice(0, 6).toUpperCase()}`, regie, prix: d.prix, de: semaineDEntree(data, aujourdhui()), a: null }] }) }
   catch (e) { if (!(e instanceof CatalogConflictError)) throw e; throw new FaceDansLeParc() }
 }
 export async function photoVisible(actor: SessionUser | null, id: string): Promise<string | null> {

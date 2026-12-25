@@ -1,27 +1,28 @@
 'use client'
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { ChevronRight, Crosshair, FileText, Megaphone, Plus, Sheet } from 'lucide-react'
+import { Crosshair, FileText, Map as Carte, Megaphone, Plus, Sheet, Table2 } from 'lucide-react'
 import { toast } from 'sonner'
-import tables from '@/components/competition/competition.module.css'
-import { BrandLogo } from '@/components/shell/brand-logo'
 import styles from '@/components/shell/carte-fiche.module.css'
 import { ModuleHeader } from '@/components/shell/module-page'
 import { useLieux } from '@/components/territoire/lieux'
 import { Button } from '@/components/ui/button'
-import { affichesActuelles, direConstat, ECLAIRAGES, formatDe, manquesDe, ORIENTATIONS, RAYONS, stationsAutour, voisinage, VOISINAGES, vuCorrespond, type EspaceAffichage, type Panneau, type Voisinage, type VuFiltre } from '@/lib/affichage'
+import { afficheDe, formatDe, manquesDe, vuCorrespond, type EspaceAffichage, type Panneau, type VuFiltre } from '@/lib/affichage'
 import { feuillePanneaux, pdfPanneaux, telechargerClasseur } from '@/lib/affichage-exports'
-import { casseNomStation } from '@/lib/libelles-station'
+import { autourDe, RAYONS, sensUtiles, voisinage, VOISINAGES, type Voisinage } from '@/lib/campagnes'
 import { BASEMAPS, type BasemapId } from '@/lib/map-basemaps'
-import { distance, nombre, type Point } from '@/lib/stations-carte'
+import { distance, nombre, type Point, type StationCarte } from '@/lib/stations-carte'
 import { useAppStore } from '@/store/app-store'
+import propres from './affichage.module.css'
 import { FichePanneau } from './fiche-panneau'
 import { SaisiePanneau } from './saisie-panneau'
+import type { NoterOrientation } from './table-faces'
+import { TableauParc } from './tableau-parc'
+import { useVues, type Lecture } from './use-vues'
 
 const PanneauxMap = dynamic(() => import('./panneaux-map'), { ssr: false, loading: () => <p className={styles.vide}>Chargement de la carte…</p> })
 const cle = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-const jourDit = (iso: string) => iso.split('-').reverse().join('/')
 const Planche = ({ fond, pointille }: { fond: string; pointille?: boolean }) => <svg viewBox="0 0 20 14" width="18" height="13" aria-hidden><rect x="1" y="1" width="18" height="12" rx="1" fill={fond} stroke="#22303c" strokeWidth="2" strokeDasharray={pointille ? '3.5 2' : undefined} /></svg>
 const VUS: Record<Exclude<VuFiltre, ''>, string> = { NOUS: 'Notre enseigne', CONCURRENT: 'Un concurrent', JAMAIS: 'Rien de noté' }
 
@@ -38,76 +39,77 @@ export function PanneauxSocle() {
   return <div className="space-y-4">
     <ModuleHeader title="Affichage urbain" icon={Megaphone} description="Panneaux communs livrés par les régies : position, orientation, direction, éclairage et hauteur." />
     <div>{erreur ? <p role="alert" className={styles.erreur}>{erreur} <Button variant="outline" size="sm" onClick={() => { setErreur(''); lire().catch(e => setErreur(e.message)) }}>Réessayer</Button></p>
-      : espace ? <Panneaux espace={espace} socle recharger={() => lire()} /> : <p role="status" className={styles.vide}>Chargement…</p>}</div>
+      : espace ? <Socle espace={espace} recharger={() => lire()} /> : <p role="status" className={styles.vide}>Chargement…</p>}</div>
   </div>
 }
+const Socle = ({ espace, recharger }: { espace: EspaceAffichage; recharger: () => Promise<void> }) => <Panneaux espace={espace} socle lecture={useVues(espace)} recharger={recharger} />
 
-export function Panneaux({ espace, socle, recharger }: { espace: EspaceAffichage; socle: boolean; recharger: () => Promise<void> }) {
-  const { nom } = useLieux(), { droits } = espace, auteur = useAppStore(s => s.session?.name) ?? 'Utilisateur', [deplie, setDeplie] = useState<string | null>(null)
-  const [gouvernorat, setGouvernorat] = useState(''), [regie, setRegie] = useState(''), [format, setFormat] = useState(''), [autour, setAutour] = useState<Voisinage>(''), [rayon, setRayon] = useState<number>(1), [vu, setVu] = useState<VuFiltre>(''), [aCompleter, setACompleter] = useState(false), [recherche, setRecherche] = useState('')
+export function Panneaux({ espace, socle, lecture, noter, recharger }: { espace: EspaceAffichage; socle: boolean; lecture: Lecture; noter?: NoterOrientation; recharger: () => Promise<void> }) {
+  const { nom } = useLieux(), { droits } = espace, { vues, routes } = lecture, calcul = routes === 'CHARGEMENT', auteur = useAppStore(s => s.session?.name) ?? 'Utilisateur', dire = useCallback((c: string) => nom(c) || c, [nom])
+  const [affichage, setAffichage] = useState<'TABLEAU' | 'CARTE'>('TABLEAU'), [deplie, setDeplie] = useState<string | null>(null)
+  const [gouvernorat, setGouvernorat] = useState(''), [regie, setRegie] = useState(''), [format, setFormat] = useState(''), [autour, setAutour] = useState<Voisinage | ''>(''), [rayon, setRayon] = useState<number>(1), [vu, setVu] = useState<VuFiltre>(''), [aCompleter, setACompleter] = useState(false), [recherche, setRecherche] = useState('')
   const [fond, setFond] = useState<BasemapId>('blackbaril'), [voirStations, setVoirStations] = useState(true), [cadrage, setCadrage] = useState(0), [ouvert, setOuvert] = useState<string | null>(null), [message, setMessage] = useState('')
   const [saisie, setSaisie] = useState<Panneau | 'NOUVEAU' | null>(null), [point, setPoint] = useState<Point | null>(null)
-  const mesures = useMemo(() => new Map(espace.panneaux.map(p => [p.id, stationsAutour(p, espace.stations)])), [espace])
   const choix = (lire: (p: Panneau) => string) => [...new Set(espace.panneaux.map(lire))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }))
-  const base = useMemo(() => espace.panneaux.filter(p => (!gouvernorat || p.gouvernorat === gouvernorat) && (!regie || p.regie === regie) && (!format || formatDe(p) === format) && vuCorrespond(p, vu, espace.marque) && (!aCompleter || p.faces.some(f => manquesDe(f).length > 0))
-    && (!recherche.trim() || cle(`${p.code} ${p.repere} ${p.regie} ${nom(p.delegation)} ${p.faces.map(f => `${f.code} ${f.direction}`).join(' ')}`).includes(cle(recherche.trim())))), [espace, gouvernorat, regie, format, vu, aCompleter, recherche, nom])
-  const compte = (v: Exclude<Voisinage, ''>) => base.filter(p => voisinage(mesures.get(p.id)!, rayon) === v).length
-  const liste = useMemo(() => base.filter(p => !autour || voisinage(mesures.get(p.id)!, rayon) === autour), [base, autour, rayon, mesures]), choisi = espace.panneaux.find(p => p.id === ouvert)
+  // Tout se compte par face, dans le tableau comme sur la carte.
+  const lignes = useMemo(() => vues.map(vue => ({ vue, autour: autourDe(vue) })), [vues])
+  const base = useMemo(() => lignes.filter(({ vue: { panneau: p, face: f } }) => (!gouvernorat || p.gouvernorat === gouvernorat) && (!regie || p.regie === regie) && (!format || formatDe(p) === format) && vuCorrespond(afficheDe(p, f.id), vu, espace.marque) && (!aCompleter || manquesDe(f).length > 0)
+    && (!recherche.trim() || cle(`${p.code} ${p.repere} ${p.regie} ${nom(p.delegation)} ${nom(p.gouvernorat)} ${f.code} ${f.direction}`).includes(cle(recherche.trim())))), [lignes, espace.marque, gouvernorat, regie, format, vu, aCompleter, recherche, nom])
+  const compte = (v: Voisinage) => base.filter(l => voisinage(l.autour, rayon) === v).length
+  const liste = useMemo(() => base.filter(l => !autour || voisinage(l.autour, rayon) === autour), [base, autour, rayon]), panneaux = useMemo(() => [...new Set(liste.map(l => l.vue.panneau))], [liste])
+  const choisi = espace.panneaux.find(p => p.id === ouvert), siennes = useMemo(() => vues.filter(v => v.panneau.id === ouvert), [vues, ouvert])
+  const trajet = useMemo(() => { const m = new Map<string, StationCarte>(), sens = siennes.flatMap(v => sensUtiles(v).map(s => ({ v, s }))); for (const { s } of sens) for (const a of [...s.avant, ...(s.notre ? [s.notre] : [])]) m.set(a.station.id, a.station); return { trajets: sens.map(({ v, s }) => ({ points: s.trace, sur: Boolean(v.face.orientation) })), rencontrees: [...m.values()] } }, [siennes])
   const lieu = (p: Panneau) => [nom(p.delegation), nom(p.gouvernorat)].filter(Boolean).join(', '), filtrer = <T,>(f: (v: T) => void) => (v: T) => { f(v); setOuvert(null); setCadrage(c => c + 1) }
-  const exporter = (quoi: 'pdf' | 'excel') => { const dire = (c: string) => nom(c) || c; toast.promise(Promise.resolve(quoi === 'pdf' ? pdfPanneaux(liste, espace.stations, dire, espace.enseigne, auteur) : telechargerClasseur('black-baril-panneaux.xlsx', [feuillePanneaux(liste, espace.stations, dire)])), { loading: 'Préparation du fichier…', success: 'Fichier téléchargé.', error: 'Le fichier n’a pas pu être produit.' }) }
-  const saisir = (p: Panneau | 'NOUVEAU') => { setMessage(''); setPoint(p === 'NOUVEAU' ? null : p.point); if (p === 'NOUVEAU') setOuvert(null); setSaisie(p) }
+  const exporter = (quoi: 'pdf' | 'excel') => { const v = liste.map(l => l.vue); toast.promise(Promise.resolve(quoi === 'pdf' ? pdfPanneaux(v, dire, espace.enseigne, auteur) : telechargerClasseur('black-baril-panneaux.xlsx', [feuillePanneaux(v, dire)])), { loading: 'Préparation du fichier…', success: 'Fichier téléchargé.', error: 'Le fichier n’a pas pu être produit.' }) }
+  const saisir = (p: Panneau | 'NOUVEAU') => { setMessage(''); setPoint(p === 'NOUVEAU' ? null : p.point); if (p === 'NOUVEAU') setOuvert(null); setSaisie(p); setAffichage('CARTE') }
   const fermer = () => { setSaisie(null); setPoint(null) }, ouvrir = (id: string) => { if (!saisie) { setMessage(''); setOuvert(id) } }
+  const compter = (n: number, mot: string, pluriel = 's') => `${nombre(n)} ${mot}${n > 1 ? pluriel : ''}`
 
   return <div className={styles.page}>
     {message && <p role="status" className={styles.message}>{message}</p>}
     {socle && !droits.modifier && <p className={styles.message}>Consultation seule : activez la double authentification (2FA) de votre compte pour corriger un panneau.</p>}
-    <div className={styles.filtres} style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
+    <div className={propres.tete}>
+      <span className={propres.groupe} role="group" aria-label="Affichage"><Button size="sm" variant="outline" aria-pressed={affichage === 'TABLEAU'} disabled={!!saisie} onClick={() => setAffichage('TABLEAU')}><Table2 aria-hidden />Tableau</Button><Button size="sm" variant="outline" aria-pressed={affichage === 'CARTE'} onClick={() => setAffichage('CARTE')}><Carte aria-hidden />Carte</Button>
+        <strong style={{ marginLeft: 8 }}>{compter(liste.length, 'face')} sur {compter(panneaux.length, 'panneau', 'x')}</strong></span>
+      <span className={propres.groupe}>{droits.creer && <Button size="sm" disabled={!!saisie} onClick={() => saisir('NOUVEAU')}><Plus aria-hidden />Ajouter un panneau repéré</Button>}
+        {droits.exporter && <><Button size="sm" variant="outline" disabled={!liste.length || calcul} onClick={() => exporter('pdf')}><FileText aria-hidden />PDF</Button><Button size="sm" variant="outline" disabled={!liste.length || calcul} onClick={() => exporter('excel')}><Sheet aria-hidden />Excel</Button></>}</span>
+    </div>
+    <div className={styles.filtres} style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
       <label>Gouvernorat<select value={gouvernorat} onChange={e => filtrer(setGouvernorat)(e.target.value)}><option value="">Tous les gouvernorats</option>{choix(p => p.gouvernorat).map(g => [g, nom(g)]).sort((a, b) => a[1].localeCompare(b[1], 'fr')).map(([g, n]) => <option key={g} value={g}>{n}</option>)}</select></label>
       <label>Régie<select value={regie} onChange={e => filtrer(setRegie)(e.target.value)}><option value="">Toutes les régies</option>{choix(p => p.regie).map(r => <option key={r}>{r}</option>)}</select></label>
       <label>Format<select value={format} onChange={e => filtrer(setFormat)(e.target.value)}><option value="">Tous les formats</option>{choix(formatDe).map(f => <option key={f}>{f}</option>)}</select></label>
-      {socle ? <label>Relevé<select value={aCompleter ? '1' : ''} onChange={e => filtrer(setACompleter)(e.target.value === '1')}><option value="">Tous les panneaux</option><option value="1">À compléter</option></select></label>
-        : <><label>Stations autour<select value={autour} onChange={e => filtrer(setAutour)(e.target.value as Voisinage)}><option value="">Toutes les situations</option>{Object.entries(VOISINAGES).map(([k, v]) => <option key={k} value={k}>{v} ({compte(k as keyof typeof VOISINAGES)})</option>)}</select></label>
-          <label>À moins de<select value={rayon} onChange={e => filtrer(setRayon)(Number(e.target.value))}>{RAYONS.map(r => <option key={r} value={r}>{distance(r)}</option>)}</select></label>
+      {socle ? <label>Relevé<select value={aCompleter ? '1' : ''} onChange={e => filtrer(setACompleter)(e.target.value === '1')}><option value="">Toutes les faces</option><option value="1">À compléter</option></select></label>
+        : <><label>Première station<select value={autour} disabled={calcul} onChange={e => filtrer(setAutour)(e.target.value as Voisinage | '')}><option value="">Toutes les situations</option>{(Object.keys(VOISINAGES) as Voisinage[]).map(k => <option key={k} value={k}>{VOISINAGES[k]} ({compte(k)})</option>)}</select></label>
+          <label>Par la route, à moins de<select value={rayon} disabled={calcul} onChange={e => filtrer(setRayon)(Number(e.target.value))}>{RAYONS.map(r => <option key={r} value={r}>{distance(r)}</option>)}</select></label>
           <label>Vu affiché<select value={vu} onChange={e => filtrer(setVu)(e.target.value as VuFiltre)}><option value="">Tous</option>{Object.entries(VUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label></>}
       <label>Recherche<input type="search" value={recherche} placeholder="Code, adresse, direction" onChange={e => setRecherche(e.target.value)} /></label>
     </div>
-    <section className={styles.zone} aria-label="Carte des panneaux">
+    {routes === 'ABSENTES' && <p role="alert" className={styles.erreur}>Le réseau routier n’a pas pu être chargé : aucune distance par la route. Rechargez la page.</p>}
+    {!socle && !espace.stationsDisponibles && <p className={styles.alerte}>Sans le droit de consulter Mes stations, aucune station n’est montrée.</p>}
+    {affichage === 'TABLEAU' ? <TableauParc lignes={liste} nom={dire} socle={socle} calcul={calcul} deplie={deplie} deplier={setDeplie} noter={noter} voir={id => { ouvrir(id); setAffichage('CARTE') }} />
+      : <section className={`${styles.zone} ${propres.grandeCarte}`} aria-label="Carte des panneaux">
       <div className={styles.barre}>
-        <div className={styles.couches}>{droits.creer && <Button size="sm" disabled={!!saisie} onClick={() => saisir('NOUVEAU')}><Plus aria-hidden />Ajouter un panneau repéré</Button>}
-          <label><input type="checkbox" checked={voirStations} onChange={e => setVoirStations(e.target.checked)} />Stations</label></div>
+        <div className={styles.couches}><label><input type="checkbox" checked={voirStations} onChange={e => setVoirStations(e.target.checked)} />Stations</label><span className={styles.aide}>{choisi ? 'Le trait suit la route du conducteur ; en pointillé, le sens est à confirmer.' : 'Choisissez un panneau pour voir la route du conducteur.'}</span></div>
         <div className={styles.couches}><label>Fond de carte<select value={fond} onChange={e => setFond(e.target.value as BasemapId)}>{Object.entries(BASEMAPS).map(([id, b]) => <option key={id} value={id}>{b.label}</option>)}</select></label>
-          {droits.exporter && <><Button size="sm" variant="outline" disabled={!liste.length} onClick={() => exporter('pdf')}><FileText aria-hidden />PDF</Button><Button size="sm" variant="outline" disabled={!liste.length} onClick={() => exporter('excel')}><Sheet aria-hidden />Excel</Button></>}
           <Button size="sm" variant="outline" onClick={() => { setOuvert(null); setCadrage(c => c + 1) }}><Crosshair aria-hidden />Cadrer</Button></div>
       </div>
       <div className={styles.grille}>
         <div className={styles.carte} data-placement={saisie ? true : undefined}>
-          <PanneauxMap fond={fond} panneaux={liste} stations={voirStations ? espace.stations : []} ouvert={ouvert} cible={liste.length > 0} cadrage={cadrage} brouillon={point} placement={!!saisie} onPanneau={ouvrir} onPlacer={setPoint} />
+          <PanneauxMap fond={fond} panneaux={panneaux} stations={voirStations ? espace.stations : []} ouvert={ouvert} cible={panneaux.length > 0} cadrage={cadrage} brouillon={point} placement={!!saisie} trajet={choisi && !saisie ? trajet : undefined} onPanneau={ouvrir} onPlacer={setPoint} />
           {saisie && !point && <p className={styles.consigne}>Cliquez à l’endroit exact.</p>}
           <div className={styles.legende} aria-label="Légende"><strong>Panneaux</strong>{!socle && <><span><Planche fond="#8a9ab5" />Couleur : l’enseigne vue dessus</span><span><Planche fond="#aab3bb" />Autre annonceur, vide ou retiré</span></>}<span><Planche fond="#fff" />{socle ? 'Panneau commun' : 'Rien de noté'}</span>{!socle && <span><Planche fond="#fff" pointille />Repéré par vous</span>}</div>
         </div>
         <aside className={styles.cote} aria-label={saisie ? 'Saisie' : 'Fiche'}>
           {saisie ? <SaisiePanneau key={saisie === 'NOUVEAU' ? 'nouveau' : saisie.id} panneau={saisie === 'NOUVEAU' ? null : saisie} panneaux={espace.panneaux} socle={socle} enseigne={espace.enseigne} marque={espace.marque} point={point} onPoint={setPoint} onFermer={fermer} onFait={async (dit, id) => { await recharger(); fermer(); setOuvert(id); setMessage(dit) }} />
-            : choisi ? <FichePanneau key={`${choisi.id}:${choisi.version}:${choisi.versionConstats}`} panneau={choisi} espace={espace} socle={socle} lieu={lieu(choisi)} modifier={() => saisir(choisi)} fermer={() => setOuvert(null)} fait={async (dit, garder) => { await recharger(); if (!garder) setOuvert(null); setMessage(dit) }} />
-              : <><header className={styles.fiche}><div><p>{nombre(liste.length)} panneau{liste.length > 1 ? 'x' : ''}, {nombre(liste.reduce((n, p) => n + p.faces.length, 0))} faces</p><h2>{gouvernorat ? nom(gouvernorat) : 'Vue d’ensemble'}</h2></div></header>
-                {socle ? <dl className={styles.chiffres}>{(['orientation', 'direction', 'éclairage', 'hauteur'] as const).map(m => <div key={m}><dt>Faces sans {m}</dt><dd>{liste.flatMap(p => p.faces).filter(f => manquesDe(f).includes(m)).length}</dd></div>)}</dl>
-                  : <dl className={styles.chiffres}>{(Object.keys(VOISINAGES) as (keyof typeof VOISINAGES)[]).map(k => <div key={k}><dt>{VOISINAGES[k]} à {distance(rayon)}</dt><dd>{compte(k)}</dd></div>)}<div><dt>Notre affiche vue</dt><dd>{base.filter(p => vuCorrespond(p, 'NOUS', espace.marque)).length}</dd></div></dl>}
-                <div className={styles.corps}><p>{liste.length ? 'Choisissez un panneau sur la carte ou dans la liste.' : 'Aucun panneau dans cette sélection.'}</p>
-                  {!socle && <p className={styles.aide}>Vous voyez votre affiche, ou celle d’un concurrent, sur un panneau qui n’est pas ici ? Ajoutez-le : il reste chez vous.</p>}</div></>}
+            : choisi ? <FichePanneau key={`${choisi.id}:${choisi.version}:${choisi.versionConstats}`} panneau={choisi} vues={siennes} calcul={calcul} espace={espace} socle={socle} lieu={lieu(choisi)} modifier={() => saisir(choisi)} fermer={() => setOuvert(null)} dansTableau={liste.some(l => l.vue.panneau === choisi) ? () => { setDeplie(siennes[0]?.cle ?? null); setAffichage('TABLEAU') } : undefined} fait={async (dit, garder) => { await recharger(); if (!garder) setOuvert(null); setMessage(dit) }} />
+              : <><header className={styles.fiche}><div><p>{compter(panneaux.length, 'panneau', 'x')}, {compter(liste.length, 'face')}</p><h2>{gouvernorat ? nom(gouvernorat) : 'Vue d’ensemble'}</h2></div></header>
+                {socle ? <dl className={styles.chiffres}>{(['orientation', 'direction', 'éclairage', 'hauteur'] as const).map(m => <div key={m}><dt>Faces sans {m}</dt><dd>{liste.filter(l => manquesDe(l.vue.face).includes(m)).length}</dd></div>)}</dl>
+                  : <dl className={styles.chiffres}>{(Object.keys(VOISINAGES) as Voisinage[]).map(k => <div key={k}><dt>{VOISINAGES[k]}{k === 'HORS_ROUTE' ? '' : ` à ${distance(rayon)} par la route`}</dt><dd>{calcul ? '…' : compte(k)}</dd></div>)}<div><dt>Notre affiche vue</dt><dd>{base.filter(l => vuCorrespond(afficheDe(l.vue.panneau, l.vue.face.id), 'NOUS', espace.marque)).length}</dd></div></dl>}
+                <div className={styles.corps}><p>{liste.length ? 'Choisissez un panneau sur la carte.' : 'Aucune face dans cette sélection.'}</p>
+                  {!socle && <p className={styles.aide}>Nombres de faces. Vous voyez votre affiche, ou celle d’un concurrent, sur un panneau qui n’est pas ici ? Ajoutez-le : il reste chez vous.</p>}</div></>}
         </aside>
       </div>
-    </section>
-    <section aria-labelledby="panneaux-liste"><h2 id="panneaux-liste" className={styles.titre}>Liste des panneaux</h2>
-      {liste.length ? <div className={tables.scroll} style={{ maxHeight: 620, overflowY: 'auto' }}><table className={tables.table}><thead style={{ position: 'sticky', top: 0, zIndex: 1 }}><tr><th aria-label="Développer" />{['Panneau', 'Régie et format', 'Lieu', 'Passages déclarés par jour', ...(socle ? ['À relever'] : ['Notre station', 'Concurrent le plus proche', 'Vu affiché'])].map(t => <th key={t} scope="col">{t}</th>)}</tr></thead>
-        <tbody>{liste.map(p => { const m = mesures.get(p.id)!, vus = affichesActuelles(p), ici = deplie === p.id; return <Fragment key={p.id}><tr data-expanded={ici || ouvert === p.id}>
-          <td><button type="button" className={tables.chevron} aria-label={`${ici ? 'Replier' : 'Développer'} ${p.code}`} aria-expanded={ici} onClick={() => setDeplie(ici ? null : p.id)}><ChevronRight className={ici ? tables.rotated : ''} aria-hidden /></button></td>
-          <td><button type="button" className={styles.lien} onClick={() => ouvrir(p.id)}>{p.code}</button><small>{p.faces.length > 1 ? `Faces ${p.faces.map(f => f.code).join(', ')}` : p.faces[0].code !== p.code ? `Face ${p.faces[0].code}` : 'Une face'}</small></td><td>{p.regie || '—'}<small>{formatDe(p)}</small></td><td>{lieu(p)}<small>{p.repere}</small></td>
-          <td className={tables.nombre}>{p.faces.map(f => f.passages === null ? '—' : nombre(f.passages)).join(' / ')}</td>
-          {socle ? <td>{[...new Set(p.faces.flatMap(manquesDe))].join(', ') || 'Complet'}</td> : <><td>{m.notre ? `${casseNomStation(m.notre.station.name)} · ${distance(m.notre.km)}` : '—'}</td><td>{m.concurrent ? `${m.concurrent.station.brandName} · ${distance(m.concurrent.km)}` : '—'}</td><td>{vus.length ? vus.map(c => <span key={c.id} className="block">{direConstat(c)}, le {jourDit(c.le)}</span>) : '—'}</td></>}</tr>{ici && <tr className={tables.nested}><td colSpan={socle ? 6 : 8}><div className={tables.trouDetail}>
-            <table className={tables.trouStations}><thead><tr>{['Face', 'Regarde vers', 'Conducteurs vers', 'Éclairage', 'Passages / jour', ...(socle ? [] : ['Vu affiché'])].map(t => <th key={t}>{t}</th>)}</tr></thead><tbody>{p.faces.map(f => { const c = vus.find(x => x.faceId === f.id); return <tr key={f.id}><td><strong>{f.code}</strong></td><td>{f.orientation ? ORIENTATIONS[f.orientation] : 'À relever'}{f.parNous && <small>noté par vous</small>}</td><td>{f.direction || 'À relever'}</td><td>{f.eclairage ? ECLAIRAGES[f.eclairage] : 'À relever'}</td><td className={tables.nombre}>{f.passages === null ? '—' : nombre(f.passages)}</td>{!socle && <td>{c ? <>{direConstat(c)}<small>le {jourDit(c.le)}</small></> : '—'}</td>}</tr> })}</tbody></table>
-            <table className={tables.trouStations}><thead><tr><th>Stations autour</th><th>À vol d’oiseau</th></tr></thead><tbody>{m.proches.slice(0, 5).map(x => <tr key={x.station.id} data-reference={x.station.own}><td><span className={tables.trouNom}><BrandLogo slug={x.station.brandSlug} name={x.station.brandName} decorative /><span>{casseNomStation(x.station.name)}<small>{x.station.brandName}</small></span></span></td><td className={tables.nombre}>{distance(x.km)}</td></tr>)}</tbody></table>
-          </div></td></tr>}</Fragment> })}</tbody></table></div>
-        : <p className={styles.vide}>Aucun panneau dans cette sélection.</p>}
-      <p className={styles.aide}>Les passages sont ceux que la régie déclare : ils ne sont pas mesurés, et ceux d’un même axe ne s’additionnent pas.</p>
-    </section>
+    </section>}
+    <p className={styles.aide}>Distances par la route, sens uniques compris, sur 8 km au plus. Les petites rues de quartier ne sont pas dans le fichier routier : une distance peut être un peu trop longue. Les passages sont déclarés par la régie, pas mesurés ; ceux d’un même axe ne s’additionnent pas.</p>
   </div>
 }

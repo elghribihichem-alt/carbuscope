@@ -8,13 +8,12 @@
 import { z } from 'zod'
 import { contientPersonnel } from './registre-terrain'
 import { NETWORK_BRANDS } from './station-statistics'
-import { distance, kmEntre, mesurables, type Point, type StationCarte } from './stations-carte'
+import { type Point, type StationCarte } from './stations-carte'
 
 export const ORIENTATIONS = { N: 'le nord', NE: 'le nord-est', E: 'l’est', SE: 'le sud-est', S: 'le sud', SO: 'le sud-ouest', O: 'l’ouest', NO: 'le nord-ouest' } as const
 export type Orientation = keyof typeof ORIENTATIONS
 export const ECLAIRAGES = { OUI: 'Éclairé', SOLAIRE: 'Éclairé, solaire', NON: 'Non éclairé' } as const
 export type Eclairage = keyof typeof ECLAIRAGES
-export const RAYONS = [0.5, 1, 2, 3] as const
 
 export type Face = { id: string; code: string; orientation: Orientation | null; /** L'enseigne a noté elle-même l'orientation d'un panneau commun. */ parNous: boolean; direction: string; eclairage: Eclairage | null; basM: number | null; largeurM: number | null; hauteurM: number | null; passages: number | null }
 /** Ce qui est vu : une enseigne du référentiel, un autre annonceur, rien, ou plus de panneau. */
@@ -27,7 +26,7 @@ export type Panneau = {
 }
 export type EspaceAffichage = { enseigne: string; marque: string | null; panneaux: Panneau[]; stations: StationCarte[]; stationsDisponibles: boolean; droits: { creer: boolean; modifier: boolean; supprimer: boolean; exporter: boolean } }
 
-const aujourdhui = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' })
+export const aujourdhui = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' })
 export const texte = (max: number, min = 0, dire = '') => z.string().trim().min(min, dire).max(max, `${max} caractères au plus.`).refine(t => !contientPersonnel(t), 'Pas de numéro de téléphone ni de plaque : on note un lieu, jamais une personne.')
 const metres = (max: number) => z.number().positive('Indiquez une mesure en mètres.').max(max, `${max} m au plus.`).nullable()
 const point = z.tuple([z.number().min(7).max(12.5), z.number().min(30).max(38)], 'Placez le panneau sur la carte ou collez sa position.')
@@ -60,27 +59,12 @@ export const direVu = (vu: string) => Object.hasOwn(HORS_ENSEIGNE, vu) ? HORS_EN
 export const direConstat = (c: Constat) => [direVu(c.vu), c.sujet].filter(Boolean).join(' · ')
 export const direFormat = (f: Pick<Face, 'largeurM' | 'hauteurM'>) => f.largeurM && f.hauteurM ? `${String(f.largeurM).replace('.', ',')} × ${String(f.hauteurM).replace('.', ',')} m` : ''
 export const formatDe = (p: Panneau) => direFormat(p.faces[0])
-/** Le dernier constat de chaque face ; ce qui a été vu avant n'est plus affiché. */
-export const affichesActuelles = (p: Panneau) => p.faces.flatMap(f => p.constats.find(c => c.faceId === f.id) ?? [])
+/** Le dernier constat d'une face ; ce qui a été vu avant n'est plus affiché. */
+export const afficheDe = (p: Panneau, faceId: string) => p.constats.find(c => c.faceId === faceId) ?? null
+export const affichesActuelles = (p: Panneau) => p.faces.flatMap(f => afficheDe(p, f.id) ?? [])
 /** Ce qui manque à une face avant tout avis sur son utilité. */
 export const manquesDe = (f: Face) => [!f.orientation && 'orientation', !f.direction && 'direction', f.eclairage === null && 'éclairage', f.basM === null && 'hauteur'].filter((x): x is string => Boolean(x))
 
-export type Proche = { station: StationCarte; km: number }
-/** Stations ouvertes, à position sûre, autour d'un panneau : à vol d'oiseau, sans tenir compte du sens de la route. */
-export function stationsAutour(p: Pick<Panneau, 'point'>, stations: StationCarte[]) {
-  const proches = mesurables(stations).map((station): Proche => ({ station, km: kmEntre(p.point, station.point!) })).sort((a, b) => a.km - b.km)
-  const notre = proches.find(x => x.station.own) ?? null, concurrent = proches.find(x => !x.station.own) ?? null
-  return { proches, notre, concurrent }
-}
-export type Voisinage = '' | 'NOTRE' | 'CONCURRENT_SEUL' | 'AUCUNE'
-export const VOISINAGES: Record<Exclude<Voisinage, ''>, string> = { NOTRE: 'Une de nos stations', CONCURRENT_SEUL: 'Seulement des concurrents', AUCUNE: 'Aucune station' }
-export function voisinage({ proches }: ReturnType<typeof stationsAutour>, rayon: number): Exclude<Voisinage, ''> {
-  const dedans = proches.filter(x => x.km <= rayon)
-  return dedans.some(x => x.station.own) ? 'NOTRE' : dedans.length ? 'CONCURRENT_SEUL' : 'AUCUNE'
-}
 export type VuFiltre = '' | 'NOUS' | 'CONCURRENT' | 'JAMAIS'
-export const vuCorrespond = (p: Panneau, f: VuFiltre, marque: string | null) => {
-  const vus = affichesActuelles(p).map(c => c.vu)
-  return !f || (f === 'JAMAIS' ? !vus.length : f === 'NOUS' ? marque !== null && vus.includes(marque) : vus.some(v => v !== marque && Object.hasOwn(NETWORK_BRANDS, v)))
-}
+export const vuCorrespond = (c: Constat | null, f: VuFiltre, marque: string | null) => !f || (f === 'JAMAIS' ? !c : f === 'NOUS' ? c !== null && c.vu === marque : c !== null && c.vu !== marque && Object.hasOwn(NETWORK_BRANDS, c.vu))
 

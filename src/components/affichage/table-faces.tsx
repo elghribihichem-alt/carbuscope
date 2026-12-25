@@ -30,7 +30,7 @@ const PAGE = 15
 export function SensDeLaFace({ vue, noter }: { vue: Vue; noter?: NoterOrientation }) {
   const { face, sens } = vue
   return <>
-    {!sens.length && <p>{face.orientation ? 'Aucune grande route que cette face regarde à moins de 70 m.' : 'Ce panneau n’est pas au bord d’une grande route connue.'} Le trajet du conducteur ne peut pas être calculé.</p>}
+    {!sens.length && <p>{face.orientation ? 'Aucune route connue que cette face regarde à moins de 70 m.' : 'Ce panneau n’est pas au bord d’une route connue.'} Le trajet du conducteur ne peut pas être calculé.</p>}
     {sens.map(s => <p key={s.vers}><strong>Vers {ORIENTATIONS[s.vers]}{face.orientation ? '' : s === vue.probable ? `, sens probable${face.direction ? ` : la régie écrit « ${face.direction} »` : ', déduit de l’autre face'}` : ', si la face est vue dans ce sens'}.</strong> {direSens(s)}{!face.orientation && noter && <><br /><Button size="sm" variant="outline" onClick={() => noter(vue, opposee(s.vers))}>La face est vue dans ce sens</Button></>}</p>)}
     {face.orientation && <p>La face regarde vers {ORIENTATIONS[face.orientation]}{face.parNous && <>, noté par votre enseigne{noter && <> · <button type="button" className="underline" onClick={() => noter(vue, null)}>Effacer</button></>}</>}.</p>}
   </>

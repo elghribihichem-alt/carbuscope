@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto'
-import { formatDe, type Panneau } from '@/lib/affichage'
-import { coutFace, finDe, remiseDe, type Campagne } from '@/lib/campagnes'
+import { aujourdhui, formatDe, type Panneau } from '@/lib/affichage'
+import { coutFace, finDe, periodeDe, remiseDe, type Campagne } from '@/lib/campagnes'
 import { platformDb } from '@/lib/db'
 import { kmEntre } from '@/lib/stations-carte'
 import { effacerPhoto, garderPhoto } from '@/lib/stockage'
-import { dateDansCampagne, semainesDe, type EspaceRegie, type Photo, type Proposition, type Reponse, type SaisiePhoto } from '@/lib/suivi-affichage'
+import { semainesDeFace, type EspaceRegie, type Photo, type Proposition, type Reponse, type SaisiePhoto } from '@/lib/suivi-affichage'
 import { AffichageError, panneauxPourRegie } from '@/lib/tenant/affichage'
 import { lireCampagne } from '@/lib/tenant/campagnes'
-import { aujourdhui, lireDepots } from '@/lib/tenant/depots-regie'
+import { lireDepots } from '@/lib/tenant/depots-regie'
 import { nomsEnseigne } from '@/lib/territoire/referentiel'
 import { TerrainError } from '@/lib/terrain/session'
 import { lieuParPosition } from '@/lib/territoire/rattacher'
@@ -32,10 +32,10 @@ export async function espaceRegie(ctx: RegieCtx): Promise<EspaceRegie> {
   const c = await campagneDe(ctx), [enseigne, panneaux, depots, { noms }] = await Promise.all([platformDb.brand.findUnique({ where: { id: ctx.tenantId }, select: { name: true } }), panneauxPourRegie(ctx.tenantId), lireDepots(ctx.tenantId, ctx.campagneId, ctx.regie), nomsEnseigne(ctx.tenantId)])
   const parId = new Map(panneaux.map(p => [p.id, p])), nom = (code: string) => noms.get(code) ?? '', adresse = (p: Panneau) => [p.repere, nom(p.delegation), nom(p.gouvernorat)].filter(Boolean).join(', ')
   return {
-    enseigne: enseigne?.name ?? '', campagne: c.nom, regie: ctx.regie, debut: c.debut, fin: finDe(c.debut, c.semaines), semaines: semainesDe(c.debut, c.semaines), jour: aujourdhui(),
+    enseigne: enseigne?.name ?? '', campagne: c.nom, regie: ctx.regie, debut: c.debut, fin: finDe(c.debut, c.semaines), jour: aujourdhui(),
     faces: siennes(c, ctx).map(f => {
       const p = parId.get(f.panneauId), meme = (d: { panneauId: string; faceId: string }) => d.panneauId === f.panneauId && d.faceId === f.faceId, remise = remiseDe(c.remises, f.regie), r = depots.filter(d => d.type === 'REPONSE' && meme(d.donnees)).sort((a, b) => b.creeLe.localeCompare(a.creeLe))[0]
-      return { panneauId: f.panneauId, faceId: f.faceId, code: f.code, panneau: p?.code ?? '', adresse: p ? adresse(p) : '', format: p ? formatDe(p) : '', prix: f.prix, remise, cout: coutFace(f.prix, c.semaines, remise),
+      return { panneauId: f.panneauId, faceId: f.faceId, code: f.code, panneau: p?.code ?? '', adresse: p ? adresse(p) : '', format: p ? formatDe(p) : '', prix: f.prix, remise, cout: coutFace(f.prix, periodeDe(c, f).n, remise), nbSemaines: periodeDe(c, f).n, semaines: semainesDeFace(c, f),
         reponse: r?.type === 'REPONSE' ? { ...r.donnees, le: r.creeLe } : null, photos: depots.filter((d): d is Photo => d.type === 'PHOTO' && meme(d)).map(({ id, genre, le, etat, motif }) => ({ id, genre, le, etat, motif })) }
     }),
     propositions: depots.flatMap(d => d.type === 'PROPOSITION' ? [{ id: d.id, repere: d.donnees.repere, prix: d.donnees.prix, etat: d.etat, motif: d.motif, le: d.creeLe }] : []),
@@ -60,11 +60,10 @@ export async function repondreFace(ctx: RegieCtx, d: Reponse) {
   return deposer(ctx, { type: 'REPONSE', panneauId: d.panneauId, faceId: d.faceId, donnees: d }, null)
 }
 export async function deposerPhoto(ctx: RegieCtx, d: SaisiePhoto, photo: Uint8Array) {
-  const c = await campagneDe(ctx), jour = aujourdhui()
-  saFace(c, ctx, d)
+  const c = await campagneDe(ctx), face = saFace(c, ctx, d), semaine = semainesDeFace(c, face).find(s => d.le >= s.de && d.le <= s.a)
   if (!c.debut) throw new AffichageError('L’enseigne n’a pas encore fixé la date de début.')
-  if (!dateDansCampagne(c, d.le, jour)) throw new AffichageError('La date de la photo est en dehors de la campagne.')
-  const semaine = semainesDe(c.debut, c.semaines).find(s => d.le >= s.de && d.le <= s.a)!, faites = (await lireDepots(ctx.tenantId, ctx.campagneId, ctx.regie)).filter(x => x.type === 'PHOTO' && x.panneauId === d.panneauId && x.faceId === d.faceId && x.le >= semaine.de && x.le <= semaine.a)
+  if (!semaine || d.le > aujourdhui()) throw new AffichageError('La date de la photo est en dehors des semaines louées pour cette face.')
+  const faites = (await lireDepots(ctx.tenantId, ctx.campagneId, ctx.regie)).filter(x => x.type === 'PHOTO' && x.panneauId === d.panneauId && x.faceId === d.faceId && x.le >= semaine.de && x.le <= semaine.a)
   if (faites.length >= PHOTOS_PAR_SEMAINE) throw new AffichageError(`${PHOTOS_PAR_SEMAINE} photos au plus par face et par semaine.`)
   const panneau = d.position && (await panneauxPourRegie(ctx.tenantId)).find(p => p.id === d.panneauId)
   // On garde la distance au panneau, pas l'endroit où se trouvait le photographe.
