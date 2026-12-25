@@ -65,6 +65,6 @@ export function DashboardTab(){
    {signals}
   </div>
   <div className="bd-notice"><Info className="h-4 w-4 shrink-0"/><span>Photographie du référentiel accessible : des nombres de stations, jamais des parts de vente.</span></div>
-  <p className="bd-snapshot-footer"><ShieldCheck className="mr-1 inline h-3 w-3"/>Actualisé le {stamp(current.generatedAt)} · données et personnalisations de votre enseigne · respect du périmètre Matrice. La période sélectionnée s’applique uniquement à la veille, les stations représentent l’état actuel.</p>
+  <p className="bd-snapshot-footer"><ShieldCheck className="mr-1 inline h-3 w-3"/>Actualisé le {stamp(current.generatedAt)} · données et personnalisations de votre enseigne · respect du périmètre Matrice. La période choisie ne concerne que les mouvements du marché ; les stations représentent l’état actuel.</p>
  </div>
 }

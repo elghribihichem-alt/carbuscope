@@ -71,7 +71,7 @@ function Mouvements({ espace, recharger }: { espace: EspaceMouvements; recharger
           <div className={styles.legende} aria-label="Légende"><strong>Mouvements</strong>{ORDRE.map(t => <span key={t}><Signe type={t} taille={14} />{TYPES[t].libelle}</span>)}</div>
         </div>
         <aside className={styles.cote} aria-label={saisie ? 'Saisie' : 'Fiche'}>
-          {saisie ? <NoterMouvement key={saisie.depart?.id ?? 'nouveau'} depart={saisie.depart} enseigne={espace.enseigne} stations={espace.stations} station={station} point={point} droits={droits} nom={nom} onType={mode => { setSaisie({ ...saisie, mode }); setStation(null); setPoint(null) }} onStation={setStation} onPoint={setPoint} onFermer={fermer}
+          {saisie ? <NoterMouvement key={saisie.depart?.id ?? 'nouveau'} depart={saisie.depart} enseigne={espace.enseigne} stations={espace.stations} station={station} point={point} droits={droits} nom={nom} onType={mode => { if (mode === saisie.mode) return; setSaisie({ ...saisie, mode }); setStation(null); setPoint(null) }} onStation={setStation} onPoint={setPoint} onFermer={fermer}
               onFait={async dit => { await recharger(); fermer(); setCadrage(c => c + 1); setMessage(dit) }} />
             : choisi ? <Fiche key={`${choisi.id}:${choisi.version}`} mouvement={choisi} lieu={lieu(choisi)} droits={droits} fermer={() => setOuvert(null)} modifier={() => noter({ id: choisi.id, version: choisi.version, type: choisi.type as Depart['type'], enseigne: choisi.enseigne as Depart['enseigne'], repere: choisi.nom, note: choisi.note, le: choisi.le, source: choisi.source, point: choisi.point as Depart['point'] })}
                 fait={async (dit, garder) => { await recharger(); if (!garder) setOuvert(null); setMessage(dit) }} />
@@ -101,9 +101,8 @@ function Fiche({ mouvement: m, lieu, droits, fermer, modifier, fait }: { mouveme
   }
   const proposer = () => agir({ titre: 'Proposer ce mouvement à BLACK BARIL ?', texte: `S’il est retenu, ${m.station ? 'l’état de la station change' : 'la station entre'} dans le référentiel commun, pour toutes les enseignes. Votre note et votre nom restent chez vous.`, action: 'Proposer' },
     () => envoyer('/api/mouvements', 'PATCH', { action: 'PROPOSER', id: m.id, version: m.version }), 'Mouvement proposé à BLACK BARIL.', true)
-  // Le journal ne s'efface pas : l'état d'avant, à la même date, annule l'erreur et la sort de la liste.
   const annuler = () => agir({ titre: `Annuler « ${TYPES[m.type].libelle} » ?`, texte: 'À utiliser pour une erreur de saisie. La station retrouve son état d’avant dans votre espace, et le mouvement sort de la liste. Le journal de la station garde la trace des deux.', action: 'Annuler ce mouvement', danger: true },
-    () => envoyer(`/api/stations/${encodeURIComponent(m.station!.id)}/evenements`, 'POST', { status: m.avant === 'CLOSED' || m.avant === 'RENOVATION' ? m.avant : 'ACTIVE', occurredOn: m.le, source: 'AUTRE', note: 'Erreur de saisie corrigée' }), 'Mouvement annulé.')
+    () => envoyer('/api/mouvements', 'PATCH', { action: 'ANNULER', id: m.id, version: m.version }), 'Mouvement annulé.')
   const supprimer = () => agir({ titre: `Supprimer « ${m.nom} » ?`, texte: 'La station notée est effacée de votre espace. L’historique garde la trace de la suppression.', action: 'Supprimer', danger: true },
     () => envoyer(`/api/mouvements?id=${encodeURIComponent(m.id)}&version=${m.version}`, 'DELETE'), 'Mouvement supprimé.')
   return <><header className={styles.fiche}><div><p className={styles.placer} style={{ gap: 6 }}><Signe type={m.type} />{TYPES[m.type].libelle}</p><h2>{m.nom}</h2></div><Button size="icon" variant="ghost" aria-label="Fermer la fiche" onClick={fermer}><X /></Button></header>
@@ -117,7 +116,7 @@ function Fiche({ mouvement: m, lieu, droits, fermer, modifier, fait }: { mouveme
       {erreur && <p role="alert" className={styles.erreur}>{erreur}</p>}
       {prive && <div className={styles.placer}>
         {droits.modifier && m.proposition !== 'PROPOSE' && m.proposition !== 'RETENU' && <Button size="sm" variant="outline" disabled={occupe} onClick={() => void proposer()}><Send aria-hidden />Proposer à BLACK BARIL</Button>}
-        {m.station ? droits.noterStation && <Button size="sm" variant="outline" disabled={occupe} onClick={() => void annuler()}><Undo2 aria-hidden />Annuler, c’est une erreur</Button>
+        {m.station ? droits.noterStation && droits.modifier && <Button size="sm" variant="outline" disabled={occupe} onClick={() => void annuler()}><Undo2 aria-hidden />Annuler, c’est une erreur</Button>
           : <>{droits.modifier && <Button size="sm" variant="outline" disabled={occupe} onClick={modifier}><Pencil aria-hidden />Modifier</Button>}{droits.supprimer && <Button size="sm" variant="outline" disabled={occupe} onClick={() => void supprimer()}><Trash2 aria-hidden />Supprimer</Button>}</>}
       </div>}
     </div>{fenetre}</>

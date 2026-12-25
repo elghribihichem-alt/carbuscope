@@ -18,7 +18,7 @@ Terrain › Mouvements du marché. Le tableau de bord en montre les cinq dernier
   - fermeture, travaux, réouverture ou changement d'enseigne : la station concernée, par son nom ou d'un clic sur la carte ;
   - nouvelle station ou station en construction : sa position, copiée ou placée sur la carte, et un repère.
 - **Proposer à BLACK BARIL** : le mouvement est examiné pour entrer dans le référentiel commun. Votre note et votre nom ne partent pas.
-- **Annuler, c'est une erreur** : la station retrouve son état d'avant et le mouvement sort de la liste.
+- **Annuler, c'est une erreur** : la station retrouve son état d'avant et le mouvement sort de la liste. S'il était proposé à BLACK BARIL, la proposition est retirée. Quand une station a plusieurs mouvements, on annule d'abord le plus récent.
 
 Une seule personne suffit pour noter un mouvement. L'historique garde qui l'a noté et quand.
 

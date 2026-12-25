@@ -24,8 +24,8 @@ export function NoterMouvement({ depart, enseigne, stations, station, point, dro
   const [type, setType] = useState<TypeMouvement>(depart?.type ?? permis[0]), [marque, setMarque] = useState<string>(depart?.enseigne ?? ''), [recherche, setRecherche] = useState(''), [position, setPosition] = useState('')
   const [repere, setRepere] = useState(depart?.repere ?? ''), [le, setLe] = useState(depart?.le ?? aujourdhui()), [source, setSource] = useState<Source>(depart?.source ?? 'TERRAIN'), [note, setNote] = useState(depart?.note ?? ''), [erreur, setErreur] = useState(''), [occupe, setOccupe] = useState(false)
   const existante = surStation(type)
-  const trouvees = useMemo(() => { const mots = cle(recherche).split(/\s+/).filter(Boolean); return mots.length ? stations.filter(s => { const t = cle(`${s.name} ${s.brandName} ${s.code} ${nom(s.delegation ?? '')} ${nom(s.gouvernorat)}`); return mots.every(m => t.includes(m)) }).slice(0, MAX) : [] }, [recherche, stations, nom])
-  function choisir(t: TypeMouvement) { setType(t); setErreur(''); setMarque(''); onType(surStation(t) ? 'STATION' : 'POINT') }
+  const trouvees = useMemo(() => { const mots = cle(recherche).split(/\s+/).filter(Boolean), nomme = (s: StationCarte) => mots.filter(m => cle(s.name).includes(m)).length; return mots.length ? stations.filter(s => { const t = cle(`${s.name} ${s.brandName} ${s.code} ${nom(s.delegation ?? '')} ${nom(s.gouvernorat)}`); return mots.every(m => t.includes(m)) }).sort((a, b) => nomme(b) - nomme(a) || a.name.localeCompare(b.name, 'fr')).slice(0, MAX) : [] }, [recherche, stations, nom])
+  function choisir(t: TypeMouvement) { setType(t); setErreur(''); if (surStation(t) || existante) setMarque(''); onType(surStation(t) ? 'STATION' : 'POINT') }
   function coller(t: string) { setPosition(t); const p = lirePosition(t); if (p) { onPoint(p); setErreur('') } else if (/goo\.gl/i.test(t)) setErreur('Ce lien court ne contient pas la position. Ouvrez-le, puis copiez les coordonnées.') }
   async function enregistrer(e: FormEvent) {
     e.preventDefault(); setErreur('')

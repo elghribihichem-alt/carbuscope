@@ -11,7 +11,7 @@ import { dansTerritoire, gouvernoratDeDelegation } from '@/lib/territoire/perime
 import { lieuParPosition } from '@/lib/territoire/rattacher'
 import { nomLieu } from '@/lib/territoire/referentiel'
 import type { SessionUser } from '@/lib/types'
-import { catalogValues, CatalogConflictError, objectValues, writeCatalogValues, type Values } from './catalog'
+import { catalogValues, CatalogConflictError, objectValues, resetCatalogValues, writeCatalogValues, type Values } from './catalog'
 import { requireMatrix } from './matrix'
 import { allows, territoirePerimetre } from './matrix-policy'
 import { TenantScopeError } from './prisma-scope'
@@ -119,6 +119,29 @@ export async function proposerMouvement(actor: SessionUser | null, id: string, v
   if (m.proposition === 'PROPOSE' || m.proposition === 'RETENU') throw new MouvementError('Ce mouvement est déjà proposé.')
   const copie = m.station ? { genre: 'STATION', type: m.type, stationId: m.station.id, enseigne: m.enseigne, le: m.le, source: m.source, gouvernorat: m.gouvernorat, delegation: m.delegation } : {}
   await writeCatalogValues(actor, MOUVEMENT, id, { ...copie, proposition: 'PROPOSE' } as Values, { proposition: m.proposition }, 'PRIVATE', version)
+}
+/**
+ * Erreur de saisie. Le journal ne s'efface pas : l'état d'avant, à la même date, sort le mouvement de la liste. Quand cet état est celui
+ * du référentiel, la station le suit de nouveau : sinon l'état propre à l'enseigne masquerait ce que BLACK BARIL établira plus tard.
+ */
+export async function annulerMouvement(actor: SessionUser | null, id: string, version: number): Promise<void> {
+  acteurEnseigne(actor)
+  await requireMatrix(actor, 'watch', 'update')
+  await requireMatrix(actor, 'stations', 'update')
+  const { mouvements } = await lireMouvements(actor), m = mouvements.find(x => x.id === id && x.origine === 'PRIVE'), station = m?.station
+  if (!m || !station) throw new TenantScopeError('Mouvement introuvable dans votre espace.')
+  if (m.version !== version) throw new CatalogConflictError()
+  if (mouvements.some(x => x.origine === 'PRIVE' && x.station?.id === station.id && x.le > m.le)) throw new MouvementError('Un mouvement plus récent existe pour cette station : annulez-le d’abord.')
+  // Une proposition encore sans réponse est retirée : BLACK BARIL ne doit pas retenir une erreur.
+  if (m.proposition === 'PROPOSE') {
+    const retiree = await platformDb.tenantCatalogValue.deleteMany({ where: { tenantId: actor.tenantId, entityType: MOUVEMENT, entityId: id, version } })
+    if (!retiree.count) throw new CatalogConflictError()
+  }
+  await enregistrerEvenement(actor, station.id, { status: m.avant === 'CLOSED' || m.avant === 'RENOVATION' ? m.avant : 'ACTIVE', occurredOn: m.le, source: 'AUTRE', note: 'Erreur de saisie corrigée' })
+  const [commun, propre] = await Promise.all([platformDb.station.findUnique({ where: { id: station.id }, select: { status: true } }), platformDb.tenantCatalogValue.findUnique({ where: { tenantId_entityType_entityId: { tenantId: actor.tenantId, entityType: 'STATION', entityId: station.id } } })])
+  if (commun?.status !== m.avant) return
+  const etat = ['status', 'lastVerified', 'verifiedBy'], autres = Object.keys(objectValues(propre?.values)).some(k => !etat.includes(k))
+  await resetCatalogValues(actor, 'STATION', station.id, autres ? ['status'] : etat)
 }
 
 // ---- Console : seulement ce qu'une enseigne propose elle-même. ----

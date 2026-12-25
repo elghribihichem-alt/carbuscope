@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { getSessionUser } from '@/lib/auth'
 import { modificationSchema, nouveauSchema } from '@/lib/mouvements'
 import { withMatrix } from '@/lib/tenant/matrix-route-guard'
-import { espaceMouvements, modifierNouvelle, noterNouvelle, proposerMouvement, supprimerNouvelle } from '@/lib/tenant/mouvements'
+import { annulerMouvement, espaceMouvements, modifierNouvelle, noterNouvelle, proposerMouvement, supprimerNouvelle } from '@/lib/tenant/mouvements'
 import { corps, invalide, repondre, sansCache } from '@/lib/tenant/reponses'
 import { withTenantErrors } from '@/lib/tenant/route-errors'
 
@@ -18,7 +18,10 @@ export const PATCH = withMatrix(withTenantErrors(async (request: Request) => {
   const lu = modificationSchema.safeParse(await corps(request))
   if (!lu.success) return invalide(lu.error)
   const d = lu.data
-  return repondre(async () => d.action === 'FICHE' ? modifierNouvelle(await getSessionUser(), d.id, d.version, d.data) : proposerMouvement(await getSessionUser(), d.id, d.version))
+  return repondre(async () => {
+    const actor = await getSessionUser()
+    return d.action === 'FICHE' ? modifierNouvelle(actor, d.id, d.version, d.data) : d.action === 'ANNULER' ? annulerMouvement(actor, d.id, d.version) : proposerMouvement(actor, d.id, d.version)
+  })
 }))
 export const DELETE = withMatrix(withTenantErrors(async (request: Request) => {
   const lu = z.object({ id: z.string().min(1).max(80), version: z.coerce.number().int().min(1) }).safeParse(Object.fromEntries(new URL(request.url).searchParams))

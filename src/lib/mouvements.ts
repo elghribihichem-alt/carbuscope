@@ -43,6 +43,7 @@ export const noteStationSchema = z.object({ le: jour, source: z.enum(Object.keys
 const cible = { id: z.string().min(1).max(80), version: z.number().int().min(0) }
 export const modificationSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('FICHE'), ...cible, data: nouveauSchema }).strict(), z.object({ action: z.literal('PROPOSER'), ...cible }).strict(),
+  z.object({ action: z.literal('ANNULER'), ...cible }).strict(),
 ])
 export const decisionSchema = z.object({ enseigneId: z.string().min(1).max(80), ...cible, accepter: z.boolean(), nom: texte(120).optional(), enseigne: z.enum(ENSEIGNES).optional() }).strict()
 
