@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import type { EspaceAffichage } from '@/lib/affichage'
-import { vueDe, type Vue } from '@/lib/campagnes'
-import { accesStations, lireFace, ouvrirReseau, type Reseau } from '@/lib/conduite'
+import { vuesDuPanneau, type Vue } from '@/lib/campagnes'
+import { accesStations, ouvrirReseau, type Reseau } from '@/lib/conduite'
 
 let chargement: Promise<Reseau> | null = null
 /** Le réseau routier : un seul téléchargement par visite, seulement quand un écran en a besoin. */
@@ -15,7 +15,7 @@ export function useVues(espace: EspaceAffichage): { vues: Vue[]; routes: 'CHARGE
   useEffect(() => { let vivant = true; reseauRoutier().then(r => { if (vivant) setReseau(r) }, () => { if (vivant) setAbsent(true) }); return () => { vivant = false } }, [])
   const vues = useMemo(() => {
     const acces = reseau && accesStations(reseau, espace.stations)
-    return espace.panneaux.flatMap(p => p.faces.map(f => vueDe(p, f, reseau && acces ? lireFace(reseau, acces, p.point, f.orientation) : [])))
+    return espace.panneaux.flatMap(p => vuesDuPanneau(p, reseau && acces ? { reseau, acces } : null))
   }, [reseau, espace])
   return { vues, routes: reseau ? 'PRETES' : absent ? 'ABSENTES' : 'CHARGEMENT' }
 }

@@ -4,7 +4,7 @@
  * La liste destinée à une régie ne contient que ses faces et ses prix : ni avis, ni budget, ni autre régie (même décision).
  */
 import { affichesActuelles, direConstat, direFormat, ECLAIRAGES, ORIENTATIONS, stationsAutour, type Panneau } from './affichage'
-import { AVIS, direRegie, direSens, direTaille, finDe, type Bilan, type Campagne, type Ligne, type LigneRegie, type SaisieCampagne } from './campagnes'
+import { AVIS, direRegie, direSens, direStation, direTaille, finDe, type Bilan, type Campagne, type Ligne, type LigneRegie, type SaisieCampagne } from './campagnes'
 import { casseNomStation } from './libelles-station'
 import { distance, nombre, type StationCarte } from './stations-carte'
 
@@ -20,12 +20,12 @@ export const feuillePanneaux = (panneaux: Panneau[], stations: StationCarte[], n
   nom: 'Panneaux', titres: ['Panneau', 'Face', 'Régie', 'Adresse', 'Format', 'Regarde vers', 'Direction du conducteur', 'Éclairage', 'Bas du panneau (m)', 'Passages par jour déclarés par la régie', 'Notre station la plus proche', 'Distance directe', 'Concurrent le plus proche', 'Distance du concurrent', 'Vu affiché', 'Vu le', 'Origine'],
   largeurs: [15, 12, 18, 58, 12, 14, 26, 16, 12, 16, 26, 11, 30, 11, 28, 11, 22],
   lignes: panneaux.flatMap(p => { const a = stationsAutour(p, stations), vus = affichesActuelles(p); return p.faces.map((f): Cellule[] => { const c = vus.find(x => x.faceId === f.id)
-    return [p.code, f.code, p.regie, adresseDe(p, nom), direFormat(f), f.orientation ? ORIENTATIONS[f.orientation] : null, f.direction, f.eclairage && ECLAIRAGES[f.eclairage], f.basM, f.passages, a.notre && casseNomStation(a.notre.station.name), a.notre && distance(a.notre.km), a.concurrent && `${a.concurrent.station.brandName} ${casseNomStation(a.concurrent.station.name)}`, a.concurrent && distance(a.concurrent.km), c ? direConstat(c) : null, c ? jour(c.le) : null, p.origine === 'COMMUN' ? 'Référentiel commun' : 'Repéré par votre enseigne'] }) }),
+    return [p.code, f.code, p.regie, adresseDe(p, nom), direFormat(f), f.orientation ? ORIENTATIONS[f.orientation] : null, f.direction, f.eclairage && ECLAIRAGES[f.eclairage], f.basM, f.passages, a.notre && casseNomStation(a.notre.station.name), a.notre && distance(a.notre.km), a.concurrent && direStation(a.concurrent.station), a.concurrent && distance(a.concurrent.km), c ? direConstat(c) : null, c ? jour(c.le) : null, p.origine === 'COMMUN' ? 'Référentiel commun' : 'Repéré par votre enseigne'] }) }),
   formats: { 9: '#,##0' },
 })
 
 const lieuLigne = (l: Ligne, nom: NomLieu) => l.vue ? adresseDe(l.vue.panneau, nom) : 'Panneau supprimé ou hors de votre périmètre'
-export const lectureLigne = (l: Ligne) => !l.vue ? '' : l.vue.avis === 'A_CONFIRMER' ? 'Orientation de la face à relever.' : l.vue.sens[0] ? direSens(l.vue.sens[0]) : 'La route de ce panneau n’est pas dans le réseau des grandes routes.'
+export const lectureLigne = (l: Ligne) => !l.vue ? '' : l.vue.avis === 'A_CONFIRMER' ? l.vue.probable ? `Sens probable, à confirmer. ${direSens(l.vue.probable)}` : 'Orientation de la face à relever.' : l.vue.sens[0] ? direSens(l.vue.sens[0]) : 'La route de ce panneau n’est pas dans le réseau des grandes routes.'
 const AVIS_COLONNES = [5, 6]
 /** `regie` : la feuille part chez elle, sans les colonnes d'avis. */
 export function feuilleFaces(c: Pick<SaisieCampagne, 'semaines'>, b: Bilan, nom: NomLieu, regie = false): Feuille {
@@ -43,7 +43,7 @@ export const feuilleRegies = (regies: LigneRegie[], nom: NomLieu): Feuille => ({
 const feuilleContexte = (c: Campagne | SaisieCampagne, b: Bilan, enseigne: string): Feuille => ({ nom: 'Contexte', titres: ['BLACK BARIL · Campagne d’affichage', c.nom], largeurs: [32, 90], lignes: [
   ['Enseigne', enseigne], ['Début', jour(c.debut) || 'À fixer'], ['Fin', jour(finDe(c.debut, c.semaines)) || 'À fixer'], ['Durée', `${c.semaines} semaine${c.semaines > 1 ? 's' : ''} de 7 jours`], ['Total', b.total], ['Budget', c.budget],
   ...b.argent.map((p): Cellule[] => [p.nom, `${dt(p.cout)} pour ${p.faces} face${p.faces > 1 ? 's' : ''}`]),
-  ['Prix', 'Saisis par l’enseigne ou son agence, hors taxes. Ce ne sont pas des tarifs publiés par les régies.'], ['Avis', 'Calculés sur le réseau des grandes routes (OpenStreetMap), à confirmer sur place. Sans l’orientation de la face, aucun avis n’est donné.'], ['Passages', 'Déclarés par la régie, pas mesurés. Ceux d’un même axe ne s’additionnent pas.']] })
+  ['Prix', 'Saisis par l’enseigne ou son agence, hors taxes, pose et impression comprises. Ce ne sont pas des tarifs publiés par les régies.'], ['Avis', 'Calculés sur le réseau des grandes routes (OpenStreetMap), à confirmer sur place. Sans l’orientation de la face, aucun avis n’est donné.'], ['Passages', 'Déclarés par la régie, pas mesurés. Ceux d’un même axe ne s’additionnent pas.']] })
 
 export async function telechargerClasseur(fichier: string, feuilles: Feuille[]) {
   const XLSX = await import('xlsx'), livre = XLSX.utils.book_new()
@@ -76,7 +76,7 @@ export async function pdfRegie(c: SaisieCampagne, b: Bilan, regie: string, ensei
   const pdf = createReportPdf({ title: c.nom, orientation: 'landscape', subtitle: `Faces demandées à ${direRegie(regie)}`, classification: 'Demande de l’enseigne', logoDroite: { image: await chargerImagePdf(logo), libelle: enseigne }, metaLines: [`Enseigne : ${enseigne}`, `Établi par : ${auteur}`, `Durée : ${c.semaines} semaine${c.semaines > 1 ? 's' : ''} de 7 jours${c.debut ? `, du ${jour(c.debut)} au ${jour(finDe(c.debut, c.semaines))}` : ', dates à fixer'}`, `Total : ${dt(b.total)} hors taxes pour ${n} face${n > 1 ? 's' : ''}`] })
   sectionTitle(pdf, 'Les faces')
   table(pdf, { head: ['Face', 'Panneau', 'Adresse', 'Format', 'Prix, 7 jours HT', 'Remise', 'Coût HT'], body: f.lignes.slice(0, n).map((l, i) => [texteDe(l[0]), texteDe(l[1]), texteDe(l[3]), texteDe(l[4]), dt(b.lignes[i].retenue.prix), `${nombre(b.lignes[i].pct, 2)} %`, dt(b.lignes[i].cout)]), rowPageBreak: 'avoid', colStyles: { 2: { cellWidth: 110 }, 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' } } })
-  paragraph(pdf, 'Pour chaque face, merci de confirmer la disponibilité, le côté vers lequel elle regarde, et de joindre une photo récente.', { size: 9 })
+  paragraph(pdf, 'Prix hors taxes, pose et impression comprises. Pour chaque face, merci de confirmer la disponibilité, le côté vers lequel elle regarde, et de joindre une photo récente.', { size: 9 })
   return finish(pdf, `${fichierDe(`${c.nom} ${direRegie(regie)}`)}-${pdfStamp()}.pdf`)
 }
 export async function pdfCampagne(c: SaisieCampagne, b: Bilan, enseigne: string, auteur: string, nom: NomLieu) {
@@ -94,6 +94,6 @@ export async function pdfCampagne(c: SaisieCampagne, b: Bilan, enseigne: string,
   if (b.regies.length > 1) { sectionTitle(pdf, 'Par régie'); table(pdf, { head: ['Régie', 'Faces', 'Coût HT', 'Part'], body: b.regies.map(p => [direRegie(p.nom), p.faces, dt(p.cout), part(p.cout)]), colStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' } } }) }
   sectionTitle(pdf, 'Les faces retenues')
   table(pdf, { head: ['Face', 'Régie', 'Adresse', 'Format', 'Avis', 'Ce que rencontre le conducteur', '7 jours HT', 'Coût HT'], body: b.lignes.map(l => [l.retenue.code, direRegie(l.retenue.regie), lieuLigne(l, nom), l.vue?.format ?? '', l.vue ? AVIS[l.vue.avis].libelle : '', lectureLigne(l), dt(l.retenue.prix), dt(l.cout)]), fontSize: 7.5, rowPageBreak: 'avoid', colStyles: { 2: { cellWidth: 66 }, 5: { cellWidth: 72 }, 6: { halign: 'right' }, 7: { halign: 'right' } } })
-  paragraph(pdf, 'Prix saisis par l’enseigne ou son agence. Avis calculés sur le réseau des grandes routes (OpenStreetMap), à confirmer sur place ; aucun avis sans l’orientation de la face. Aucune audience n’est estimée.', { size: 8, muted: true })
+  paragraph(pdf, 'Prix saisis par l’enseigne ou son agence, pose et impression comprises. Avis calculés sur le réseau des grandes routes (OpenStreetMap), à confirmer sur place ; aucun avis sans l’orientation de la face. Aucune audience n’est estimée.', { size: 8, muted: true })
   return finish(pdf, `${fichierDe(c.nom)}-${pdfStamp()}.pdf`)
 }

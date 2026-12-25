@@ -5,10 +5,11 @@
  * Un conducteur voit la face qui le regarde : une face tournée vers le sud-ouest est vue en roulant vers le nord-est.
  */
 import type { Orientation } from './affichage'
+import { destinationsDe } from './destinations'
 import { kmEntre, mesurables, type Point, type StationCarte } from './stations-carte'
 
 export type ReseauLivre = { source: string; noms: string[]; noeuds: number[]; aretes: number[][] }
-type Arete = { a: number; b: number; unique: boolean; nom: string; points: Point[]; cumul: number[]; longueur: number }
+type Arete = { a: number; b: number; unique: boolean; giratoire: boolean; nom: string; points: Point[]; cumul: number[]; longueur: number }
 export type Reseau = { aretes: Arete[]; sorties: number[][]; grille: Map<string, number[]> }
 /** Un sens de circulation sur une arête : numéro de l'arête × 2, plus 1 quand on la remonte. */
 type Voie = number
@@ -40,7 +41,7 @@ export function ouvrirReseau(livre: ReseauLivre): Reseau {
     const cases = new Set<string>()
     for (let k = 1; k < points.length; k++) { const [u, v] = case_(points[k - 1]), [s, t] = case_(points[k]); for (let c = Math.min(u, s); c <= Math.max(u, s); c++) for (let d = Math.min(v, t); d <= Math.max(v, t); d++) cases.add(`${c},${d}`) }
     for (const c of cases) grille.set(c, [...grille.get(c) ?? [], i])
-    return { a, b, unique: Boolean(unique), nom: livre.noms[nom], points, cumul, longueur: cumul.at(-1)! }
+    return { a, b, unique: Boolean(unique), giratoire: unique === 2, nom: livre.noms[nom], points, cumul, longueur: cumul.at(-1)! }
   })
   return { aretes, sorties, grille }
 }
@@ -64,10 +65,11 @@ function accrocher(r: Reseau, p: Point, maxM: number): Accroche[] {
   return liste.sort((a, b) => a.ecart - b.ecart)
 }
 
-type Acces = { station: StationCarte; m: number; droite: boolean }
+type Entree = { station: StationCarte; m: number; droite: boolean }
+export type Acces = Map<Voie, Entree[]>
 /** Par où l'on entre dans chaque station ouverte et bien placée : la route au bord de laquelle elle se trouve. */
-export function accesStations(r: Reseau, stations: StationCarte[]): Map<Voie, Acces[]> {
-  const parVoie = new Map<Voie, Acces[]>()
+export function accesStations(r: Reseau, stations: StationCarte[]): Acces {
+  const parVoie: Acces = new Map()
   for (const station of mesurables(stations)) {
     const pres = accrocher(r, station.point!, BORD_M)
     for (const x of pres) if (x.ecart <= pres[0].ecart + 25 && (x.droite || x.voie >> 1 === pres[0].voie >> 1)) parVoie.set(x.voie, [...parVoie.get(x.voie) ?? [], { station, m: x.m, droite: x.droite }])
@@ -87,16 +89,18 @@ export type Sens = {
   /** Les stations d'autres enseignes où il peut s'arrêter avant la nôtre : à sa droite, ou à gauche si la nôtre y est aussi. Sans station à nous : celles des premiers kilomètres. */
   avant: Arrivee[]
   trace: Point[]; voies: Voie[]
+  /** Où l'on se trouve sur la première voie, en mètres, en voyant la face. */
+  depart: number
 }
 const troncon = ({ points, cumul }: Arete, de: number, a: number): Point[] => {
   const en = (m: number): Point => { const k = Math.max(1, cumul.findIndex(c => c >= m - 1e-6)), t = (m - cumul[k - 1]) / (cumul[k] - cumul[k - 1] || 1); return [points[k - 1][0] + t * (points[k][0] - points[k - 1][0]), points[k - 1][1] + t * (points[k][1] - points[k - 1][1])] }
   return [en(de), ...points.filter((_, k) => cumul[k] > de && cumul[k] < a), en(a)]
 }
 
-function rouler(r: Reseau, acces: Map<Voie, Acces[]>, face: Point, d: Accroche): Sens {
+function rouler(r: Reseau, acces: Acces, face: Point, d: Accroche): Sens {
   type Etat = { voie: Voie; cout: number; avant: Etat | null }
   const vus = new Set<Voie>(), max = TRAJET_MAX_KM * 1000, file: Etat[] = [{ voie: d.voie, cout: -d.m, avant: null }]
-  let fin: { etat: Etat; a: Acces; m: number } | null = null, loin: Etat = file[0]
+  let fin: { etat: Etat; a: Entree; m: number } | null = null, loin: Etat = file[0]
   while (file.length) {
     let k = 0; for (let i = 1; i < file.length; i++) if (file[i].cout < file[k].cout) k = i
     const e = file.splice(k, 1)[0], depart = e.avant === null
@@ -115,18 +119,52 @@ function rouler(r: Reseau, acces: Map<Voie, Acces[]>, face: Point, d: Accroche):
     for (const x of acces.get(e.voie) ?? []) if (!x.station.own && (x.droite || (fin && !fin.a.droite)) && x.m > de && x.m < a && !dejaVues.has(x.station.id)) { dejaVues.add(x.station.id); avant.push({ station: x.station, km: (e.cout + x.m) / 1000, droite: x.droite }) }
     trace.push(...e.voie & 1 ? troncon(arete, arete.longueur - a, arete.longueur - de).reverse() : troncon(arete, de, a))
   }
-  return { vers: versRose(d.cap), route: r.aretes[d.voie >> 1].nom, panneauADroite: d.droite, notre: fin ? { station: fin.a.station, km: fin.m / 1000, droite: fin.a.droite, direct: kmEntre(face, fin.a.station.point!) } : null, avant, trace, voies: chemin.map(e => e.voie) }
+  return { vers: versRose(d.cap), route: r.aretes[d.voie >> 1].nom, panneauADroite: d.droite, notre: fin ? { station: fin.a.station, km: fin.m / 1000, droite: fin.a.droite, direct: kmEntre(face, fin.a.station.point!) } : null, avant, trace, voies: chemin.map(e => e.voie), depart: d.m }
 }
 
 /**
  * Les sens de circulation qui voient une face. Orientation connue : un seul. Inconnue : les deux sens de la route la plus proche.
  * Vide : aucune route du réseau à moins de VUE_M, ou aucune que cette face regarde.
  */
-export function lireFace(r: Reseau, acces: Map<Voie, Acces[]>, point: Point, orientation: Orientation | null): Sens[] {
-  const pres = accrocher(r, point, VUE_M)
+export function lireFace(r: Reseau, acces: Acces, point: Point, orientation: Orientation | null): Sens[] {
+  // Un panneau posé près d'un rond-point se lit depuis la route qui y arrive ou en part, pas depuis l'anneau.
+  const tous = accrocher(r, point, VUE_M), routes = tous.filter(a => !r.aretes[a.voie >> 1].giratoire), pres = routes.length ? routes : tous
   if (orientation) { const cap = (ROSE.indexOf(orientation) * 45 + 180) % 360, x = pres.find(a => ecartCap(a.cap, cap) <= 60); return x ? [rouler(r, acces, point, x)] : [] }
   const aller = pres[0], retour = aller && pres.find(a => ecartCap(a.cap, aller.cap) >= 120)
   return [aller, retour].flatMap(x => x ? [rouler(r, acces, point, x)] : [])
+}
+/** En suivant la route tout droit : à chaque carrefour, la sortie qui tourne le moins. */
+function toutDroit(r: Reseau, sens: Sens, metres: number): Point {
+  let voie = sens.voies[0], de = sens.depart, reste = metres, cap = 0
+  for (let tours = 0; ; tours++) {
+    const a = r.aretes[voie >> 1], remonte = Boolean(voie & 1), a_ = Math.min(a.longueur, de + reste), morceau = remonte ? troncon(a, a.longueur - a_, a.longueur - de).reverse() : troncon(a, de, a_)
+    reste -= a.longueur - de
+    // Le cap se mesure sur les 60 derniers mètres de route, jamais sur un anneau.
+    if (!a.giratoire) { const fin = morceau.at(-1)!; cap = capDe(plan(morceau.findLast(q => Math.hypot(...plan(q, fin)) >= 60) ?? morceau[0], fin)) }
+    let sorties = r.sorties[remonte ? a.a : a.b].filter(v => v !== (voie ^ 1))
+    if (reste <= 0 || !sorties.length || tours > 200) return morceau.at(-1)!
+    // Un rond-point se traverse : on compare toutes ses sorties au cap d'arrivée.
+    const anneau = new Set<Voie>(); for (let v = sorties.find(x => r.aretes[x >> 1].giratoire); v !== undefined && !anneau.has(v); ) { anneau.add(v); const suite: Voie[] = r.sorties[r.aretes[v >> 1].b]; sorties = [...new Set([...sorties, ...suite])]; v = suite.find(x => r.aretes[x >> 1].giratoire) }
+    const dehors = sorties.filter(v => !r.aretes[v >> 1].giratoire && v !== (voie ^ 1)); if (dehors.length) sorties = dehors
+    const tourne = (v: Voie) => { const { points: q } = r.aretes[v >> 1], l = v & 1 ? [...q].reverse() : q; return ecartCap(capDe(plan(l[0], l.find(x => Math.hypot(...plan(l[0], x)) >= 60) ?? l.at(-1)!)), cap) }
+    voie = sorties.reduce((x, y) => tourne(y) < tourne(x) ? y : x); de = 0
+  }
+}
+const ESSAI_M = 1000, ECART_SENS_KM = 0.6
+/**
+ * Entre les deux sens d'une route, celui qui rapproche de la destination écrite par la régie, après 1 km tout droit. Le plus court chemin
+ * tromperait : les bretelles d'échangeur ne sont pas dans le réseau. Aucune réponse quand la destination n'est pas reconnue, quand le panneau
+ * y est déjà, ou quand les destinations se contredisent : c'est un indice, l'orientation relevée fait seule foi.
+ */
+export function sensProbable(r: Reseau, point: Point, sens: Sens[], direction: string, gouvernorat: string): Sens | null {
+  if (sens.length !== 2) return null
+  const devant = sens.map(s => toutDroit(r, s, ESSAI_M)), voix = [0, 0]
+  for (const d of destinationsDe(direction, gouvernorat)) {
+    if (kmEntre(point, d.point) < 1) continue
+    const [a, b] = devant.map(p => kmEntre(p, d.point))
+    if (Math.abs(a - b) >= ECART_SENS_KM) voix[a < b ? 0 : 1]++
+  }
+  return voix[0] === voix[1] ? null : sens[voix[0] > voix[1] ? 0 : 1]
 }
 /** Où se trouve un point le long d'un trajet, en km depuis son départ ; null à plus de VUE_M. */
 export function kmLeLong(trace: Point[], p: Point): number | null {

@@ -70,7 +70,7 @@ export type Proche = { station: StationCarte; km: number }
 export function stationsAutour(p: Pick<Panneau, 'point'>, stations: StationCarte[]) {
   const proches = mesurables(stations).map((station): Proche => ({ station, km: kmEntre(p.point, station.point!) })).sort((a, b) => a.km - b.km)
   const notre = proches.find(x => x.station.own) ?? null, concurrent = proches.find(x => !x.station.own) ?? null
-  return { proches, notre, concurrent, avantNous: notre ? proches.filter(x => !x.station.own && x.km < notre.km) : [] }
+  return { proches, notre, concurrent }
 }
 export type Voisinage = '' | 'NOTRE' | 'CONCURRENT_SEUL' | 'AUCUNE'
 export const VOISINAGES: Record<Exclude<Voisinage, ''>, string> = { NOTRE: 'Une de nos stations', CONCURRENT_SEUL: 'Seulement des concurrents', AUCUNE: 'Aucune station' }

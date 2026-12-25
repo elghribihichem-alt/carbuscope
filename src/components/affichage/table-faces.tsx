@@ -6,8 +6,8 @@ import tables from '@/components/competition/competition.module.css'
 import { Button } from '@/components/ui/button'
 import { manquesDe, ORIENTATIONS, type Orientation } from '@/lib/affichage'
 import { adresseDe, dt, type NomLieu } from '@/lib/affichage-exports'
-import { AVIS, avisSens, direRegie, direSens, direTaille, type Avis, type Vue } from '@/lib/campagnes'
-import { opposee, type Sens } from '@/lib/conduite'
+import { AVIS, avisSens, direRegie, direSens, direStation, direTaille, sensUtiles, type Avis, type Vue } from '@/lib/campagnes'
+import { opposee } from '@/lib/conduite'
 import { casseNomStation } from '@/lib/libelles-station'
 import { distance, nombre } from '@/lib/stations-carte'
 import styles from './affichage.module.css'
@@ -16,8 +16,8 @@ import { teinteAvis } from './ou-va-largent'
 export const PastilleAvis = ({ avis }: { avis: Avis }) => <span className={styles.avis} style={teinteAvis(avis)}>{AVIS[avis].libelle}</span>
 export type NoterOrientation = (v: Vue, orientation: Orientation | null) => void
 const RANG: Avis[] = ['DIRECTE', 'TRAVERSER', 'DETOUR', 'CONCURRENT', 'A_CONFIRMER', 'HORS_ROUTE', 'LOIN', 'AUCUNE']
-/** Sans orientation : la rencontre la plus proche des deux sens, pour classer sans rien affirmer. */
-const kmDe = (v: Vue) => Math.min(...v.sens.map(s => s.notre?.km ?? 99), 99)
+/** Sans orientation : la rencontre du sens probable, sinon la plus proche des deux, pour classer sans rien affirmer. */
+const kmDe = (v: Vue) => Math.min(...sensUtiles(v).map(s => s.notre?.km ?? 99), 99)
 const TRIS = {
   avis: { libelle: 'Avis, puis distance', f: (a: Vue, b: Vue) => RANG.indexOf(a.avis) - RANG.indexOf(b.avis) || kmDe(a) - kmDe(b) },
   km: { libelle: 'Distance par la route', f: (a: Vue, b: Vue) => kmDe(a) - kmDe(b) },
@@ -31,7 +31,7 @@ export function SensDeLaFace({ vue, noter }: { vue: Vue; noter?: NoterOrientatio
   const { face, sens } = vue
   return <>
     {!sens.length && <p>{face.orientation ? 'Aucune grande route que cette face regarde à moins de 70 m.' : 'Ce panneau n’est pas au bord d’une grande route connue.'} Le trajet du conducteur ne peut pas être calculé.</p>}
-    {sens.map(s => <p key={s.vers}><strong>Vers {ORIENTATIONS[s.vers]}{face.orientation ? '' : ', si la face est vue dans ce sens'}.</strong> {direSens(s)}{!face.orientation && noter && <><br /><Button size="sm" variant="outline" onClick={() => noter(vue, opposee(s.vers))}>La face est vue dans ce sens</Button></>}</p>)}
+    {sens.map(s => <p key={s.vers}><strong>Vers {ORIENTATIONS[s.vers]}{face.orientation ? '' : s === vue.probable ? `, sens probable${face.direction ? ` : la régie écrit « ${face.direction} »` : ', déduit de l’autre face'}` : ', si la face est vue dans ce sens'}.</strong> {direSens(s)}{!face.orientation && noter && <><br /><Button size="sm" variant="outline" onClick={() => noter(vue, opposee(s.vers))}>La face est vue dans ce sens</Button></>}</p>)}
     {face.orientation && <p>La face regarde vers {ORIENTATIONS[face.orientation]}{face.parNous && <>, noté par votre enseigne{noter && <> · <button type="button" className="underline" onClick={() => noter(vue, null)}>Effacer</button></>}</>}.</p>}
   </>
 }
@@ -51,16 +51,16 @@ export function TableFaces({ lignes, nom, retenues, choisie, saisirPrix, bascule
         <td><button type="button" className={tables.chevron} aria-label={`${ici ? 'Replier' : 'Développer'} ${v.face.code}`} aria-expanded={ici} onClick={() => setOuvert(ici ? null : v.cle)}><ChevronRight className={ici ? tables.rotated : ''} aria-hidden /></button></td>
         <td><strong>{v.face.code}</strong><small>{v.panneau.code}</small></td><td>{direRegie(v.regie)}<small>{direTaille(v.format)}</small></td><td style={{ minWidth: 190 }}>{v.panneau.repere}<small>{[nom(v.panneau.delegation), nom(v.panneau.gouvernorat)].filter(Boolean).join(', ')}</small></td>
         <td><PastilleAvis avis={v.avis} /></td>
-        <td>{v.avis === 'A_CONFIRMER' ? <Selon sens={v.sens} /> : v.sens[0]?.notre ? <>{casseNomStation(v.sens[0].notre.station.name)}<small>{distance(v.sens[0].notre.km)}, {v.sens[0].notre.droite ? 'à droite' : 'à gauche'}</small></> : '—'}</td>
+        <td>{v.avis === 'A_CONFIRMER' ? <Selon vue={v} /> : v.sens[0]?.notre ? <>{casseNomStation(v.sens[0].notre.station.name)}<small>{distance(v.sens[0].notre.km)}, {v.sens[0].notre.droite ? 'à droite' : 'à gauche'}</small></> : '—'}</td>
         <td>{v.avis === 'A_CONFIRMER' ? '—' : v.sens[0]?.avant.map(a => a.station.brandName).filter((x, i, l) => l.indexOf(x) === i).join(', ') || '—'}</td>
         <td className={tables.nombre}>{v.face.passages === null ? '—' : nombre(v.face.passages)}</td><td className={tables.nombre}>{saisirPrix ? saisirPrix(v, prix) : prix === null ? 'À saisir' : dt(prix)}</td>{cout !== null && <td className={tables.nombre} style={{ whiteSpace: 'nowrap' }}>{dt(cout)}</td>}
         <td><span className={styles.groupe} style={{ flexWrap: 'nowrap' }}><Button size="sm" variant="ghost" aria-label={`Voir ${v.face.code} dans le simulateur`} title="Voir dans le simulateur" onClick={() => voir(v)}><MapPin aria-hidden /></Button>{basculer && <Button size="sm" variant="outline" onClick={() => basculer(v)}>{dedans ? <Minus aria-hidden /> : <Plus aria-hidden />}{dedans ? 'Retirer' : 'Ajouter'}</Button>}</span></td>
       </tr>{ici && <tr className={tables.nested}><td colSpan={cout === null ? 10 : 11}><div className={styles.nid}>
         <section><h3>Ce que rencontre le conducteur</h3><SensDeLaFace vue={v} noter={noter} /></section>
-        <section><h3>Les stations sur son chemin</h3>{v.sens.some(s => s.avant.length || s.notre) ? <table className={tables.trouStations}><thead><tr>{[...(v.sens.length > 1 ? ['Sens'] : []), 'Station', 'Par la route', 'Côté'].map(t => <th key={t}>{t}</th>)}</tr></thead><tbody>{v.sens.flatMap(s => [...s.avant, ...(s.notre ? [s.notre] : [])].map(a => <tr key={`${s.vers}${a.station.id}`} data-reference={a.station.own}>{v.sens.length > 1 && <td>{s.vers}</td>}<td>{a.station.brandName} {casseNomStation(a.station.name)}</td><td className={tables.nombre}>{distance(a.km)}</td><td>{a.droite ? 'Droite' : 'Gauche'}</td></tr>))}</tbody></table> : <p>Aucune station connue dans les premiers kilomètres.</p>}</section>
+        <section><h3>Les stations sur son chemin</h3>{v.sens.some(s => s.avant.length || s.notre) ? <table className={tables.trouStations}><thead><tr>{[...(v.sens.length > 1 ? ['Sens'] : []), 'Station', 'Par la route', 'Côté'].map(t => <th key={t}>{t}</th>)}</tr></thead><tbody>{v.sens.flatMap(s => [...s.avant, ...(s.notre ? [s.notre] : [])].map(a => <tr key={`${s.vers}${a.station.id}`} data-reference={a.station.own}>{v.sens.length > 1 && <td>{s.vers}</td>}<td>{direStation(a.station)}</td><td className={tables.nombre}>{distance(a.km)}</td><td>{a.droite ? 'Droite' : 'Gauche'}</td></tr>))}</tbody></table> : <p>Aucune station connue dans les premiers kilomètres.</p>}</section>
         <section><h3>Le panneau</h3><p>{adresseDe(v.panneau, nom)}</p><p>{manques.length ? `À relever : ${manques.join(', ')}.` : 'Relevé complet.'}</p></section>
       </div></td></tr>}</Fragment> })}</tbody></table></div>
     {pages > 1 && <div className={tables.pagination}><span>Page {p + 1} / {pages}</span><Button variant="outline" size="sm" disabled={!p} aria-label="Page précédente" onClick={() => setPage(p - 1)}><ChevronLeft /></Button><Button variant="outline" size="sm" disabled={p + 1 >= pages} aria-label="Page suivante" onClick={() => setPage(p + 1)}><ChevronRight /></Button></div>}
   </>
 }
-const Selon = ({ sens }: { sens: Sens[] }) => sens.some(s => s.notre) ? <><small style={{ display: 'block' }}>Selon le sens :</small>{sens.map(s => <span key={s.vers} style={{ display: 'block' }}>Vers {s.vers} : {s.notre ? `${casseNomStation(s.notre.station.name)}, ${distance(s.notre.km)}${avisSens(s) === 'CONCURRENT' ? ', un concurrent avant' : ''}` : 'aucune'}</span>)}</> : <>—</>
+const Selon = ({ vue }: { vue: Vue }) => vue.sens.some(s => s.notre) ? <><small style={{ display: 'block' }}>{vue.probable ? 'Sens probable :' : 'Selon le sens :'}</small>{sensUtiles(vue).map(s => <span key={s.vers} style={{ display: 'block' }}>Vers {s.vers} : {s.notre ? `${casseNomStation(s.notre.station.name)}, ${distance(s.notre.km)}${avisSens(s) === 'CONCURRENT' ? ', un concurrent avant' : ''}` : 'aucune'}</span>)}</> : <>—</>

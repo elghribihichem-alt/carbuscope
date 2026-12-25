@@ -31,7 +31,7 @@ Affichage urbain, dans le menu. Trois onglets : Parc et carte, Campagnes, Régie
 
 1. Une face par station avant d'en donner deux à la même.
 2. La station à droite d'abord, puis à gauche, puis avec un détour, enfin quand un concurrent passe avant.
-3. Une face dont l'orientation est connue avant une face à confirmer, puis la plus proche par la route.
+3. Une face dont l'orientation est connue, puis une face dont la régie écrit la direction, puis les autres ; ensuite la plus proche par la route.
 4. Jamais deux faces que verraient les mêmes voitures vers la même station.
 
 ### Les avis
@@ -68,10 +68,11 @@ PDF et Excel, sans aucune coordonnée GPS : le lieu est donné par son adresse.
 
 ## Limites connues
 
-- Seules les autoroutes et les routes nationales, principales et secondaires sont connues. Un demi-tour plus court peut exister, une interdiction de tourner peut manquer : confirmez sur place.
+- Seules les autoroutes et les routes nationales, principales et secondaires sont connues. Les bretelles d'échangeur manquent : près d'une autoroute, une distance peut être trop longue. Un demi-tour plus court peut exister, une interdiction de tourner peut manquer : confirmez sur place.
 - Aucune des 164 faces livrées n'a encore d'orientation : elles restent « à confirmer » tant que personne ne l'a relevée.
-- Les prix ne comprennent ni l'impression, ni la pose, ni les taxes.
+- Les prix sont hors taxes. Ils comprennent toujours la pose et l'impression : saisissez-les ainsi.
 - Pas encore de photos ni de preuves d'affichage : elles arrivent avec la facture et l'accès de la régie.
+- **Sens probable** : quand la régie écrit « direction La Marsa », BLACK BARIL retient le sens qui y mène. C'est un indice, pas un relevé : la face reste à confirmer. Quand un panneau a deux faces, celle qui est claire renseigne l'autre. Une direction trop vague (« GP9 », « Route X ») ne donne rien.
 - On note un lieu, jamais une personne : ni nom, ni téléphone, ni plaque.
 
 ## Questions fréquentes
